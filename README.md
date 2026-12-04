@@ -1,94 +1,177 @@
-# Examtice SEO deployment
+﻿# Examtice SEO implementation guide
 
-The live site uses Next.js behind Cloudflare. This repository contains a deployment package for the existing app. The canonical origin used by the sitemap is `https://www.examtice.com`. The site owner reports that the `examtice.com` Domain property is verified in Google Search Console.
+**Production integration · Next.js App Router · Search visibility and conversion**
 
-## Submit and verify the production sitemap
+This guide tells the supervisor what to add to the actual Examtice app, how to verify the release, and how to turn organic search visits into practice starts, registrations and confirmed subscriptions.
 
-1. Open the [Search Console Sitemaps report for examtice.com](https://search.google.com/search-console/sitemaps?resource_id=sc-domain%3Aexamtice.com) with the verified owner account. Select the `examtice.com` Domain property.
-2. Look for `https://www.examtice.com/sitemap.xml` in **Submitted sitemaps**. If absent, paste that full URL into **Add a new sitemap** and select **Submit**. Use the production URL for this property. [Google’s submission instructions](https://support.google.com/webmasters/answer/7451001)
-3. Once Google reads the sitemap, check **Status**, **Last read**, and **Discovered pages**. The signed-out recheck on 4 December 2026 returned HTTP 200 and XML with 17 URLs matching this package. Use the discovered count as a comparison with that baseline. Use the Page indexing report and URL Inspection to verify indexing and Google's selected canonical. [Google’s Sitemaps report](https://support.google.com/webmasters/answer/7451001)
+[Interactive preview](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/) · [Implementation report](IMPLEMENTATION-REPORT.md) · [URL audit](examtice_audit.csv) · [Route inventory](route-inventory.csv) · [Marketing calendar](2027-marketing-calendar.md)
 
-The live robots.txt still lacks the Sitemap directive. Add it at the production origin and verify the Cloudflare-served response. The sitemap can be submitted in Search Console while that change is pending. Add `lastmod` only when a page has a verified significant update date. [Google’s sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+> [!IMPORTANT]
+> The work in this repository includes a tested preview and production integration files. App-level fixes require the actual Examtice repository, a verified catalog and a staging release. The preview uses `noindex`.
 
-## Vercel static preview
-
-The Vercel test project runs `npm run build` and serves the Next.js static export from `out`. The build copies the three public crawl files and audit CSV into the export. To review locally, install the lockfile with `npm ci`, run `npm run dev` and open the localhost URL printed by Next.js. The sitemap lists Examtice production URLs.
-
-After deploying the preview, verify HTTP 200 at `/`, `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/examtice_audit.csv`. Check the roadmap, URL explorer and optional WebGL inspection lens. The Vercel preview sends `X-Robots-Tag: noindex`. Verify the production Next.js integration and exam routes in Examtice staging.
-
-## Live audit on 4 December 2026
-
-The live sitemap returned HTTP 200 and listed the same 17 URLs as this package. Every listed URL returned HTTP 200 without an observed redirect. The audit user agent received no canonical link or H1 on any page and found no body copy outside scripts, templates and noscript elements. An independent homepage spot check found a Next.js client-rendering bailout marker. Verify which layout or route boundary causes the bailout in the production app and confirm the visible heading, content and links in the initial response after fixing it. [Homepage](https://www.examtice.com/) · [Live sitemap](https://www.examtice.com/sitemap.xml)
-
-| Live finding | Production change and acceptance check |
+| Audit baseline on 4 December 2026 | Result |
 | --- | --- |
-| Cloudflare served robots.txt without a Sitemap directive. | Add the directive at the origin and confirm it survives Cloudflare’s managed robots output. Review crawler-specific access with the site owner before changing existing policy. |
-| All 17 pages lacked a canonical and an H1 in the initial HTML. | Apply route metadata at the server entry point and render a page-specific H1, core content and crawlable links. Re-run the audit and inspect a representative page in Search Console. |
-| The obsolete terms path returned HTTP 404. | Confirm that the documents are equivalent, then add a permanent redirect from `/terms-of-use` to `/terms-of-service`. Verify the redirect and confirm the actual App Store listing destination. |
-| The known missing exam returned HTTP 200 with an “Exam Not Found” title. | Resolve the record before streaming and verify a genuine HTTP 404 for a confirmed missing exam. |
-| llms.txt returned HTTP 404. | If adopting this experiment, serve the supplied `llms.txt` from the production public directory and verify HTTP 200 and plain text. |
+| Production sitemap | HTTP 200 XML with 17 URLs matching the package |
+| Public sitemap pages | All 17 returned HTTP 200. The audit saw no canonical, H1 or meaningful body copy in initial HTML. |
+| Production crawler instructions | Cloudflare's robots response lacked the sitemap directive. |
+| Route handling | An apex test preserved its path and query in a 301. `/terms-of-use` returned 404. A confirmed audit example showed “Exam Not Found” with HTTP 200. |
+| Mobile performance | Exam directory LCP was 8.01 s in one lab run. Real-user Core Web Vitals were unverified. |
 
-Run `python examtice_audit.py sitemap.xml` from this directory, or pass the live sitemap URL. The Excel-friendly CSV at [examtice_audit.csv](examtice_audit.csv) records HTTP and HTML issues in `issues` and editorial observations in `review`. Fetch duration includes the response download from this runner. Use Search Console, Rich Results Test and PageSpeed Insights for Google’s rendered view, rich result eligibility and mobile Core Web Vitals. The CSV covers the public sitemap and the script prints the additional site checks to the terminal.
+[Production sitemap](https://www.examtice.com/sitemap.xml) · [Production robots response](https://www.examtice.com/robots.txt) · [Lab performance details](IMPLEMENTATION-REPORT.md#core-web-vitals-and-mobile-performance)
 
-The rerun using the live sitemap reproduced the canonical and heading findings across all 17 URLs. A signed-out request to the apex `/exams?seo_check=1` returned a 301 to www and preserved the path and query. The current `/terms-of-service` returned HTTP 200. Google’s public mobile PageSpeed API returned HTTP 429, so this baseline has no verified mobile performance result.
+## Contents
 
-Production rollout requires the Next.js source and deployment workflow. Catalog expansion also requires a current public catalog export or data source, verified question rights and meaningful content timestamps. Search Console and Bing verification require access to the Examtice properties. Search Console issue exports, production logs and analytics access are needed to reconcile indexing errors and measure organic conversions.
+- [Production files](#production-files)
+- [Implementation order](#implementation-order)
+- [Release checklist](#release-checklist)
+- [Search Console](#search-console)
+- [Organic growth and lead conversion](#organic-growth-and-lead-conversion)
+- [Run the preview](#run-the-preview)
 
-## Rollout from the requirements brief
+## Production files
 
-1. Fix the production issues above. Add meaningful sitemap modification dates when real content timestamps are available. Recheck the signed-out responses and confirm sitemap submission in Search Console and Bing Webmaster Tools.
-2. Confirm the catalog, slug mapping, official fact sources and public sample rights. Ship each complete server-rendered exam page with an answer-first overview, verified facts, worked samples, visible FAQs and readiness links. Redirect the old ID only after its matching slug is live. Publish a dedicated readiness landing page if the production product supports the proposed flow.
-3. Add page-appropriate structured data using verified entity details, article authors and dates, and exam breadcrumbs. Expand to subject, year and topic pages as approved question and explanation coverage permits. Decide on IndexNow during production integration.
-4. Track indexing and organic clicks in Search Console, readiness starts and sign-ups in analytics, mobile performance, and citations for a fixed set of AI queries. Assign owners for exam fact review and reporting.
+Find the production app's existing App Router directory. Use `app/` or `src/app/` consistently. Keep `public/` at the project root.
 
-## Live recheck on 2 December 2026
+| Source in this package | Destination in the actual app | Integration |
+| --- | --- | --- |
+| [examtice-seo.ts](nextjs/examtice-seo.ts) | `app/examtice-seo.ts` | Reuse the route metadata, breadcrumb and slug migration helpers. |
+| [sitemap.ts](nextjs/sitemap.ts) | `app/sitemap.ts` | Generate sitemap XML from the shared route list. If a production handler already exists, merge the changes there. |
+| [robots.txt](robots.txt) | Existing `app/robots.ts`, `public/robots.txt`, or origin configuration | Add its Sitemap directive to the existing response. Preserve necessary rules and check what Cloudflare serves. |
+| [llms.txt](llms.txt) | `public/llms.txt` | Optional plain-text site summary. |
+| [sitemap.xml](sitemap.xml) | `public/sitemap.xml` | Static option if the team chooses to serve XML directly. Use a single sitemap implementation. |
 
-The Search Console screenshot reflects data last updated on 27 November. The live sitemap now returns HTTP 200 with XML and matches all 17 URLs in this package. All 17 returned HTTP 200 with page-specific titles. The non-www `/exams` URL now redirects to its www counterpart with HTTP 301.
+Use the [preview app directory](app/) for the walkthrough. Wire the helpers into the **existing production pages** and keep the application's current components, routing and content sources. [Next.js sitemap convention](https://nextjs.org/docs/app/api-reference/file-conventions/metadata/sitemap)
 
-- **Robots** — The live response allows the default crawler group and contains no Googlebot-specific block. It is missing the Sitemap directive. Add `Sitemap: https://www.examtice.com/sitemap.xml` to the existing production robots response and verify the Cloudflare-served result.
-- **Canonicals** — All 17 live sitemap pages lacked a canonical link in their HTML. Apply the supplied metadata helpers in the production routes and verify one self-referencing www canonical per page.
-- **Soft 404** — `/exams/6a03134b46e9a202c00bd46e` still returns HTTP 200 with an “Exam Not Found” title. Resolve the record on the server before committing the response. Return HTTP 404 for a confirmed missing record, redirect only to a verified equivalent, and handle upstream failures separately. Verify the status with a signed-out GET after deployment.
+## Implementation order
 
-The screenshots contain reason labels without example URLs. Export examples from each Search Console issue to identify the remaining 5xx, 404, robots, duplicate and crawled-but-not-indexed URLs. Use the live sitemap filter to prioritize public pages. Check reported 5xx URLs against origin and Cloudflare logs around the recorded crawl time. Inspect the rendered content and Google-selected canonical on important crawled-but-not-indexed pages. Submit the live sitemap if it is absent from the Sitemaps report, and validate issues after the affected URLs have been fixed.
+| Step | Owner | Work and acceptance check |
+| --- | --- | --- |
+| 1. Inspect and validate | Development | Identify the existing sitemap and robots handlers, deployment workflow and public route wrappers. Run the package verification script. |
+| 2. Verify catalog and page access | Development + Content | Reconcile IDs, slugs, exam names, subjects and question years with an approved export, read-only API or production records. Confirm signed-out access and sample publishing rights. |
+| 3. Establish the preferred host | Development | Keep `https://www.examtice.com` as the canonical origin. Verify a permanent 301 or 308 from the apex across representative routes with path and query preserved. Review sign-in and payment callbacks before making host changes. |
+| 4. Fix page rendering and metadata | Development | Render a useful H1, overview, eligible samples and links in initial HTML. Add a unique title, description and absolute self-referencing canonical to each indexable page. |
+| 5. Fix redirects and missing pages | Development | Redirect only verified equivalent replacements. Return actual 404 for confirmed missing resources and handle upstream failures separately. |
+| 6. Align the sitemap and robots response | Development | Serve one valid XML sitemap with public canonical URLs. Verify the Cloudflare-served robots response includes the sitemap directive. |
+| 7. Validate and release | Development + SEO | Run the app's normal build and tests. Complete the staging checks, deploy and repeat signed-out checks in production. |
+| 8. Confirm discovery and measure results | SEO + Product | Confirm sitemap submission, inspect priority pages, and verify analytics from the landing page through registration and purchase. |
 
-## Live findings on 27 November 2026
+### Validate the starter package
 
-- [The www sitemap endpoint](https://www.examtice.com/sitemap.xml) returned HTTP 404 with an HTML response. [robots.txt](https://www.examtice.com/robots.txt) returned HTTP 200 with Cloudflare-managed crawler rules and had no Sitemap directive.
-- [The apex exam catalog](https://examtice.com/exams) returned HTTP 200 without a redirect. The www homepage, exam catalog, practice, blog and guide HTML I sampled had no canonical link. The public catalog and blog responses did not expose usable item links in raw HTML.
-- [A discovered exam detail URL](https://www.examtice.com/exams/6a03134b46e9a202c00bd46e) returned HTTP 200 with an Exam Not Found title. The precise catalog IDs and subject availability require the production catalog or CMS export.
-- [The subscriptions page](https://www.examtice.com/subscriptions) has a public route, but a crawled copy displayed a failed plan load. Verify the live offer and checkout before using it for a campaign.
-- [The Examtice homepage](https://www.examtice.com/) and its indexed copy advertise JAMB, WAEC, NECO, BECE, ICAN, NCEE and army recruitment. The supplied SAT page was verified separately. BECE, NCEE, NDA and separate SSC/DSSC detail URLs still need catalog verification.
+Run this in the SEO package directory. The verifier checks the XML namespace, URL uniqueness, and agreement across the sitemap, inventory, robots directive and Next.js metadata route list.
 
-See [route-inventory.csv](route-inventory.csv) for exact URLs, working titles and page-by-page actions. The starter sitemap includes public ID routes for JAMB UTME, WAEC, NECO SSCE, ICAN and SAT. Each returned HTTP 200 with an exam-specific title on www while signed out. This verifies the detail routes. Subject-level URLs and question-year coverage still need a catalog check.
+```powershell
+powershell -NoProfile -File .\verify-seo.ps1
+```
 
-Use the verified ID URLs as canonicals for the current exam pages. The proposed slug routes in the inventory can replace those URLs if published as equivalent pages. In that case, permanently redirect each ID to its matching slug, update internal links and metadata, and replace the ID entry in both sitemap implementations.
+The existing Python audit can check public responses and export findings for review.
 
-## URL hierarchy and internal links
+```powershell
+python examtice_audit.py https://www.examtice.com/sitemap.xml
+```
 
-- Keep stable, descriptive paths. Use `/exams/jamb-utme` for the exam hub and `/exams/jamb-utme/chemistry` for the subject. An illustrative topic page is `/exams/jamb-utme/chemistry/topic/mole-concept`. Publish deeper pages when there is distinct, approved content. Keep the existing `/blog`, `/guide` and `/practice` entry points.
-- Render real links from the directory to each exam, from the exam to its subjects, and between subjects, related topics, guides and practice. Use link text such as “Practise JAMB UTME Chemistry” and point each link to the final canonical URL. [Google’s link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable)
-- Render visible breadcrumbs with the same names and URLs used by `breadcrumbJsonLd` in `nextjs/examtice-seo.ts`. Put the returned string in an `application/ld+json` script on the corresponding production page. [Google’s breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb)
-- Merge the rules returned by `examSlugRedirects` with the app’s existing redirects. Pass only the equivalent slug destinations verified in staging. Ship the slug, redirect, internal links, canonical and production sitemap update together. Verify each old URL redirects once and each destination returns useful HTTP 200 HTML.
-- Link to trusted sources editorially. Apply `rel="ugc"` to user-posted links if the product accepts them, `rel="sponsored"` to paid links, and `nofollow` when the other values do not apply and Examtice prefers Google to avoid associating with the link. [Google’s outbound link guidance](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links)
+Run the production repository's configured build and test commands after integration. Use its package manager and environment.
 
-## Supervisor handoff
+### Apply metadata at each server entry point
 
-- Use the Next.js option for an App Router project. Put both files in `app/` or `src/app/`, whichever the production repository uses. `sitemap.ts` is intentionally small. It reads the page URLs from `examtice-seo.ts` and Next.js serializes them as XML.
-- Run `powershell -NoProfile -File .\verify-seo.ps1` from this package directory to check that the sitemap, metadata and route inventory agree. Build and test in the production repository after integration.
-- Use the free account or a catalog export to verify remaining exam detail routes. Review subject names, access conditions and year availability against production data before publishing those claims.
-- The Search Console owner can check sitemap submission now and use URL Inspection for the five public exam URLs. Examtice subscription access and Search Console permissions are independent.
+For a public route with copy in the helper, merge the return value into the existing metadata as needed.
 
-## Integrate into production
+```tsx
+import { publicPageMetadata } from '../examtice-seo';
 
-1. Deploy **one** sitemap implementation. For the App Router, copy `nextjs/sitemap.ts` and `nextjs/examtice-seo.ts` into the same app directory. For static hosting or the Pages Router, serve `sitemap.xml` from the public directory. Ensure /sitemap.xml returns HTTP 200 with XML. When the exam catalog and blog expose server-side data, generate entries for published, public records and set lastmod only from meaningful content updates.
-2. Serve the supplied robots.txt from the origin public directory or add its Sitemap line to the origin's existing robots implementation. Retain Cloudflare's managed crawler policy and verify that the merged response includes the directive. Preserve any origin rules confirmed necessary. Use authentication for private routes. Keep login, account, checkout and session URLs out of the sitemap. Use noindex on public utility pages that need exclusion, with crawling available so Google can read it.
-3. At Cloudflare or the hosting layer, add a permanent 301 or 308 from the apex to www with path and query preserved. Check sign-in and payment callbacks registered against the apex before enabling the redirect. Update internal links, callback configuration as applicable, and social URLs. [Google canonicalization guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
-4. On each public App Router page, export `publicPageMetadata('/exams')` with that page's own path, merging existing metadata as needed. On dynamic routes, call `pageMetadata(path, title, description)` from server-side generateMetadata using the public record. If a page is a client component, apply metadata in its server wrapper. Preserve existing author, timestamps and artwork for articles and set their Open Graph type to article where supported. Render a self-referencing absolute canonical on every indexable public page. Avoid setting a homepage canonical on a shared layout.
-5. Resolve valid old exam IDs to their exact replacement and redirect once. Return a real 404 for missing exams or articles. Render meaningful exam and article copy and crawlable links in the initial HTML. Add links from the homepage and exam catalog to priority hubs, from hubs to real subject banks and guides, and from guides back to the matching hub and /practice. Add BreadcrumbList on hierarchical pages and BlogPosting on articles where the visible content supplies the details.
-6. Follow the Search Console submission steps above. After deployment, inspect the homepage, practice page and first published priority hubs. Check HTTP status, selected canonical, rendered content and index eligibility. Track landing-page impressions and clicks in Search Console, and practice starts, paywall views and confirmed subscriptions in analytics.
+export const metadata = publicPageMetadata('/exams');
+```
 
-## Publishing rules for exam pages
+For a dynamic route, resolve the published record on the server and call `pageMetadata(path, title, description)` from `generateMetadata`. Keep metadata in a server page or wrapper when the interactive page body uses a Client Component. Add approved sharing images where available. Preserve article authors, timestamps, images and article-specific Open Graph fields. Apply `BlogPosting`, `BreadcrumbList`, `Organization` or `WebSite` where supported by the visible content. [Next.js metadata API](https://nextjs.org/docs/app/api-reference/functions/generate-metadata) · [Google breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb)
 
-Use evergreen exam and subject URLs. Put the 2027 registration or timetable details in content with an official source, a reviewed date and a link to practice. Cover 2015–2026 where the catalog has publishable questions. Show actual available years on each bank. Keep filters inside existing pages until there is enough distinct public content for each filter URL. Separate WAEC school candidates from WAEC GCE and NECO Internal from External. For SAT, use the current Digital SAT format and label older or original material accurately. For ICAN, match the published syllabus and paper names to the correct level. Link to official exam notices for eligibility and dates.
+### Publish descriptive routes and useful links
 
-Each priority hub should contain an exam overview, available subjects and years, a public sample with explanations where licensed, an official registration or syllabus link, and a clear practice action. Link to subscriptions when plans and checkout are working.
+A proposed journey is **Exam directory → JAMB UTME → Chemistry → Mole concept → Practice**. Use stable paths such as `/exams/jamb-utme/chemistry`. Add a year or topic page when it has distinct, approved content. Link priority exams from the homepage, link subjects from their exam hubs, and link related guides and topics back to appropriate practice. Use link text like **Practise JAMB UTME Chemistry** and normal `<a href>` links. Link to trusted official exam sources where they support the content. [Google’s link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable)
+
+Keep current verified ID URLs until equivalent destination pages are ready. Use `examSlugRedirects` with the set of confirmed published destinations. Switch the redirect, canonical, internal links and sitemap entry in the same release. For `/terms-of-use`, confirm equivalence with `/terms-of-service` and check the app-store listing before adding a redirect. For missing exams or articles, resolve the record before streaming so a confirmed miss can return an HTTP 404. [Google canonical guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
+
+Keep login, account, checkout and session URLs out of the sitemap. Protect private content with authentication. For public utility pages excluded from search, use `noindex` and allow crawling so Google can see it. Use `lastmod` only for a verified, significant change to the page. [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+
+## Release checklist
+
+Run in staging first and repeat against signed-out production responses.
+
+- [ ] `/sitemap.xml` returns HTTP 200 and valid XML with only eligible, canonical production URLs.
+- [ ] `/robots.txt` returns HTTP 200 through Cloudflare and includes `Sitemap: https://www.examtice.com/sitemap.xml`.
+- [ ] Public pages are crawlable and have no unintended `noindex` directive. Private routes require authentication.
+- [ ] Apex and old equivalent routes redirect permanently in one hop. Host redirects preserve path and query.
+- [ ] A confirmed missing exam returns HTTP 404. Valid exams and practice landing pages return HTTP 200.
+- [ ] Priority pages expose unique metadata, one self-referencing canonical, readable content and working links in signed-out HTML.
+- [ ] Breadcrumbs and other structured data match what visitors see.
+- [ ] Mobile visitors can start a practice session and register. Analytics record successful actions without double-counting.
+- [ ] Compare mobile lab results with the recorded baseline, especially on the exam directory. Use field data for the Core Web Vitals assessment when available.
+
+## Search Console
+
+1. Open the [Sitemaps report for the examtice.com Domain property](https://search.google.com/search-console/sitemaps?resource_id=sc-domain%3Aexamtice.com) with the verified owner account.
+2. Check **Submitted sitemaps**. If it is absent, submit the full URL `https://www.examtice.com/sitemap.xml`. Check **Status**, **Last read**, and **Discovered pages** after Google processes it.
+3. Inspect the homepage, `/practice`, and the verified JAMB UTME, WAEC and NECO production URLs. Test the live URLs and review Google’s rendered HTML. For indexed pages, compare Google’s selected canonical with the intended URL.
+4. Track Page indexing issues and request indexing for priority URLs after meaningful updates where appropriate. Sitemap submission helps discovery. Google decides whether to index and show a page.
+
+Search Console ownership and an Examtice subscription are separate. The November Search Console screenshots showed issue categories without example URLs. Export current examples to trace remaining 5xx, soft 404, duplicate and crawling issues. [Google’s Sitemaps report guide](https://support.google.com/webmasters/answer/7451001)
+
+## Organic growth and lead conversion
+
+[Explore the animated JAMB journey](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/#organic-growth)
+
+Start with **one complete JAMB journey**. Expand to WAEC and NECO once each exam has verified inventory, useful public content and reliable measurement.
+
+```mermaid
+flowchart LR
+  A["Student searches"] --> B["Exam or subject page"]
+  B --> C["Try a public question"]
+  C --> D["Start practice or readiness check"]
+  D --> E["Complete registration"]
+  D --> F["Continue practice"]
+  E --> F
+  F --> G["View plan or subscribe"]
+```
+
+### What to ship first
+
+| Search intent | Proposed landing experience | Next action |
+| --- | --- | --- |
+| JAMB past questions and answers | JAMB UTME hub with available subjects, confirmed years and worked samples | Choose a subject |
+| JAMB Chemistry past questions | Chemistry page with approved questions and explanations | Start Chemistry practice |
+| How to solve mole concept questions | Topic guide with a concise explanation and a worked example | Try related questions |
+| Free WAEC CBT practice | Signed-out landing page with an actual sample and clear free access terms | Start WAEC practice |
+| Am I ready for NECO? | Readiness landing page explaining what is measured and how to use the result | Start the readiness check |
+
+### Weekly workflow
+
+| Activity | What to do | How to judge it |
+| --- | --- | --- |
+| Find opportunities | Filter Search Console by page, query, device and country. Group queries by exam, subject and intent. Prioritise demand the catalog can serve. | Relevant impressions, clicks and average position trends. |
+| Improve the page | Match the title and introduction to the real student task. Add original worked examples, verified answers and useful next links. Give each page one prominent action. | CTR for comparable queries and impressions, plus practice or readiness starts from the landing page. |
+| Remove friction | Let signed-out visitors try an approved sample. State what is free and what requires an account. Test whether visitors keep their place when registering. | Start rate, completed registration rate and drop-off on mobile. |
+| Earn relevant reach | Share useful verified guides and samples through Examtice channels, educators and student communities where appropriate. Give partners a clear resource to cite. | Referral traffic quality, engaged sessions and qualified organic registrations. |
+| Review and expand | Compare matched 28-day periods. Segment by device, exam and branded versus non-branded demand. Annotate releases and exam-season changes before drawing conclusions. | Growth in relevant clicks and conversions without new indexing or mobile regressions. |
+
+Use answer-first headings and real explanations. Keep the number of pages tied to verified, distinct content. AI can help with drafts and link suggestions, with academic or editorial review before publication. [Search Console Performance report](https://support.google.com/webmasters/answer/7576553) · [Google Search content policies](https://developers.google.com/search/docs/essentials/spam-policies)
+
+### Conversion scorecard
+
+Reuse existing analytics event names where available. These are proposed event definitions. Validate them in staging before using them as success measures.
+
+| Signal | Count when | Measure |
+| --- | --- | --- |
+| Search click | Google reports a click for the landing page | Clicks, impressions, CTR and average position in Search Console |
+| Practice or readiness start | A practice session or readiness check actually begins | Organic sessions with a start ÷ organic landing sessions |
+| Registration | Account creation succeeds | Organic sessions with a completed registration ÷ organic landing sessions |
+| Paywall view | The student actually sees the plans or paywall | Organic sessions with a paywall view ÷ organic landing sessions |
+| Confirmed subscription | The backend confirms a successful subscription | Converted organic sessions ÷ organic landing sessions, using an agreed attribution window |
+
+Keep Google Search clicks and analytics sessions as separate measures. Compare cohorts at the landing-page level and deduplicate confirmed conversion events. Segment by exam and device. If impressions rise without clicks, review the search intent and snippet. If clicks rise without starts, improve the sample and the main action. If starts rise without registrations, inspect the registration steps and the return to practice.
+
+## Run the preview
+
+```bash
+npm ci
+npm run dev
+```
+
+Open the localhost URL Next.js prints. For a deployable static export, run `npm run build`. Vercel serves the output in `out/` with `X-Robots-Tag: noindex`. The preview exposes copies of the crawl files and the audit CSV. Submit the production sitemap to Search Console. [Next.js static export guide](https://nextjs.org/docs/app/guides/static-exports)

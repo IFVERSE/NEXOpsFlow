@@ -117,13 +117,43 @@ dt { font-weight: 700; }
 .files a:hover { color: var(--lime); }
 .files span { color: var(--lime); white-space: nowrap; font: 700 .82rem ui-monospace, Consolas, monospace; }
 .footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .65rem; padding: 1.8rem 0; color: var(--muted); }
+.growth-journey { display: grid; grid-template-columns: 1.85fr 1fr; border: 1px solid var(--line); border-radius: .85rem; overflow: hidden; background: var(--surface); }
+.growth-visual { min-width: 0; background: #211c49; color: #fff; }
+.growth-toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem; padding: .75rem .9rem; }
+.growth-toolbar > span { color: #e8dfff; font: 700 .75rem/1.4 ui-monospace, Consolas, monospace; letter-spacing: .07em; }
+.growth-toolbar button { border: 1px solid #b5a7ef; border-radius: .32rem; padding: .35rem .58rem; background: #33286b; color: white; font-size: .86rem; }
+.growth-toolbar button:hover { background: #473991; }
+.growth-toolbar button span { margin-right: .28rem; color: var(--lime); }
+.growth-map { display: block; width: 100%; height: auto; }
+.growth-track { fill: none; stroke: #b2a7f6; stroke-width: 3; stroke-dasharray: 4 9; opacity: .78; }
+.growth-track.is-playing { animation: growth-flow 1s linear infinite; }
+.growth-platform { opacity: .75; transition: transform .4s ease, opacity .25s ease; }
+.growth-platform.is-current { opacity: 1; transform: translateY(-9px); }
+.growth-beacon { transform: translate(var(--stage-x), var(--stage-y)); transition: transform .6s cubic-bezier(.22,.75,.27,1); }
+@keyframes growth-flow { to { stroke-dashoffset: -13; } }
+.growth-steps { display: grid; grid-template-columns: repeat(5, minmax(0,1fr)); gap: .35rem; list-style: none; padding: .7rem .7rem .85rem; margin: 0; }
+.growth-steps button { width: 100%; min-height: 100%; display: flex; align-items: center; gap: .35rem; text-align: left; font-size: .83rem; border: 1px solid #ffffff48; border-radius: .35rem; background: #2b2456; color: #fff; padding: .42rem; }
+.growth-steps button span { flex: none; font: 700 .72rem ui-monospace, Consolas, monospace; padding: .15rem .26rem; border-radius: .22rem; background: #ffffff1c; }
+.growth-steps button:hover { border-color: var(--lime); }
+.growth-steps button[aria-pressed="true"] { background: var(--lime); color: #24223d; border-color: var(--lime); }
+.growth-steps button[aria-pressed="true"] span { background: #25233d18; }
+.growth-readout { min-width: 0; align-self: center; padding: clamp(1rem, 3vw, 2rem); }
+.growth-readout h3 { margin: .6rem 0; }
+.growth-readout p, .growth-readout dd { color: var(--muted); }
+.growth-readout dl { border-top: 1px solid var(--line); padding-top: .6rem; margin: 1rem 0 0; }
+.growth-decisions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: .75rem; margin-top: .8rem; }
+.growth-decisions article { border: 1px solid var(--line); border-radius: .55rem; padding: .85rem; background: var(--surface); }
+.growth-decisions h3 { font-size: 1.13rem; margin-bottom: .35rem; }
+.growth-decisions p, .growth-next { color: var(--muted); }
+.growth-next { padding: .75rem 0 0; }
+.growth-next strong { color: var(--ink); }
 @media (max-width: 960px) {
   .top-link { display: none; }
   .evidence-grid { grid-template-columns: repeat(2, 1fr); }
 }
 @media (max-width: 720px) {
   .site-header { padding: .7rem 0; min-height: auto; flex-wrap: wrap; }
-  .hero, .roadmap, .route-card, .handoff { grid-template-columns: 1fr; }
+  .hero, .roadmap, .route-card, .handoff, .growth-journey, .growth-decisions { grid-template-columns: 1fr; }
   .section-head { display: block; }
   .section-head > p { margin-top: .6rem; }
   .hero { padding-top: 2.2rem; }
@@ -132,5 +162,9 @@ dt { font-weight: 700; }
   .metric-strip > div:nth-child(3) { border-left: 0; }
   .metric-strip > div:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
+@media (max-width: 520px) { .growth-steps { grid-template-columns: repeat(3, minmax(0,1fr)); } }
 @media (max-width: 420px) { .evidence-grid { grid-template-columns: 1fr; } }
-@media (prefers-reduced-motion: reduce) { .signal { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .signal, .growth-track.is-playing { animation: none; }
+  .growth-platform, .growth-beacon { transition: none; }
+}

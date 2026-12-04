@@ -1,5 +1,7 @@
 ﻿import { Blueprint, Roadmap, RouteExplorer } from './explorers';
 
+import { GrowthJourney } from './growth-journey';
+
 const evidence = [
   ['01', 'Built', 'The SEO toolkit', 'A production sitemap, robots directives, a site summary, a Python URL audit, and Next.js helpers for metadata, breadcrumbs and redirects.'],
   ['02', 'Tested', 'The public URL baseline', 'All 17 sitemap URLs returned HTTP 200 in the audit. The local checker matched the sitemap against the metadata list and the 109-route starter inventory.'],
@@ -16,6 +18,7 @@ export default function Page() {
         <nav aria-label="Main navigation">
           <a href="#roadmap">Roadmap</a>
           <a href="#site-structure">Site structure</a>
+          <a href="#organic-growth">Organic growth</a>
           <a href="#implementation">Implementation</a>
         </nav>
         <a className="top-link" href="#handoff">Supervisor handoff <span aria-hidden="true">↗</span></a>
@@ -50,6 +53,20 @@ export default function Page() {
         <section id="site-structure" className="section">
           <div className="section-head"><div><p className="eyebrow"><span/> URL ARCHITECTURE</p><h2>One clear path to practice</h2></div><p>Choose an exam and a page type to see how descriptive addresses, breadcrumbs and links fit together.</p></div>
           <RouteExplorer/>
+        </section>
+
+        <section id="organic-growth" className="section" aria-labelledby="growth-title">
+          <div className="section-head">
+            <div><p className="eyebrow"><span/> ORGANIC GROWTH AND LEAD CONVERSION</p><h2 id="growth-title">From search to registration</h2></div>
+            <p>Start with one complete JAMB journey. See what each step gives the student and what Examtice can measure.</p>
+          </div>
+          <GrowthJourney/>
+          <div className="growth-decisions">
+            <article><h3>Impressions without clicks</h3><p>Compare the page title and description with the queries students use. Make the result specific to the exam or subject.</p></article>
+            <article><h3>Clicks without practice starts</h3><p>Improve the public sample and make the practice button easy to find on mobile.</p></article>
+            <article><h3>Starts without registrations</h3><p>Check where students leave registration and verify they can return to practice after signing up.</p></article>
+          </div>
+          <p className="growth-next"><strong>When to expand</strong> Use Search Console and product analytics to review the JAMB journey. Apply what works to WAEC and NECO once their subjects, questions and public samples are verified.</p>
         </section>
 
         <section id="implementation" className="section">
