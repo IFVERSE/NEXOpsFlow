@@ -14,6 +14,7 @@
     <a class="brand" href="#main"><span class="mark" aria-hidden="true">E</span> Examtice <span class="brand-note">SEO preview</span></a>
     <nav aria-label="Main navigation">
       <a href="#architecture">Architecture</a>
+      <a href="#site-structure">Site structure</a>
       <a href="#status">Implementation</a>
       <a href="#handoff">Handoff</a>
     </nav>
@@ -82,6 +83,79 @@
             </dl>
           </div>
         </div>
+      </div>
+    </section>
+
+    <section id="site-structure" aria-labelledby="structure-title">
+      <div class="section-heading">
+        <h2 id="structure-title">How Examtice pages connect</h2>
+        <p>Explore the proposed URL hierarchy, breadcrumbs and links for each exam.</p>
+      </div>
+      <div class="explorer route-explorer">
+        <div class="route-visual">
+          <svg id="route-graphic" viewBox="0 0 600 365" role="img" aria-labelledby="route-art-title route-art-desc">
+            <title id="route-art-title">Exam directory branching into learning resources</title>
+            <desc id="route-art-desc">An isometric map connects the exam directory to an exam hub, a subject, a topic and practice. The animation traces the links.</desc>
+            <defs>
+              <pattern id="route-grid" width="24" height="24" patternUnits="userSpaceOnUse">
+                <path d="M24 0H0V24" fill="none" stroke="#344762" stroke-opacity=".4"/>
+              </pattern>
+              <g id="route-block" fill="currentColor">
+                <path d="M0 10 18 0h133l-18 10z" opacity=".3"/>
+                <path d="M133 10 151 0v39l-18 10z" opacity=".42"/>
+                <path d="M0 10h133v39H0z" fill="#192c42"/>
+                <path d="M0 10 18 0h133v39l-18 10H0z M0 10h133l18-10 M133 10v39" fill="none" stroke="currentColor" stroke-width="1.5"/>
+              </g>
+            </defs>
+            <rect width="600" height="365" rx="16" fill="#121c2b"/>
+            <rect width="600" height="365" rx="16" fill="url(#route-grid)"/>
+            <path class="route-track" d="M302 75v24m0 49v24m0 49v31H130v28m172-28h172v28"/>
+            <path class="route-pulse" d="M302 75v24m0 49v24m0 49v31H130v28m172-28h172v28"/>
+            <g class="route-block" data-map-node="directory" transform="translate(235 26)">
+              <use href="#route-block"/><text x="66" y="34">Exam directory</text>
+            </g>
+            <g class="route-block route-active" data-map-node="exam" transform="translate(235 99)">
+              <use href="#route-block"/><text x="66" y="34" id="route-exam-label">JAMB UTME</text>
+            </g>
+            <g class="route-block" data-map-node="subject" transform="translate(235 172)">
+              <use href="#route-block"/><text x="66" y="34">Chemistry</text>
+            </g>
+            <g class="route-block" data-map-node="topic" transform="translate(63 280)">
+              <use href="#route-block"/><text x="66" y="34">Mole concept</text>
+            </g>
+            <g class="route-block" data-map-node="practice" transform="translate(407 280)">
+              <use href="#route-block"/><text x="66" y="34">Practice</text>
+            </g>
+          </svg>
+          <div class="route-controls" aria-label="Inspect a page in the route map">
+            <button type="button" data-map-select="directory" aria-pressed="false">Directory</button>
+            <button type="button" data-map-select="exam" aria-pressed="true">Exam</button>
+            <button type="button" data-map-select="subject" aria-pressed="false">Subject</button>
+            <button type="button" data-map-select="topic" aria-pressed="false">Topic</button>
+            <button type="button" data-map-select="practice" aria-pressed="false">Practice</button>
+          </div>
+        </div>
+        <div class="inspector">
+          <label for="route-exam">Exam to explore</label>
+          <select id="route-exam">
+            <option value="jamb-utme">JAMB UTME</option>
+            <option value="waec">WAEC</option>
+            <option value="neco">NECO</option>
+          </select>
+          <div id="route-details" class="phase-details" aria-live="polite">
+            <span class="badge pending">Proposed path</span>
+            <h3>JAMB UTME exam hub</h3>
+            <p><code>/exams/jamb-utme</code></p>
+            <p>Breadcrumbs · Exams › JAMB UTME</p>
+            <p>Suggested link text · JAMB UTME past questions and practice</p>
+          </div>
+          <p class="route-migration">The proposed slug replaces the current exam URL after the equivalent hub passes staging checks.</p>
+        </div>
+      </div>
+      <div class="route-guidance">
+        <a href="https://developers.google.com/search/docs/crawling-indexing/links-crawlable#write-good-anchor-text">Google’s guide to descriptive link text</a>
+        <a href="https://developers.google.com/search/docs/appearance/structured-data/breadcrumb">Google’s breadcrumb markup guide</a>
+        <a href="https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links">Google’s guide to outbound link attributes</a>
       </div>
     </section>
 

@@ -63,6 +63,14 @@ See [route-inventory.csv](route-inventory.csv) for exact URLs, working titles an
 
 Use the verified ID URLs as canonicals for the current exam pages. The proposed slug routes in the inventory can replace those URLs if published as equivalent pages. In that case, permanently redirect each ID to its matching slug, update internal links and metadata, and replace the ID entry in both sitemap implementations.
 
+## URL hierarchy and internal links
+
+- Keep stable, descriptive paths. Use `/exams/jamb-utme` for the exam hub and `/exams/jamb-utme/chemistry` for the subject. An illustrative topic page is `/exams/jamb-utme/chemistry/topic/mole-concept`. Publish deeper pages when there is distinct, approved content. Keep the existing `/blog`, `/guide` and `/practice` entry points.
+- Render real links from the directory to each exam, from the exam to its subjects, and between subjects, related topics, guides and practice. Use link text such as “Practise JAMB UTME Chemistry” and point each link to the final canonical URL. [Google’s link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable)
+- Render visible breadcrumbs with the same names and URLs used by `breadcrumbJsonLd` in `nextjs/examtice-seo.ts`. Put the returned string in an `application/ld+json` script on the corresponding production page. [Google’s breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb)
+- Merge the rules returned by `examSlugRedirects` with the app’s existing redirects. Pass only the equivalent slug destinations verified in staging. Ship the slug, redirect, internal links, canonical and production sitemap update together. Verify each old URL redirects once and each destination returns useful HTTP 200 HTML.
+- Link to trusted sources editorially. Apply `rel="ugc"` to user-posted links if the product accepts them, `rel="sponsored"` to paid links, and `nofollow` when the other values do not apply and Examtice prefers Google to avoid associating with the link. [Google’s outbound link guidance](https://developers.google.com/search/docs/crawling-indexing/qualify-outbound-links)
+
 ## Supervisor handoff
 
 - Use the Next.js option for an App Router project. Put both files in `app/` or `src/app/`, whichever the production repository uses. `sitemap.ts` is intentionally small. It reads the page URLs from `examtice-seo.ts` and Next.js serializes them as XML.

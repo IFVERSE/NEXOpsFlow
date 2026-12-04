@@ -111,3 +111,79 @@ for (const control of document.querySelectorAll('[data-view]')) {
   });
 }
 showPhase(select.value);
+
+const examPicker = document.querySelector('#route-exam');
+const mapButtons = document.querySelectorAll('[data-map-select]');
+const mapNodes = document.querySelectorAll('[data-map-node]');
+const routeDetails = document.querySelector('#route-details');
+const routeExamLabel = document.querySelector('#route-exam-label');
+const migrationNote = document.querySelector('.route-migration');
+const currentExamPaths = {
+  'jamb-utme': '/exams/6a03134b46e9a202c00bd461',
+  waec: '/exams/6a03134b46e9a202c00bd463',
+  neco: '/exams/6a03134b46e9a202c00bd460'
+};
+let mapSelection = 'exam';
+
+function showRoute() {
+  const slug = examPicker.value;
+  const name = examPicker.selectedOptions[0].textContent;
+  const hub = '/exams/' + slug;
+  const chemistry = hub + '/chemistry';
+  const routes = {
+    directory: ['In starter sitemap', 'Exam directory', '/exams', 'Exams', 'Browse exams and past questions', 'Link each published exam hub from the directory.'],
+    exam: ['Proposed path', name + ' exam hub', hub, 'Exams › ' + name,
+      name + ' past questions and practice', 'Link to published subjects and related study resources.'],
+    subject: ['Proposed path', name + ' Chemistry', chemistry, 'Exams › ' + name + ' › Chemistry',
+      'Practise ' + name + ' Chemistry', 'Link to the exam hub, useful topic pages and the matching practice activity.'],
+    topic: ['Illustrative path', 'Mole concept practice', chemistry + '/topic/mole-concept',
+      'Exams › ' + name + ' › Chemistry › Mole concept', 'Solve mole concept questions',
+      'Publish when the topic has its own worked examples and approved practice questions.'],
+    practice: ['In starter sitemap', 'Practice hub', '/practice', 'Practice', 'Start exam practice',
+      'Link from relevant exam pages and guides. Keep personal session URLs out of the sitemap.']
+  };
+  const [status, title, path, crumbs, anchor, next] = routes[mapSelection];
+  routeExamLabel.textContent = name;
+  for (const button of mapButtons) {
+    button.setAttribute('aria-pressed', String(button.dataset.mapSelect === mapSelection));
+  }
+  for (const node of mapNodes) {
+    node.classList.toggle('route-active', node.dataset.mapNode === mapSelection);
+  }
+
+  const badge = document.createElement('span');
+  badge.className = status === 'In starter sitemap' ? 'badge done' : 'badge pending';
+  badge.textContent = status;
+  const heading = document.createElement('h3');
+  heading.textContent = title;
+  const address = document.createElement('p');
+  const code = document.createElement('code');
+  code.textContent = path;
+  address.append(code);
+  const labels = [
+    'Breadcrumbs · ' + crumbs,
+    'Suggested link text · ' + anchor,
+    next
+  ].map(value => {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = value;
+    return paragraph;
+  });
+  routeDetails.replaceChildren(badge, heading, address, ...labels);
+
+  const legacyPath = document.createElement('code');
+  legacyPath.textContent = currentExamPaths[slug];
+  const target = document.createElement('code');
+  target.textContent = hub;
+  migrationNote.replaceChildren('After verifying the equivalent exam hub, permanently redirect ',
+    legacyPath, ' to ', target, ' and update internal links, canonicals and the sitemap together.');
+}
+
+examPicker.addEventListener('change', showRoute);
+for (const button of mapButtons) {
+  button.addEventListener('click', () => {
+    mapSelection = button.dataset.mapSelect;
+    showRoute();
+  });
+}
+showRoute();

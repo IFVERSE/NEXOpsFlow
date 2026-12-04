@@ -87,3 +87,21 @@ footer { padding: 0 0 1.4rem; color: var(--muted); }
   .scene { height: 22rem; }
 }
 @media (prefers-reduced-motion: reduce) { .stack { transition: none; } }
+
+.route-visual { min-width: 0; padding: 1rem; }
+.route-visual svg { display: block; width: 100%; height: auto; }
+.route-track, .route-pulse { fill: none; stroke-width: 3; stroke-linejoin: round; }
+.route-track { stroke: #405878; }
+.route-pulse { stroke: var(--mint); stroke-dasharray: 5 14; animation: route-flow 4s linear; }
+@keyframes route-flow { to { stroke-dashoffset: -76; } }
+.route-block { color: #86aed9; }
+.route-block text { fill: #e8f2fd; text-anchor: middle; font-size: 15px; font-weight: 650; }
+.route-active { color: var(--mint); filter: drop-shadow(0 0 9px #a5f3ca66); }
+.route-controls, .route-guidance { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: .85rem; }
+.route-controls button { min-height: 2.5rem; padding: .3rem .65rem; border: 1px solid #516078; border-radius: .4rem; color: var(--text); background: #212b3c; cursor: pointer; }
+.route-controls button:hover, .route-controls button[aria-pressed="true"] { color: var(--bg); background: var(--mint); }
+.route-guidance { gap: .5rem 1.2rem; }
+#route-details code, .route-migration code { overflow-wrap: anywhere; color: var(--mint); }
+#route-details p + p, .route-migration { margin-top: .6rem; }
+.route-migration { padding-top: .75rem; border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .route-pulse { animation: none; } }

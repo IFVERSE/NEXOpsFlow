@@ -89,3 +89,37 @@ export function publicPageMetadata(path: keyof typeof publicPageCopy): Metadata 
   const [title, description] = publicPageCopy[path];
   return pageMetadata(path, title, description);
 }
+
+export const examSlugMigrations = {
+  '/exams/6a03134b46e9a202c00bd461': '/exams/jamb-utme',
+  '/exams/6a03134b46e9a202c00bd463': '/exams/waec',
+  '/exams/6a03134b46e9a202c00bd460': '/exams/neco',
+  '/exams/6a03134b46e9a202c00bd470': '/exams/ican',
+  '/exams/6aeda6e44dacee1af06fbe42': '/exams/sat',
+} as const;
+
+// Pass only equivalent, published destinations that were verified in staging.
+export function examSlugRedirects(publishedPaths: ReadonlySet<string>) {
+  return Object.entries(examSlugMigrations)
+    .filter(([, destination]) => publishedPaths.has(destination))
+    .map(([source, destination]) => ({ source, destination, permanent: true as const }));
+}
+
+export function breadcrumbJsonLd(
+  trail: readonly [
+    { name: string; path: `/${string}` },
+    { name: string; path: `/${string}` },
+    ...{ name: string; path: `/${string}` }[],
+  ],
+): string {
+  return JSON.stringify({
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: trail.map(({ name, path }, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name,
+      item: examticeOrigin + path,
+    })),
+  }).replace(/</g, '\\u003c');
+}
