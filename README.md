@@ -1,12 +1,20 @@
 # Examtice SEO deployment
 
-The live site uses Next.js behind Cloudflare. This workspace started empty, so the files here are a deployment package for the existing app. The proposed canonical origin is `https://www.examtice.com`, aligned with the verified Search Console property.
+The live site uses Next.js behind Cloudflare. This repository contains a deployment package for the existing app. The canonical origin used by the sitemap is `https://www.examtice.com`. The site owner reports that the `examtice.com` Domain property is verified in Google Search Console.
+
+## Submit and verify the production sitemap
+
+1. Open the [Search Console Sitemaps report for examtice.com](https://search.google.com/search-console/sitemaps?resource_id=sc-domain%3Aexamtice.com) with the verified owner account. Select the `examtice.com` Domain property.
+2. Look for `https://www.examtice.com/sitemap.xml` in **Submitted sitemaps**. If absent, paste that full URL into **Add a new sitemap** and select **Submit**. Use the production URL for this property. [Google’s submission instructions](https://support.google.com/webmasters/answer/7451001)
+3. Once Google reads the sitemap, check **Status**, **Last read**, and **Discovered pages**. The signed-out recheck on 4 December 2026 returned HTTP 200 and XML with 17 URLs matching this package. Use the discovered count as a comparison with that baseline. Use the Page indexing report and URL Inspection to verify indexing and Google's selected canonical. [Google’s Sitemaps report](https://support.google.com/webmasters/answer/7451001)
+
+The live robots.txt still lacks the Sitemap directive. Add it at the production origin and verify the Cloudflare-served response. The sitemap can be submitted in Search Console while that change is pending. Add `lastmod` only when a page has a verified significant update date. [Google’s sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
 
 ## Vercel static preview
 
-Import this repository as a separate Vercel project. The checked-in configuration runs `node build-preview.mjs` and publishes `preview-dist` with a landing page and the three public crawl files. Use the generated Vercel hostname. The sitemap intentionally lists Examtice production URLs.
+Import this repository as a separate Vercel project. The configuration runs `node build-preview.mjs` and publishes `preview-dist` with the architecture explorer, the three public crawl files and the audit CSV. To review locally, run the same build and open `preview-dist/index.html`. The sitemap intentionally lists Examtice production URLs.
 
-Verify HTTP 200 and the expected contents at `/sitemap.xml`, `/robots.txt`, and `/llms.txt`. The preview sends `X-Robots-Tag: noindex`. The Next.js integration and exam routes are verified in the production app's own staging environment.
+After deploying the preview, verify HTTP 200 at `/`, `/sitemap.xml`, `/robots.txt`, and `/llms.txt`. Check the architecture controls and audit download on the deployed root. The Vercel preview sends `X-Robots-Tag: noindex`. Verify the Next.js integration and exam routes in Examtice staging.
 
 ## Live audit on 4 December 2026
 
@@ -60,7 +68,7 @@ Use the verified ID URLs as canonicals for the current exam pages. The proposed 
 - Use the Next.js option for an App Router project. Put both files in `app/` or `src/app/`, whichever the production repository uses. `sitemap.ts` is intentionally small. It reads the page URLs from `examtice-seo.ts` and Next.js serializes them as XML.
 - Run `powershell -NoProfile -File .\verify-seo.ps1` from this package directory to check that the sitemap, metadata and route inventory agree. Build and test in the production repository after integration.
 - Use the free account or a catalog export to verify remaining exam detail routes. Review subject names, access conditions and year availability against production data before publishing those claims.
-- After deployment, the Search Console owner can submit the sitemap and inspect the five public exam URLs. Examtice subscription access and Search Console permissions are independent.
+- The Search Console owner can check sitemap submission now and use URL Inspection for the five public exam URLs. Examtice subscription access and Search Console permissions are independent.
 
 ## Integrate into production
 
@@ -69,7 +77,7 @@ Use the verified ID URLs as canonicals for the current exam pages. The proposed 
 3. At Cloudflare or the hosting layer, add a permanent 301 or 308 from the apex to www with path and query preserved. Check sign-in and payment callbacks registered against the apex before enabling the redirect. Update internal links, callback configuration as applicable, and social URLs. [Google canonicalization guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
 4. On each public App Router page, export `publicPageMetadata('/exams')` with that page's own path, merging existing metadata as needed. On dynamic routes, call `pageMetadata(path, title, description)` from server-side generateMetadata using the public record. If a page is a client component, apply metadata in its server wrapper. Preserve existing author, timestamps and artwork for articles and set their Open Graph type to article where supported. Render a self-referencing absolute canonical on every indexable public page. Avoid setting a homepage canonical on a shared layout.
 5. Resolve valid old exam IDs to their exact replacement and redirect once. Return a real 404 for missing exams or articles. Render meaningful exam and article copy and crawlable links in the initial HTML. Add links from the homepage and exam catalog to priority hubs, from hubs to real subject banks and guides, and from guides back to the matching hub and /practice. Add BreadcrumbList on hierarchical pages and BlogPosting on articles where the visible content supplies the details.
-6. In the `https://www.examtice.com/` Search Console property, submit `sitemap.xml` after deployment. Inspect the homepage, practice page and first published priority hubs. Check HTTP status, selected canonical, rendered content and index eligibility. Track landing-page impressions and clicks in Search Console, and practice starts, paywall views and confirmed subscriptions in analytics. [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+6. Follow the Search Console submission steps above. After deployment, inspect the homepage, practice page and first published priority hubs. Check HTTP status, selected canonical, rendered content and index eligibility. Track landing-page impressions and clicks in Search Console, and practice starts, paywall views and confirmed subscriptions in analytics.
 
 ## Publishing rules for exam pages
 

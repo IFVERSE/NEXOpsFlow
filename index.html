@@ -1,25 +1,124 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
   <title>Examtice SEO Preview</title>
-  <style>
-    body { font: 1rem/1.6 system-ui, sans-serif; color: #17213a; background: #f4f7fc; }
-    main { max-width: 38rem; margin: 10vh auto; padding: 1.5rem; }
-    h1 { line-height: 1.2; }
-    a { color: #1749a0; }
-  </style>
+  <link rel="stylesheet" href="./preview.css">
+  <script src="./preview.js" defer></script>
 </head>
 <body>
-  <main>
-    <h1>Examtice SEO Preview</h1>
-    <p>Inspect the crawl files prepared for Examtice. The sitemap lists URLs on the live Examtice website.</p>
-    <ul>
-      <li><a href="/sitemap.xml">Sitemap</a></li>
-      <li><a href="/robots.txt">Robots directives</a></li>
-      <li><a href="/llms.txt">Site summary for language models</a></li>
-    </ul>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#main"><span class="mark" aria-hidden="true">E</span> Examtice <span class="brand-note">SEO preview</span></a>
+    <nav aria-label="Main navigation">
+      <a href="#architecture">Architecture</a>
+      <a href="#status">Implementation</a>
+      <a href="#handoff">Handoff</a>
+    </nav>
+  </header>
+  <main id="main" class="shell">
+    <section class="intro" aria-labelledby="title">
+      <div>
+        <h1 id="title">Examtice search<br><em>infrastructure</em></h1>
+        <p>See how exam content can move from the database to searchable pages, and review the evidence ready for supervisor handoff.</p>
+        <a class="action" href="#architecture">Explore architecture</a>
+      </div>
+      <dl class="metrics">
+        <div><dt>Public URLs audited</dt><dd>17</dd></div>
+        <div><dt>Routes in starter inventory</dt><dd>109</dd></div>
+        <div><dt>Live canonicals missing</dt><dd>17<span> / 17</span></dd></div>
+      </dl>
+    </section>
+
+    <section id="architecture" aria-labelledby="architecture-title">
+      <div class="section-heading">
+        <h2 id="architecture-title">Architecture explorer</h2>
+        <p>Select a phase to see its role, dependencies and acceptance checks.</p>
+      </div>
+      <div class="explorer">
+        <div class="viewport">
+          <div class="scene-heading">Proposed production workflow</div>
+          <div class="scene" id="scene" aria-label="Interactive 3D architecture. Select a layer or use the phase list.">
+            <div class="stack" id="stack">
+              <button class="layer" type="button" data-phase="monitor" style="--level:5;--color:#ad9ffc">Monitoring <span>08</span></button>
+              <button class="layer" type="button" data-phase="experience" style="--level:4;--color:#81baff">Performance &amp; UX <span>07</span></button>
+              <button class="layer" type="button" data-phase="discovery" style="--level:3;--color:#79e6fa">Sitemaps &amp; discovery <span>06</span></button>
+              <button class="layer" type="button" data-phase="answers" style="--level:2;--color:#80efd0">Schema &amp; AEO <span>05</span></button>
+              <button class="layer" type="button" data-phase="draft" style="--level:1;--color:#c3eca0">AI-assisted drafting <span>04</span></button>
+              <button class="layer" type="button" data-phase="render" style="--level:0;--color:#f5d48e">Next.js SEO <span>03</span></button>
+              <button class="layer" type="button" data-phase="inventory" style="--level:-1;--color:#ffa7a7">Content inventory <span>02</span></button>
+              <button class="layer" type="button" data-phase="audit" style="--level:-2;--color:#a5f3ca" aria-pressed="true">Technical audit <span>01</span></button>
+            </div>
+          </div>
+          <div class="view-controls" aria-label="Diagram view">
+            <button type="button" data-view="left" aria-label="Rotate left">↶</button>
+            <button type="button" data-view="right" aria-label="Rotate right">↷</button>
+            <button type="button" data-view="out" aria-label="Zoom out">−</button>
+            <button type="button" data-view="in" aria-label="Zoom in">+</button>
+            <button type="button" data-view="reset">Reset view</button>
+          </div>
+        </div>
+        <div class="inspector">
+          <label for="phase-select">Workflow phase</label>
+          <select id="phase-select">
+            <option value="audit">01 · Technical audit</option>
+            <option value="inventory">02 · Content inventory</option>
+            <option value="render">03 · Next.js SEO</option>
+            <option value="draft">04 · AI-assisted drafting</option>
+            <option value="answers">05 · Structured data and AEO</option>
+            <option value="discovery">06 · Sitemaps and discovery</option>
+            <option value="experience">07 · Performance and UX</option>
+            <option value="monitor">08 · Monitoring</option>
+          </select>
+          <div class="phase-details" id="phase-details" aria-live="polite">
+            <span class="badge done">Baseline verified</span>
+            <h3>Technical audit</h3>
+            <p>Fetch the public sitemap and inspect each page's response, canonical, indexing directives and initial HTML.</p>
+            <dl>
+              <dt>Evidence</dt><dd>17 public URLs returned HTTP 200. All 17 lacked a canonical and H1 in initial HTML.</dd>
+              <dt>Acceptance check</dt><dd>Expand coverage to sitemap indexes, robots rules, duplicate detection and rendered mobile testing.</dd>
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="status" aria-labelledby="status-title">
+      <div class="section-heading">
+        <h2 id="status-title">Implementation and testing</h2>
+        <p>Evidence from the 4 December 2026 audit and the existing deployment.</p>
+      </div>
+      <div class="status-grid">
+        <article><span class="badge done">Implemented</span><h3>Preview and SEO package</h3><p>Static sitemap, robots and site summary, a reusable Python audit, Next.js metadata helpers and a starter route inventory.</p></article>
+        <article><span class="badge done">Tested</span><h3>Public URL baseline</h3><p>All 17 sitemap URLs returned HTTP 200. The local verifier matched the XML, metadata routes and inventory. The earlier Vercel deployment served all three files with <code>noindex</code>.</p></article>
+        <article><span class="badge done">Fixed</span><h3>Preview root route</h3><p>Vercel's root 404 was resolved by publishing an index page. The deployed root returned HTTP 200 and an unknown path still returned 404.</p></article>
+        <article><span class="badge pending">Requires investigation</span><h3>Production indexing and rendering</h3><p>Initial canonicals and headings were missing. The live robots response lacked a sitemap directive. The legacy terms URL returned 404 and a missing exam returned 200. Mobile performance remains unverified.</p></article>
+      </div>
+    </section>
+
+    <section id="handoff" class="handoff" aria-labelledby="handoff-title">
+      <div>
+        <span class="badge pending">Awaiting supervisor</span>
+        <h2 id="handoff-title">Supervisor handoff</h2>
+        <p>Review the SEO preview and approve the production integration.</p>
+        <ol>
+          <li>Review the preview build and confirm access to the production Next.js app and read-only catalog.</li>
+          <li>Review the audit findings and confirm the scope of the production changes.</li>
+          <li>Apply app-level fixes in Examtice staging and verify signed-out responses and Search Console results before production rollout.</li>
+        </ol>
+      </div>
+      <aside aria-label="Verification resources">
+        <h3>Inspect the evidence</h3>
+        <a href="./sitemap.xml">Sitemap XML</a>
+        <a href="./robots.txt">Robots directives</a>
+        <a href="./llms.txt">Site summary</a>
+        <a href="./examtice_audit.csv" download>Download URL audit CSV</a>
+        <a href="https://github.com/IFVERSE/EXAMTICE-SEO-SETUP/blob/main/IMPLEMENTATION-REPORT.md">Deployment report on GitHub</a>
+      </aside>
+    </section>
   </main>
+  <footer class="shell">Examtice · SEO, AEO and GEO preview</footer>
 </body>
 </html>
