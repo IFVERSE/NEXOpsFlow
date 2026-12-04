@@ -1,0 +1,6 @@
+.vercel/
+preview-dist/
+node_modules/
+__pycache__/
+.env*
+Examtice-SEO-Deployment.zip

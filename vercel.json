@@ -1,0 +1,13 @@
+{
+  "framework": null,
+  "buildCommand": "node build-preview.mjs",
+  "outputDirectory": "preview-dist",
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "X-Robots-Tag", "value": "noindex" }
+      ]
+    }
+  ]
+}
