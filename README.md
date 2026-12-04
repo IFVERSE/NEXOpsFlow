@@ -4,7 +4,7 @@ The live site uses Next.js behind Cloudflare. This workspace started empty, so t
 
 ## Vercel static preview
 
-Import this repository as a separate Vercel project. The checked-in configuration runs `node build-preview.mjs` and publishes `preview-dist` with the three public crawl files. Use the generated Vercel hostname. The sitemap intentionally lists Examtice production URLs.
+Import this repository as a separate Vercel project. The checked-in configuration runs `node build-preview.mjs` and publishes `preview-dist` with a landing page and the three public crawl files. Use the generated Vercel hostname. The sitemap intentionally lists Examtice production URLs.
 
 Verify HTTP 200 and the expected contents at `/sitemap.xml`, `/robots.txt`, and `/llms.txt`. The preview sends `X-Robots-Tag: noindex`. The Next.js integration and exam routes are verified in the production app's own staging environment.
 
