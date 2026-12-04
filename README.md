@@ -12,9 +12,9 @@ The live robots.txt still lacks the Sitemap directive. Add it at the production 
 
 ## Vercel static preview
 
-Import this repository as a separate Vercel project. The configuration runs `node build-preview.mjs` and publishes `preview-dist` with the architecture explorer, the three public crawl files and the audit CSV. To review locally, run the same build and open `preview-dist/index.html`. The sitemap intentionally lists Examtice production URLs.
+The Vercel test project runs `npm run build` and serves the Next.js static export from `out`. The build copies the three public crawl files and audit CSV into the export. To review locally, install the lockfile with `npm ci`, run `npm run dev` and open the localhost URL printed by Next.js. The sitemap lists Examtice production URLs.
 
-After deploying the preview, verify HTTP 200 at `/`, `/sitemap.xml`, `/robots.txt`, and `/llms.txt`. Check the architecture controls and audit download on the deployed root. The Vercel preview sends `X-Robots-Tag: noindex`. Verify the Next.js integration and exam routes in Examtice staging.
+After deploying the preview, verify HTTP 200 at `/`, `/sitemap.xml`, `/robots.txt`, `/llms.txt` and `/examtice_audit.csv`. Check the roadmap, URL explorer and optional WebGL inspection lens. The Vercel preview sends `X-Robots-Tag: noindex`. Verify the production Next.js integration and exam routes in Examtice staging.
 
 ## Live audit on 4 December 2026
 

@@ -1,7 +1,7 @@
 {
   "framework": null,
-  "buildCommand": "node build-preview.mjs",
-  "outputDirectory": "preview-dist",
+  "buildCommand": "npm run build",
+  "outputDirectory": "out",
   "headers": [
     {
       "source": "/(.*)",

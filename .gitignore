@@ -1,5 +1,8 @@
 .vercel/
 preview-dist/
+.next/
+out/
+/public/
 node_modules/
 __pycache__/
 .env*
