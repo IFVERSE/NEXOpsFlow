@@ -63,6 +63,8 @@ const stages = [
     check: 'Confirm sitemap submission and inspect priority URLs in Search Console. Verify analytics from landing page through practice, registration, and purchase.',
     files: [
       ['README.md#search-console', 'Search Console workflow'],
+      ['README.md#examtice-seo-goal', 'JAMB growth goal and measurement baseline'],
+      ['SEO-SKILLS-PLAN.md', '30-day sprint and 32 skill workflows'],
       ['README.md#conversion-scorecard', 'Conversion measurement'],
       ['2027-marketing-calendar.md', 'Proposed publishing and campaign schedule'],
     ],

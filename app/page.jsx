@@ -60,8 +60,8 @@ export default function Page() {
 
         <section id="organic-growth" className="section" aria-labelledby="growth-title">
           <div className="section-head">
-            <div><p className="eyebrow"><span/> ORGANIC GROWTH AND LEAD CONVERSION</p><h2 id="growth-title">From search to registration</h2></div>
-            <p>Start with one complete JAMB journey. See what each step gives the student and what Examtice can measure.</p>
+            <div><p className="eyebrow"><span/> EXAMTICE SEO GOAL</p><h2 id="growth-title">Turn JAMB searches into registrations</h2></div>
+            <p>Start with the JAMB UTME hub. Help students try an approved question and start practice, then measure completed registrations from organic visits.</p>
           </div>
           <GrowthJourney/>
           <div className="growth-decisions">
@@ -69,7 +69,7 @@ export default function Page() {
             <article><h3>Clicks without practice starts</h3><p>Improve the public sample and make the practice button easy to find on mobile.</p></article>
             <article><h3>Starts without registrations</h3><p>Check where students leave registration and verify they can return to practice after signing up.</p></article>
           </div>
-          <p className="growth-next"><strong>When to expand</strong> Use Search Console and product analytics to review the JAMB journey. Apply what works to WAEC and NECO once their subjects, questions and public samples are verified.</p>
+          <p className="growth-next"><strong>How we measure progress</strong> Compare completed organic JAMB registrations and practice-start rate over two 28-day periods once tracking is verified. Track confirmed subscriptions downstream. Expand to WAEC and NECO once the JAMB journey passes release checks and their public samples are approved.</p>
         </section>
 
         <section id="implementation" className="section">

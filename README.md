@@ -116,6 +116,14 @@ Search Console ownership and an Examtice subscription are separate. The November
 
 ## Organic growth and lead conversion
 
+### Examtice SEO goal
+
+Increase completed registrations from organic JAMB visits by helping students find the JAMB UTME hub, try an approved question, and start practice. Track confirmed subscriptions as a downstream outcome. Start with the existing [JAMB UTME URL](https://www.examtice.com/exams/6a03134b46e9a202c00bd461). Move to `/exams/jamb-utme` once the replacement passes staging checks and the permanent redirect is ready.
+
+Use the first complete 28 days of reliable measurement as the baseline. Compare the next 28 days for organic JAMB registrations and practice-start rate. Report counts and rates by device and note exam-season changes. Set a numeric growth target after reviewing the baseline. Expand to WAEC and NECO when the JAMB journey passes release checks and those catalogs have approved public samples.
+
+[30-day sprint and all 32 skill workflows](SEO-SKILLS-PLAN.md)
+
 [Explore the animated JAMB journey](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/#organic-growth)
 
 Start with **one complete JAMB journey**. Expand to WAEC and NECO once each exam has verified inventory, useful public content and reliable measurement.
