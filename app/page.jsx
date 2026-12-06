@@ -1,6 +1,7 @@
 ﻿import { Blueprint, Roadmap, RouteExplorer } from './explorers';
 
 import { GrowthJourney } from './growth-journey';
+import { DeploymentHandoff } from './deployment-handoff';
 
 const evidence = [
   ['01', 'Built', 'The SEO toolkit', 'A production sitemap, robots directives, a site summary, a Python URL audit, and Next.js helpers for metadata, breadcrumbs and redirects.'],
@@ -31,12 +32,14 @@ export default function Page() {
             <h1 id="hero-title">From exam content<br className="desktop-break"/> to <em>Google Search.</em></h1>
             <p className="lede">See how questions, practice and exams become pages students can find. Explore the plan, check what’s ready, and see where the production team comes in.</p>
             <div className="hero-actions">
-              <a className="primary" href="#roadmap">Explore the roadmap <span aria-hidden="true">↗</span></a>
-              <a className="text-link" href="#implementation">View implementation</a>
+              <a className="primary" href="#handoff">Review the deployment handoff <span aria-hidden="true">↓</span></a>
+              <a className="text-link" href="#roadmap">Explore the roadmap</a>
             </div>
           </div>
           <Blueprint/>
         </section>
+
+        <DeploymentHandoff/>
 
         <dl className="metric-strip" aria-label="Baseline audit evidence">
           <div><dd>17</dd><dt>Public URLs audited</dt></div>
@@ -78,17 +81,6 @@ export default function Page() {
           </div>
         </section>
 
-        <section id="handoff" className="handoff section">
-          <div><p className="eyebrow"><span/> SUPERVISOR HANDOFF</p><h2>Review the evidence</h2><p>Start with the implementation report. Production rollout needs the Examtice Next.js source, a read-only catalog and staging access.</p>
-            <a className="primary" href="https://github.com/IFVERSE/EXAMTICE-SEO-SETUP/blob/main/IMPLEMENTATION-REPORT.md">Read the implementation report</a>
-          </div>
-          <ul className="files">
-            <li><a href="/examtice_audit.csv" download><strong>URL audit</strong><span>CSV ↓</span></a></li>
-            <li><a href="/sitemap.xml"><strong>Production sitemap copy</strong><span>XML ↗</span></a></li>
-            <li><a href="/robots.txt"><strong>Robots directives</strong><span>TXT ↗</span></a></li>
-            <li><a href="/llms.txt"><strong>Site summary</strong><span>TXT ↗</span></a></li>
-          </ul>
-        </section>
       </main>
       <footer className="wrap footer"><strong>Examtice</strong><span>SEO · AEO · GEO</span><a href="#main">Back to top ↑</a></footer>
     </>

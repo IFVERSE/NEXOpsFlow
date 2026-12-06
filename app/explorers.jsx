@@ -103,6 +103,7 @@ export function Blueprint() {
         {enabled && <div className="optical-lens"><canvas ref={canvas} aria-hidden="true"/></div>}
       </div>
       <figcaption className="blueprint-caption">
+        <a className="blueprint-handoff" href="#handoff">Deployment handoff <span aria-hidden="true">↓</span></a>
         <div className="layer-picker" aria-label="Inspect a layer">
           {markers.map((marker, index) => (
             <button key={marker.label} type="button" aria-pressed={index === note} onClick={() => selectMarker(index)}>{marker.label}</button>
