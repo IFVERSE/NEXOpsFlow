@@ -29,7 +29,10 @@ const stages = [
     title: 'Render public pages and add metadata',
     owner: 'Development',
     check: 'Inspect signed-out HTML in staging for a useful H1, page content, links, and a self-referencing canonical.',
-    files: [['nextjs/examtice-seo.ts', 'Metadata, breadcrumb, and route helpers']],
+    files: [
+      ['README.md#implement-the-jamb-pilot-in-staging', 'JAMB pilot staging steps'],
+      ['nextjs/examtice-seo.ts', 'JAMB pilot metadata, heading, and route helpers'],
+    ],
   },
   {
     title: 'Fix redirects and missing pages',

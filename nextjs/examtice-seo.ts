@@ -52,8 +52,8 @@ export const publicPageCopy = {
     "Find out how to check the 2026 UNIOSUN Post-UTME screening results."
   ],
   "/exams/6a03134b46e9a202c00bd461": [
-    "JAMB UTME Exam Practice | Examtice",
-    "Prepare for JAMB UTME with Examtice. Review exam information and explore CBT practice."
+    "JAMB UTME CBT Practice | Examtice",
+    "Prepare for JAMB UTME with Examtice. Explore the exam and start computer-based test practice."
   ],
   "/exams/6a03134b46e9a202c00bd463": [
     "WAEC Exam Practice | Examtice",
@@ -97,6 +97,16 @@ export const examSlugMigrations = {
   '/exams/6a03134b46e9a202c00bd470': '/exams/ican',
   '/exams/6aeda6e44dacee1af06fbe42': '/exams/sat',
 } as const;
+
+const jambExamPath = '/exams/6a03134b46e9a202c00bd461';
+
+export const jambPilotHeading = 'JAMB UTME CBT Practice';
+
+export function jambPilotMetadata(slugIsPublished: boolean): Metadata {
+  const [title, description] = publicPageCopy[jambExamPath];
+  const path = slugIsPublished ? examSlugMigrations[jambExamPath] : jambExamPath;
+  return pageMetadata(path, title, description);
+}
 
 // Pass only equivalent, published destinations that were verified in staging.
 export function examSlugRedirects(publishedPaths: ReadonlySet<string>) {

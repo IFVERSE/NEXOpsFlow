@@ -83,6 +83,13 @@ export const metadata = publicPageMetadata('/exams');
 
 For a dynamic route, resolve the published record on the server and call `pageMetadata(path, title, description)` from `generateMetadata`. Keep metadata in a server page or wrapper when the interactive page body uses a Client Component. Add approved sharing images where available. Preserve article authors, timestamps, images and article-specific Open Graph fields. Apply `BlogPosting`, `BreadcrumbList`, `Organization` or `WebSite` where supported by the visible content. [Next.js metadata API](https://nextjs.org/docs/app/api-reference/functions/generate-metadata) · [Google breadcrumb guidance](https://developers.google.com/search/docs/appearance/structured-data/breadcrumb)
 
+### Implement the JAMB pilot in staging
+
+1. In the production exam route, resolve the JAMB catalog entry on the server. For that entry, return `jambPilotMetadata(false)` from `generateMetadata` and render `jambPilotHeading` as the page's main heading. The metadata helper keeps the current ID URL canonical during the pilot.
+2. Below the heading, show the verified exam overview and an approved worked question in the signed-out HTML. Link to the existing practice flow. Verify on mobile that registration can return a student to practice.
+3. Inspect the signed-out response for HTTP 200, a self-referencing canonical, a single H1, and a working practice link. Confirm that the practice-start and completed-registration events fire at the appropriate steps before collecting a baseline.
+4. After the team verifies the replacement slug, use `jambPilotMetadata(true)` on `/exams/jamb-utme`, activate the permanent ID redirect, and switch internal links and the sitemap in the same release. Check both URLs after release.
+
 ### Publish descriptive routes and useful links
 
 A proposed journey is **Exam directory → JAMB UTME → Chemistry → Mole concept → Practice**. Use stable paths such as `/exams/jamb-utme/chemistry`. Add a year or topic page when it has distinct, approved content. Link priority exams from the homepage, link subjects from their exam hubs, and link related guides and topics back to appropriate practice. Use link text like **Practise JAMB UTME Chemistry** and normal `<a href>` links. Link to trusted official exam sources where they support the content. [Google’s link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable)
