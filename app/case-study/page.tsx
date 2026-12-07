@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight, CheckCircle2, ClipboardList, FileCode2 } from 'lucide-react';
 import { PRODUCT_NAME } from '../../platform/catalog';
 
-const repository = 'https://github.com/IFVERSE/EXAMTICE-SEO-SETUP/blob/main';
+const repository = 'https://github.com/IFVERSE/NEXOpsFlow/blob/main';
 const handoff = [
   { title: 'Review audit evidence', description: 'Read the original and repeat audits for the 17 starter URLs.', path: 'audits/2026-12-07-production.csv', Icon: ClipboardList },
   { title: 'Apply the production fixes', description: 'Merge the approved sitemap directive and handle confirmed catalogue misses before streaming.', path: 'README.md#production-fixes-for-robotstxt-and-soft-404s', Icon: FileCode2 },

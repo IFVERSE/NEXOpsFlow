@@ -182,7 +182,7 @@ function Administration({ org, role, setRole, addOrg, addWorkspace, auth, sessio
         <label className="ops-form">Role<select value={role} onChange={(event) => setRole(event.target.value as Role)}>{roleNames.map((name) => <option key={name}>{name}</option>)}</select></label>
         <p className="ops-note">The access preview controls local review actions. Shared accounts and organization access require a Supabase connection.</p>
       </>}
-      <details className="ops-details"><summary>Integration setup</summary><p>Configure Supabase Auth and apply the database migration before using organization data across devices. See the platform setup guide in the repository.</p><a href="https://github.com/IFVERSE/EXAMTICE-SEO-SETUP/blob/main/docs/NEXOPSFLOW.md">Open setup guide <ArrowUpRight /></a></details>
+      <details className="ops-details"><summary>Integration setup</summary><p>Configure Supabase Auth and apply the database migration before using organization data across devices. See the platform setup guide in the repository.</p><a href="https://github.com/IFVERSE/NEXOpsFlow/blob/main/docs/NEXOPSFLOW.md">Open setup guide <ArrowUpRight /></a></details>
     </Panel>
     {auth}
   </div>;
@@ -259,8 +259,8 @@ export function Views(props: Props) {
       <Panel title="Operating model" detail="A shared cycle for planning, approval and delivery."><Flow tasks={tasks} /></Panel>
       <Panel title="Guides and case study"><div className="ops-references">
         <Link href="/case-study"><BookOpen /> Examtice SEO implementation <ArrowUpRight /></Link>
-        <a href="https://github.com/IFVERSE/EXAMTICE-SEO-SETUP/blob/main/README.md#start-here"><ClipboardList /> Supervisor handoff <ArrowUpRight /></a>
-        <a href="https://github.com/IFVERSE/EXAMTICE-SEO-SETUP/blob/main/docs/NEXOPSFLOW.md"><Database /> Platform setup <ArrowUpRight /></a>
+        <a href="https://github.com/IFVERSE/NEXOpsFlow/blob/main/README.md#start-here"><ClipboardList /> Supervisor handoff <ArrowUpRight /></a>
+        <a href="https://github.com/IFVERSE/NEXOpsFlow/blob/main/docs/NEXOPSFLOW.md"><Database /> Platform setup <ArrowUpRight /></a>
       </div></Panel>
     </div>; break;
     case 'administration': view = <Administration {...props} />; break;
