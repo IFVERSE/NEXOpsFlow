@@ -4,7 +4,19 @@
 
 This guide tells the supervisor what to add to the actual Examtice app, how to verify the release, and how to turn organic search visits into practice starts, registrations and confirmed subscriptions.
 
-[Interactive preview](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/) · [Implementation report](IMPLEMENTATION-REPORT.md) · [URL audit](examtice_audit.csv) · [Route inventory](route-inventory.csv) · [Marketing calendar](2027-marketing-calendar.md)
+[Interactive preview](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/#handoff) · [Implementation report](IMPLEMENTATION-REPORT.md) · [Route inventory](route-inventory.csv)
+
+## Start here
+
+| Action | Open | Result |
+| --- | --- | --- |
+| Review the evidence | [December 4 baseline](examtice_audit.csv) and [December 7 re-audit](audits/2026-12-07-production.csv) | Confirm the issue and the affected URL before changing production. |
+| Copy or merge production helpers | [File-to-destination map](#production-files) | Work in the Examtice app repository. Use its existing catalogue and App Router structure. |
+| Apply the immediate fixes | [Production fixes](#production-fixes-for-robotstxt-and-soft-404s) | Publish the sitemap directive and return a 404 for confirmed missing exams. Verify the existing 301. |
+| Stage the JAMB pilot | [JAMB pilot](#implement-the-jamb-pilot-in-staging) and [release checklist](#release-checklist) | Confirm signed-out HTML, redirects, sitemap, mobile behavior and event tracking before release. |
+| Release and monitor | [Deployment and rollback](#deployment-and-rollback) and [Search Console](#search-console) | Retest the public responses through Cloudflare and track discovery and conversions. |
+
+The `nextjs/` folder contains the files to copy selectively. Run `scripts/` and `verify-seo.ps1` from this checkout to verify staging or production. The `app/` folder and Vercel configuration belong to the handoff preview.
 
 > [!IMPORTANT]
 > The work in this repository includes a tested preview and production integration files. App-level fixes require the actual Examtice repository, a verified catalog and a staging release. The preview uses `noindex`.
@@ -25,6 +37,7 @@ The signed-out re-audit on 7 December 2026 found 17 of 17 HTTP 200 responses. Th
 
 - [Production files](#production-files)
 - [Implementation order](#implementation-order)
+- [Production fixes for robots.txt and soft 404s](#production-fixes-for-robotstxt-and-soft-404s)
 - [Release checklist](#release-checklist)
 - [Search Console](#search-console)
 - [Organic growth and lead conversion](#organic-growth-and-lead-conversion)
@@ -108,6 +121,53 @@ A proposed journey is **Exam directory → JAMB UTME → Chemistry → Mole conc
 Keep current verified ID URLs until equivalent destination pages are ready. Pass approved destination paths to `seoRedirect(request, publishedPaths)` from the existing Next.js Proxy. Continue existing handling when it returns `undefined`. The legacy `examSlugRedirects` config helper yields Next.js 308 redirects. Keep the verified Cloudflare apex rule coordinated with slug redirects to avoid two hops. Switch redirects, canonicals, internal links and the sitemap in one release. Confirm equivalence and app-store links before redirecting `/terms-of-use`. Resolve exam, subject and topic records above streaming boundaries and call `requireRecord(null)` for a confirmed miss. Let upstream failures propagate to the existing error handling. [Google canonical guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) · [Next.js notFound](https://nextjs.org/docs/app/api-reference/functions/not-found)
 
 Keep login, account, checkout and session URLs out of the sitemap. Protect private content with authentication. For public utility pages excluded from search, use `noindex` and allow crawling so Google can see it. Use `lastmod` only for a verified, significant change to the page. [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
+
+## Production fixes for robots.txt and soft 404s
+
+Apply these changes in the production Examtice repository. This workspace contains the handoff files and the verification manifest.
+
+### Publish the sitemap directive
+
+1. In the production repository, locate the active `app/robots.ts`, `src/app/robots.ts`, or `public/robots.txt`. If there is an existing Next.js metadata route, merge the `sitemap` field from [robots.ts](nextjs/robots.ts) into its returned object. If production uses a static file, append this line to that file while preserving its existing crawler rules.
+
+   ```text
+   Sitemap: https://www.examtice.com/sitemap.xml
+   ```
+
+2. Deploy the change and check the response from the approved origin or deployment URL, then through the public Cloudflare hostname. Expect HTTP 200 and the exact sitemap line in both places. If the origin has the line and the public response omits it, review any Cloudflare Worker, rewrite, or cache rule handling `/robots.txt`. Cloudflare's managed robots feature can prepend directives to an origin robots file served with HTTP 200. Verify the combined response while preserving the site's crawler policies. [Cloudflare robots.txt settings](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)
+
+### Return HTTP 404 for a missing exam
+
+In the production exam page's server-rendered route, put the existing catalogue lookup before the page can stream. Import [require-record.ts](nextjs/require-record.ts) using the production project's path. The following example uses `findExamByPath` as a placeholder for the existing catalogue loader.
+
+```tsx
+export default async function ExamPage({
+  params,
+}: {
+  params: Promise<{ exam: string }>;
+}) {
+  const { exam } = await params;
+  const record = requireRecord(await findExamByPath(exam));
+  return <ExamView exam={record} />;
+}
+```
+
+Have the loader return `null` for a confirmed catalogue miss and let timeouts, permission errors, and upstream failures propagate to the app's error handling. Keep the lookup outside any Suspense boundary that can send a fallback first. Check the route and its parent segments for `loading.tsx` or Suspense boundaries. If signed-out staging still returns 200 for a confirmed miss, move the existence check above the boundary that streams first or reorganize that boundary. Apply the same check to subject and topic lookups using their parent catalogue records. A custom `not-found.tsx` can render the message, and the status is determined by whether streaming has started. [Next.js not-found status behavior](https://nextjs.org/docs/app/api-reference/file-conventions/not-found)
+
+### Verify signed out after deployment
+
+Run these GET requests from PowerShell. On staging, substitute the staging origin and use a confirmed missing fixture if its catalogue differs.
+
+```powershell
+$www = 'https://www.examtice.com'
+curl.exe -fsS "$www/robots.txt" | Select-String -SimpleMatch "Sitemap: $www/sitemap.xml"
+curl.exe -sS -o NUL -w "%{http_code}`n" "$www/sitemap.xml"
+curl.exe -sS -o NUL -w "%{http_code}`n" "$www/exams/6a03134b46e9a202c00bd46e"
+curl.exe -sS -o NUL -w "%{http_code}`n" "$www/exams"
+curl.exe -sS -D - -o NUL 'https://examtice.com/exams?seo-check=1'
+```
+
+Expect the sitemap directive, then status codes **200**, **404**, and **200** in that order. If the audited exam ID has become a real catalogue record or an approved redirect, use another confirmed missing ID. Also check a known existing exam detail URL for HTTP 200. Keep the current apex redirect and use the last command as a regression check. Expect **301** with `Location: https://www.examtice.com/exams?seo-check=1`.
 
 ## Release checklist
 

@@ -6,11 +6,10 @@ const stages = [
     owner: 'Development',
     check: 'Locate the SEO handlers in the production app, run the package checker, and review the audit findings.',
     files: [
-      ['README.md', 'Integration guide and release checklist'],
-      ['IMPLEMENTATION-REPORT.md', 'Preview results and production work still pending'],
+      ['README.md#start-here', 'Start here and choose the files to copy'],
       ['verify-seo.ps1', 'Package verification script'],
-      ['examtice_audit.csv', 'Audit results for the 17 starter URLs'],
-      ['examtice_audit.py', 'Script for rerunning the URL audit'],
+      ['audits/2026-12-07-production.csv', 'December 7 signed-out re-audit'],
+      ['examtice_audit.csv', 'December 4 audit baseline'],
     ],
   },
   {
@@ -23,7 +22,7 @@ const stages = [
     title: 'Confirm the preferred host',
     owner: 'Development',
     check: 'Check that the apex redirects permanently to www.examtice.com and preserves the path and query. Review sign-in and payment callbacks before host changes.',
-    files: [['README.md#implementation-order', 'Preferred-host check']],
+    files: [['README.md#verify-signed-out-after-deployment', '301 status and Location verification']],
   },
   {
     title: 'Render public pages and add metadata',
@@ -39,7 +38,9 @@ const stages = [
     owner: 'Development',
     check: 'Verify replacement URLs before adding redirects. Confirm that missing exams return HTTP 404 in staging.',
     files: [
-      ['nextjs/examtice-seo.ts', 'Route and redirect helpers'],
+      ['README.md#return-http-404-for-a-missing-exam', 'Integrate and verify a real 404'],
+      ['nextjs/require-record.ts', 'Guard the server lookup before streaming'],
+      ['nextjs/routing.ts', '301 helper for approved slug migrations'],
       ['route-inventory.csv', 'Route status and migration notes'],
     ],
   },
@@ -49,16 +50,20 @@ const stages = [
     check: 'Serve one XML sitemap of public canonical URLs. Confirm that the Cloudflare-served robots response points to it.',
     files: [
       ['nextjs/sitemap.ts', 'Next.js sitemap generator'],
-      ['sitemap.xml', 'Static sitemap option'],
-      ['robots.txt', 'Crawler directives'],
-      ['llms.txt', 'Optional site summary'],
+      ['nextjs/approved-sitemap.ts', 'Reviewed URL snapshot'],
+      ['nextjs/robots.ts', 'Robots route and sitemap directive'],
+      ['README.md#publish-the-sitemap-directive', 'Deploy and confirm the directive through Cloudflare'],
     ],
   },
   {
     title: 'Validate staging and release',
     owner: 'Development + SEO',
     check: 'Run the production app’s build and tests, complete the staging checklist, and repeat signed-out checks after release.',
-    files: [['README.md#release-checklist', 'Staging and production checks']],
+    files: [
+      ['README.md#release-checklist', 'Staging checks and expected evidence'],
+      ['scripts/release.production.json', 'Release manifest to adapt for staging'],
+      ['README.md#deployment-and-rollback', 'Deployment, verification and rollback'],
+    ],
   },
   {
     title: 'Confirm discovery and measure results',
@@ -83,7 +88,7 @@ export function DeploymentHandoff() {
           <h2 id="deployment-title">Examtice SEO deployment</h2>
           <p>Review the files in implementation order. Production integration is pending and requires the Examtice app repository, an approved catalog, and staging access.</p>
         </div>
-        <a className="primary" href={repository}>Open GitHub repository <span aria-hidden="true">↗</span></a>
+        <a className="primary" href={`${repository}/blob/main/README.md#start-here`}>Open implementation guide <span aria-hidden="true">↗</span></a>
       </header>
       <ol className="deployment-stages">
         {stages.map(({ title, owner, check, files }, index) => (
