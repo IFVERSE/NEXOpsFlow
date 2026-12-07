@@ -1,6 +1,6 @@
 ﻿# Examtice SEO implementation guide
 
-**Production integration · Next.js App Router · Search visibility and conversion**
+**NEXOPS FLOW · Production integration · Next.js App Router**
 
 This guide tells the supervisor what to add to the actual Examtice app, how to verify the release, and how to turn organic search visits into practice starts, registrations and confirmed subscriptions.
 
@@ -12,12 +12,14 @@ This guide tells the supervisor what to add to the actual Examtice app, how to v
 | Audit baseline on 4 December 2026 | Result |
 | --- | --- |
 | Production sitemap | HTTP 200 XML with 17 URLs matching the package |
-| Public sitemap pages | All 17 returned HTTP 200. The audit saw no canonical, H1 or meaningful body copy in initial HTML. |
+| Public sitemap pages | All 17 returned HTTP 200. The audit saw no canonical, H1 or meaningful body copy in initial HTML. The inventory contained 109 routes. |
 | Production crawler instructions | Cloudflare's robots response lacked the sitemap directive. |
 | Route handling | An apex test preserved its path and query in a 301. `/terms-of-use` returned 404. A confirmed audit example showed “Exam Not Found” with HTTP 200. |
 | Mobile performance | Exam directory LCP was 8.01 s in one lab run. Real-user Core Web Vitals were unverified. |
 
 [Production sitemap](https://www.examtice.com/sitemap.xml) · [Production robots response](https://www.examtice.com/robots.txt) · [Lab performance details](IMPLEMENTATION-REPORT.md#core-web-vitals-and-mobile-performance)
+
+The signed-out re-audit on 7 December 2026 found 17 of 17 HTTP 200 responses. The auditor detected zero canonicals, H1s or body words across those responses. The sitemap still matched all 17 starter URLs. The public robots response omitted the sitemap directive, `/llms.txt` and `/terms-of-use` returned 404, and the checked missing exam returned 200 with an “Exam Not Found” title. The tested apex redirect returned 301 and preserved its path and query. The 8.01 s LCP figure remains the December 4 lab baseline. [Raw audit CSV](audits/2026-12-07-production.csv)
 
 ## Contents
 
@@ -35,8 +37,13 @@ Find the production app's existing App Router directory. Use `app/` or `src/app/
 | Source in this package | Destination in the actual app | Integration |
 | --- | --- | --- |
 | [examtice-seo.ts](nextjs/examtice-seo.ts) | `app/examtice-seo.ts` | Reuse the route metadata, breadcrumb and slug migration helpers. |
-| [sitemap.ts](nextjs/sitemap.ts) | `app/sitemap.ts` | Generate sitemap XML from the shared route list. If a production handler already exists, merge the changes there. |
-| [robots.txt](robots.txt) | Existing `app/robots.ts`, `public/robots.txt`, or origin configuration | Add its Sitemap directive to the existing response. Preserve necessary rules and check what Cloudflare serves. |
+| [routing.ts](nextjs/routing.ts), [require-record.ts](nextjs/require-record.ts) | `app/routing.ts`, `app/require-record.ts` | Call the 301 helper from an existing Next.js Proxy for page requests. Resolve published records before streaming. |
+| [Breadcrumbs.tsx](nextjs/Breadcrumbs.tsx), [schema.ts](nextjs/schema.ts) | `app/Breadcrumbs.tsx`, `app/schema.ts` | Render accessible breadcrumbs and serialize structured data from the records rendered on the page. |
+| [discovery.ts](nextjs/discovery.ts) | `app/discovery.ts` | Filter an approved route snapshot, compare sitemap proposals, build an index and generate optional `llms.txt`. |
+| [sitemap.ts](nextjs/sitemap.ts), [approved-sitemap.ts](nextjs/approved-sitemap.ts) | `app/sitemap.ts`, `app/approved-sitemap.ts` | Serve the reviewed route snapshot. If a production handler already exists, merge the changes there. |
+| [robots.ts](nextjs/robots.ts) | `app/robots.ts` | Merge with the existing rules and verify Cloudflare's public response. |
+| [analytics.ts](nextjs/analytics.ts) | `app/analytics.ts` | Validate and shape eight events for the existing consent-aware analytics integration. |
+| [Release and performance scripts](scripts/), [Lighthouse CI](lighthouserc.cjs) | `scripts/`, `lighthouserc.cjs`, or run from this workspace | Check signed-out HTML, internal links and performance. |
 | [llms.txt](llms.txt) | `public/llms.txt` | Optional plain-text site summary. |
 | [sitemap.xml](sitemap.xml) | `public/sitemap.xml` | Static option if the team chooses to serve XML directly. Use a single sitemap implementation. |
 
@@ -48,7 +55,7 @@ Use the [preview app directory](app/) for the walkthrough. Wire the helpers into
 | --- | --- | --- |
 | 1. Inspect and validate | Development | Identify the existing sitemap and robots handlers, deployment workflow and public route wrappers. Run the package verification script. |
 | 2. Verify catalog and page access | Development + Content | Reconcile IDs, slugs, exam names, subjects and question years with an approved export, read-only API or production records. Confirm signed-out access and sample publishing rights. |
-| 3. Establish the preferred host | Development | Keep `https://www.examtice.com` as the canonical origin. Verify a permanent 301 or 308 from the apex across representative routes with path and query preserved. Review sign-in and payment callbacks before making host changes. |
+| 3. Establish the preferred host | Development | Keep `https://www.examtice.com` as the canonical origin. Verify HTTP 301 from the apex across representative routes with path and query preserved. Review sign-in and payment callbacks before making host changes. |
 | 4. Fix page rendering and metadata | Development | Render a useful H1, overview, eligible samples and links in initial HTML. Add a unique title, description and absolute self-referencing canonical to each indexable page. |
 | 5. Fix redirects and missing pages | Development | Redirect only verified equivalent replacements. Return actual 404 for confirmed missing resources and handle upstream failures separately. |
 | 6. Align the sitemap and robots response | Development | Serve one valid XML sitemap with public canonical URLs. Verify the Cloudflare-served robots response includes the sitemap directive. |
@@ -60,16 +67,20 @@ Use the [preview app directory](app/) for the walkthrough. Wire the helpers into
 Run this in the SEO package directory. The verifier checks the XML namespace, URL uniqueness, and agreement across the sitemap, inventory, robots directive and Next.js metadata route list.
 
 ```powershell
-powershell -NoProfile -File .\verify-seo.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File ./verify-seo.ps1
+npm run typecheck
+npm run lint
+npm test
+npm run build
 ```
 
 The existing Python audit can check public responses and export findings for review.
 
 ```powershell
-python examtice_audit.py https://www.examtice.com/sitemap.xml
+python examtice_audit.py sitemap.xml --output audits/current-production-audit.csv
 ```
 
-Run the production repository's configured build and test commands after integration. Use its package manager and environment.
+Use Node 22.18 or later for package tests. The verifier should report 17 sitemap URLs and 109 inventory routes for the starter files. Lint checks unused TypeScript declarations and JavaScript module syntax. The static build generates the preview home and not-found pages. Run the production repository's build and tests after integration.
 
 ### Apply metadata at each server entry point
 
@@ -94,13 +105,20 @@ For a dynamic route, resolve the published record on the server and call `pageMe
 
 A proposed journey is **Exam directory → JAMB UTME → Chemistry → Mole concept → Practice**. Use stable paths such as `/exams/jamb-utme/chemistry`. Add a year or topic page when it has distinct, approved content. Link priority exams from the homepage, link subjects from their exam hubs, and link related guides and topics back to appropriate practice. Use link text like **Practise JAMB UTME Chemistry** and normal `<a href>` links. Link to trusted official exam sources where they support the content. [Google’s link guidance](https://developers.google.com/search/docs/crawling-indexing/links-crawlable)
 
-Keep current verified ID URLs until equivalent destination pages are ready. Use `examSlugRedirects` with the set of confirmed published destinations. Switch the redirect, canonical, internal links and sitemap entry in the same release. For `/terms-of-use`, confirm equivalence with `/terms-of-service` and check the app-store listing before adding a redirect. For missing exams or articles, resolve the record before streaming so a confirmed miss can return an HTTP 404. [Google canonical guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls)
+Keep current verified ID URLs until equivalent destination pages are ready. Pass approved destination paths to `seoRedirect(request, publishedPaths)` from the existing Next.js Proxy. Continue existing handling when it returns `undefined`. The legacy `examSlugRedirects` config helper yields Next.js 308 redirects. Keep the verified Cloudflare apex rule coordinated with slug redirects to avoid two hops. Switch redirects, canonicals, internal links and the sitemap in one release. Confirm equivalence and app-store links before redirecting `/terms-of-use`. Resolve exam, subject and topic records above streaming boundaries and call `requireRecord(null)` for a confirmed miss. Let upstream failures propagate to the existing error handling. [Google canonical guidance](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls) · [Next.js notFound](https://nextjs.org/docs/app/api-reference/functions/not-found)
 
 Keep login, account, checkout and session URLs out of the sitemap. Protect private content with authentication. For public utility pages excluded from search, use `noindex` and allow crawling so Google can see it. Use `lastmod` only for a verified, significant change to the page. [Google sitemap guidance](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap)
 
 ## Release checklist
 
-Run in staging first and repeat against signed-out production responses.
+Copy [the release manifest](scripts/release.production.json) for staging. Set `origin` to the signed-out staging URL, `canonicalOrigin` to the intended canonical host, and `paths` to the complete expected sitemap. Supply confirmed missing routes for exam, subject and topic, actual redirect source and destination pairs, and `privatePaths` entries with `path` and `loginPath`. Use a controlled candidate deployment with production-equivalent headers while testing indexability. Keep public preview deployments protected from indexing.
+
+```powershell
+node scripts/check-release.mjs scripts/release.staging.json
+node scripts/check-release.mjs scripts/release.production.json --audit
+```
+
+Use Python 3 for XML parsing. Set `SEO_PYTHON` to the executable path when `python` is unavailable. The release runner returns a nonzero exit code for failed or pending checks. It checks an XML URL set or index, host and slug redirects, actual 404 statuses, and signed-out raw HTML. In normal mode it checks directly linked internal URLs and identifies approved pages unreachable from the homepage. Audit mode skips those extra requests. Add `evidence.mobileAndPerformance` and `evidence.analytics` to the manifest after recording the actual test results. The shared runner returns 14 named results for the future application to consume.
 
 - [ ] `/sitemap.xml` returns HTTP 200 and valid XML with only eligible, canonical production URLs.
 - [ ] `/robots.txt` returns HTTP 200 through Cloudflare and includes `Sitemap: https://www.examtice.com/sitemap.xml`.
@@ -111,6 +129,40 @@ Run in staging first and repeat against signed-out production responses.
 - [ ] Breadcrumbs and other structured data match what visitors see.
 - [ ] Mobile visitors can start a practice session and register. Analytics record successful actions without double-counting.
 - [ ] Compare mobile lab results with the recorded baseline, especially on the exam directory. Use field data for the Core Web Vitals assessment when available.
+
+### Sitemap, structured data and answer-first content
+
+Use `slugCollisions` separately for exam names, subjects within an exam, and topics within a subject. Use `examPaths` to generate the JAMB route family and `reconcileRoutes` to compare the intended indexable inventory, metadata and sitemap. During an occasional regeneration, verify candidate URLs signed out, compare their self-referencing canonicals and indexability, review the additions and removals from `sitemapDiff`, and update the snapshot in the release commit. A page can have metadata and stay out of the sitemap.
+
+For a partitioned sitemap, replace the root sitemap entry with an `app/sitemap.xml/route.ts` handler returning `sitemapIndex` with the approved child paths. Serve child URL sets separately and keep the root URL in robots. Keep a single active root handler. Test Cloudflare's public robots response because it can differ from the origin. Keep dashboard authentication enforced independently of crawler directives.
+
+Use `Breadcrumbs` with the actual trail. Use `serializeSchema` with Organization, WebSite, Article or BlogPosting and Course or EducationalOrganization only where the page supports that description. Build FAQPage and Quiz nodes from the same visible approved question-and-answer records. The validator checks JSON-LD syntax and common required values and compares supported fields with page text. Review semantics and rich-result eligibility separately. [Google structured data guidelines](https://developers.google.com/search/docs/appearance/structured-data/sd-policies)
+
+For the JAMB pilot, put the verified exam overview directly under the H1. Use each subsequent heading to introduce a student question, answer it in the first paragraph, then cite the approved source and link to the related subject or practice route. Use `llmsText` to publish the optional public summary from the reviewed snapshot. Treat it as best-effort discovery support. [Claims for Info Team review](CONTENT_CLAIMS_TO_VERIFY.md)
+
+### Performance and GA4
+
+```powershell
+$env:SEO_STAGING_ORIGIN = 'https://your-staging-host.example'
+npx --package @lhci/cli lhci autorun
+node scripts/pagespeed.mjs "$env:SEO_STAGING_ORIGIN/exams"
+```
+
+Set `PAGESPEED_API_KEY` in your environment for the PageSpeed command. Lighthouse checks median lab LCP and CLS across three mobile runs. PageSpeed queries mobile and desktop separately and reports URL-level p75 LCP, INP and CLS when Google has sufficient data. Aim for field p75 LCP ≤ 2.5 s, INP ≤ 200 ms and CLS ≤ 0.1. Missing field data appears as `null`. [PageSpeed API](https://developers.google.com/speed/docs/insights/v5/reference/pagespeedapi/runpagespeed) · [Core Web Vitals](https://web.dev/articles/vitals)
+
+- Size the LCP image to its rendered breakpoints, prefer WebP or AVIF where appropriate, reserve dimensions, and give the actual LCP image priority. Lazy-load below-fold media.
+- Replace eager video embeds with a sized poster and load the player on interaction. Test consent and attribution after changing third-party script timing.
+- Render the exam directory and crawlable links on the server. Defer client bundles for interactive panels and inspect their size in a production build.
+- Subset fonts and preload only those used above the fold. Measure server response time and cache public assets or data with an invalidation policy tied to content changes.
+- Re-run the same staging routes after each change. Use the production trace to identify transfer, server response or rendering delays.
+
+Send the eight event names from `analyticsEvents` on the corresponding landing or confirmed user-action transitions. Derive `exam` and `subject` from the approved catalogue, and use controlled values for `landing_page_type` and `source`. Send completion events once after the relevant operation succeeds. Confirm event values and counts in GA4 DebugView and mark the agreed completion events as key events. Keep payment and identity data out of this event payload.
+
+### Deployment and rollback
+
+Record the previous production deployment and export any Cloudflare redirect or robots rules before release. Deploy the approved JAMB routes and their metadata, links, redirects and sitemap changes together. Repeat signed-out checks through the public host, then submit the sitemap and inspect the pilot URLs. If the release breaks public routing, restore the last known-good deployment and its matching edge rules and sitemap. Check the old ID, new slug, sitemap, robots response and confirmed 404 again. Plan around clients that have already cached permanent redirects.
+
+The package tests run in this workspace. Production rendering, Lighthouse CI, PageSpeed field results and analytics still need staging, a measurement key or access to the relevant properties. The supervisor should confirm the preferred host configuration, approved catalogue and permission to publish sample questions before applying the pilot.
 
 ## Search Console
 

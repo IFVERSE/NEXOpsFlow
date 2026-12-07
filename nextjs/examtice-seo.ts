@@ -73,8 +73,23 @@ export const publicPageCopy = {
   ],
 } as const;
 
-export function pageMetadata(path: `/${string}`, title: string, description: string): Metadata {
-  const canonical = `${examticeOrigin}${path}`;
+export function canonicalUrl(path: `/${string}`): string {
+  const url = new URL(path, examticeOrigin);
+  if (url.origin !== examticeOrigin || url.pathname !== path || url.href !== examticeOrigin + path ||
+    path.includes('?') || path.includes('#')) {
+    throw new Error(`Expected a canonical site path: ${path}`);
+  }
+  return url.href;
+}
+
+export function buildMetadata(
+  path: `/${string}`,
+  title: string,
+  description: string,
+  index = true,
+): Metadata {
+  const canonical = canonicalUrl(path);
+  if (!title.trim() || !description.trim()) throw new Error('Title and description are required');
 
   return {
     title: { absolute: title },
@@ -82,8 +97,11 @@ export function pageMetadata(path: `/${string}`, title: string, description: str
     alternates: { canonical },
     openGraph: { type: 'website', siteName: 'Examtice', url: canonical, title, description },
     twitter: { card: 'summary', title, description },
+    robots: { index, follow: true },
   };
 }
+
+export const pageMetadata = buildMetadata;
 
 export function publicPageMetadata(path: keyof typeof publicPageCopy): Metadata {
   const [title, description] = publicPageCopy[path];
@@ -129,7 +147,7 @@ export function breadcrumbJsonLd(
       '@type': 'ListItem',
       position: index + 1,
       name,
-      item: examticeOrigin + path,
+      item: canonicalUrl(path),
     })),
   }).replace(/</g, '\\u003c');
 }

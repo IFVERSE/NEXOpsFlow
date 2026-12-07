@@ -6,4 +6,8 @@ out/
 node_modules/
 __pycache__/
 .env*
+!.env.example
+.lighthouseci/
+next-env.d.ts
+*.tsbuildinfo
 Examtice-SEO-Deployment.zip

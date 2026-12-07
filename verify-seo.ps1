@@ -5,6 +5,7 @@ $inventoryPath = Join-Path $PSScriptRoot 'route-inventory.csv'
 $metadataPath = Join-Path $PSScriptRoot 'nextjs/examtice-seo.ts'
 $robotsPath = Join-Path $PSScriptRoot 'robots.txt'
 $sitemapSourcePath = Join-Path $PSScriptRoot 'nextjs/sitemap.ts'
+$snapshotPath = Join-Path $PSScriptRoot 'nextjs/approved-sitemap.ts'
 $origin = 'https://www.examtice.com'
 
 [xml]$sitemap = Get-Content -Raw -Encoding UTF8 -LiteralPath $sitemapPath
@@ -44,8 +45,14 @@ if ($metadataUrls.Count -ne $urls.Count -or (Compare-Object $urls $metadataUrls 
 }
 
 $sitemapSource = Get-Content -Raw -Encoding UTF8 -LiteralPath $sitemapSourcePath
-if ($sitemapSource -notmatch 'export default function sitemap\(' -or $sitemapSource -notmatch 'Object\.keys\(publicPageCopy\)') {
-    throw 'The Next.js sitemap entry point is missing or no longer reads the shared route list.'
+if ($sitemapSource -notmatch 'export default function sitemap\(' -or $sitemapSource -notmatch 'approvedPaths\(sitemapSnapshot\)') {
+    throw 'The Next.js sitemap entry point is missing or no longer reads the approved snapshot.'
+}
+$snapshot = Get-Content -Raw -Encoding UTF8 -LiteralPath $snapshotPath
+$snapshotUrls = @([regex]::Matches($snapshot, "(?m)^\s+'(/[^']*)',") |
+    ForEach-Object { $origin + $_.Groups[1].Value })
+if ($snapshotUrls.Count -ne $urls.Count -or (Compare-Object $urls $snapshotUrls -CaseSensitive)) {
+    throw 'The approved sitemap snapshot and XML sitemap disagree.'
 }
 if ((Get-Content -LiteralPath $robotsPath) -notcontains "Sitemap: $origin/sitemap.xml") {
     throw 'The robots.txt sitemap directive is missing or incorrect.'
