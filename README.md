@@ -1,10 +1,10 @@
 ﻿# Examtice SEO implementation guide
 
-**NEXOPS FLOW · Production integration · Next.js App Router**
+**NEXOpsFlow · Examtice SEO implementation case study**
 
 This guide tells the supervisor what to add to the actual Examtice app, how to verify the release, and how to turn organic search visits into practice starts, registrations and confirmed subscriptions.
 
-[Interactive preview](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/#handoff) · [Implementation report](IMPLEMENTATION-REPORT.md) · [Route inventory](route-inventory.csv)
+[NEXOpsFlow setup and architecture](docs/NEXOPSFLOW.md) · [Examtice case study](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/case-study#handoff) · [Historical implementation report](IMPLEMENTATION-REPORT.md) · [Route inventory](route-inventory.csv)
 
 ## Start here
 
@@ -16,7 +16,7 @@ This guide tells the supervisor what to add to the actual Examtice app, how to v
 | Stage the JAMB pilot | [JAMB pilot](#implement-the-jamb-pilot-in-staging) and [release checklist](#release-checklist) | Confirm signed-out HTML, redirects, sitemap, mobile behavior and event tracking before release. |
 | Release and monitor | [Deployment and rollback](#deployment-and-rollback) and [Search Console](#search-console) | Retest the public responses through Cloudflare and track discovery and conversions. |
 
-The `nextjs/` folder contains the files to copy selectively. Run `scripts/` and `verify-seo.ps1` from this checkout to verify staging or production. The `app/` folder and Vercel configuration belong to the handoff preview.
+The `nextjs/` folder contains the files to copy selectively. Run `scripts/` and `verify-seo.ps1` from this checkout to verify staging or production. The `app/`, `platform/`, and `supabase/` folders belong to NEXOpsFlow.
 
 > [!IMPORTANT]
 > The work in this repository includes a tested preview and production integration files. App-level fixes require the actual Examtice repository, a verified catalog and a staging release. The preview uses `noindex`.
@@ -93,7 +93,7 @@ The existing Python audit can check public responses and export findings for rev
 python examtice_audit.py sitemap.xml --output audits/current-production-audit.csv
 ```
 
-Use Node 22.18 or later for package tests. The verifier should report 17 sitemap URLs and 109 inventory routes for the starter files. Lint checks unused TypeScript declarations and JavaScript module syntax. The static build generates the preview home and not-found pages. Run the production repository's build and tests after integration.
+Use Node 22.18 or later for package tests. The verifier should report 17 sitemap URLs and 109 inventory routes for the starter files. Lint checks unused TypeScript declarations and JavaScript module syntax. Run the Examtice production repository's build and tests after integration.
 
 ### Apply metadata at each server entry point
 
@@ -243,7 +243,7 @@ Use the first complete 28 days of reliable measurement as the baseline. Compare 
 
 [30-day sprint and all 32 skill workflows](SEO-SKILLS-PLAN.md)
 
-[Explore the animated JAMB journey](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/#organic-growth)
+[Review the Examtice case study](https://examtice-seo-preview-8c508bc4c1b541.vercel.app/case-study)
 
 Start with **one complete JAMB journey**. Expand to WAEC and NECO once each exam has verified inventory, useful public content and reliable measurement.
 
@@ -301,4 +301,4 @@ npm ci
 npm run dev
 ```
 
-Open the localhost URL Next.js prints. For a deployable static export, run `npm run build`. Vercel serves the output in `out/` with `X-Robots-Tag: noindex`. The preview exposes copies of the crawl files and the audit CSV. Submit the production sitemap to Search Console. [Next.js static export guide](https://nextjs.org/docs/app/guides/static-exports)
+Open the localhost URL Next.js prints. Run `npm run build` and `npm start` to test the production build. Vercel uses the Next.js preset and sends `X-Robots-Tag: noindex` for this deployment. The crawl files and the audit CSV remain available as reference copies. Submit the sitemap hosted on `www.examtice.com` to Search Console.

@@ -24,6 +24,10 @@
     ]
   },
   "include": [
+    "app/**/*.ts",
+    "app/**/*.tsx",
+    "platform/**/*.ts",
+    "platform/**/*.tsx",
     "nextjs/**/*.ts",
     "nextjs/**/*.tsx",
     ".next/types/**/*.ts",

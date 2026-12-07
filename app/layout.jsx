@@ -1,8 +1,9 @@
-﻿import './globals.css';
+import './platform.css';
+import { PRODUCT_NAME } from '../platform/catalog';
 
 export const metadata = {
-  title: 'Examtice | Search Blueprint',
-  description: 'Explore how Examtice content reaches Google Search and review the production handoff.',
+  title: { default: PRODUCT_NAME, template: `%s | ${PRODUCT_NAME}` },
+  description: 'AI-assisted digital operations, workflow automation, and growth management.',
   robots: { index: false, follow: false },
 };
 
