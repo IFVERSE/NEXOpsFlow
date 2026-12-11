@@ -1,0 +1,29 @@
+﻿<svg xmlns="http://www.w3.org/2000/svg" viewBox="36 36 556 95" width="556" height="95" role="img" aria-label="NEXOpsFlow logo" xmlns:c2pa="http://c2pa.org/manifest">
+<defs>
+<linearGradient id="flowg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22E8FF"/><stop offset=".55" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF3DDB"/></linearGradient>
+<linearGradient id="flowHg" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="546" y2="0"><stop offset="0" stop-color="#22E8FF"/><stop offset=".5" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF3DDB"/></linearGradient>
+<linearGradient id="tileg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0D1020"/><stop offset="1" stop-color="#06070C"/></linearGradient>
+<linearGradient id="rimg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity=".35"/><stop offset=".5" stop-color="#FFFFFF" stop-opacity=".05"/><stop offset="1" stop-color="#7C5CFF" stop-opacity=".45"/></linearGradient>
+<linearGradient id="glossg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<linearGradient id="pillarg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.22"/><stop offset="1" stop-color="#FFFFFF" stop-opacity=".10"/></linearGradient>
+<filter id="glowg" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+</defs>
+
+<g transform="translate(40 40)"><g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke="url(#flowHg)">
+<path d="M5 59 V5 L41 59 V5"/>
+<g transform="translate(58 0)"><path d="M41 5 H5 V59 H41 M5 32 H35"/></g>
+<g transform="translate(116 0)"><path d="M5 5 L41 59 M41 5 L5 59"/></g>
+</g>
+<g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke="#F2F5FF"><circle cx="206" cy="32" r="27"/>
+<g transform="translate(250 0)"><path d="M5 25 V79"/><circle cx="22" cy="42" r="17"/></g>
+<g transform="translate(306 0)"><path d="M29 27 C24 22 6 22 6 31 C6 40 29 37 29 47 C29 56 12 58 5 52"/></g>
+</g>
+<g fill="none" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke="#F2F5FF" opacity="0.92">
+<g transform="translate(352 0)"><path d="M8 59 V5 H44 M8 32 H38"/></g>
+<path d="M419 1 V59"/>
+<g transform="translate(436 0)"><circle cx="22" cy="42" r="17"/></g>
+<g transform="translate(492 0)"><path d="M4 25 L15 59 L26 30 L37 59 L48 25"/></g>
+</g>
+<circle cx="206" cy="32" r="7" fill="#22E8FF"/>
+<circle cx="228" cy="14" r="3.4" fill="#FF3DDB"/></g>
+</svg>

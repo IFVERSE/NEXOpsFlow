@@ -1,0 +1,9 @@
+node_modules/
+.browser-check/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.nexops/
+__pycache__/
+.env*
+!.env.example
