@@ -5,6 +5,7 @@ import './globals.css';
 import './mobile.css';
 import './key-pages.css';
 import './theme.css';
+import './workspace.css';
 
 const initializeTheme = `(() => {
   const preference = matchMedia('(prefers-color-scheme: dark)');
