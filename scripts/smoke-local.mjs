@@ -4,6 +4,7 @@ import { mkdtemp, rmdir, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium } from '@playwright/test';
 
 const folder = await mkdtemp(join(tmpdir(), 'nexopsflow-smoke-'));
 const database = join(folder, 'execution.sqlite3');
@@ -41,7 +42,19 @@ try {
   const { source, requests } = await fetch(endpoint).then((result)=>result.json());
   assert.equal(source,'local_execution');
   assert.ok(requests.some(({id})=>id===request.id));
-  console.log('Local Request Centre smoke test passed through Next.js and the Python executor.');
+  const browser = await chromium.launch({ executablePath: process.env.NEXOPS_TEST_CHROMIUM });
+  try {
+    const page = await browser.newPage();
+    await page.goto(`http://127.0.0.1:${nextPort}/#requests`);
+    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Browser execution check');
+    await page.getByRole('textbox', { name: 'Describe your request' }).fill('Confirm the inventory count.');
+    await page.getByRole('button', { name: 'Submit and generate brief' }).click();
+    await page.locator('.request-brief').waitFor({ state: 'visible' });
+    assert.match(await page.locator('.request-brief').textContent(), /Confirm the inventory count\./);
+  } finally {
+    await browser.close();
+  }
+  console.log('Local Request Centre smoke test passed through the browser, Next.js and the Python executor.');
 } finally {
   for (const child of [app,python]) {
     if (child.exitCode === null && child.pid) {

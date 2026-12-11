@@ -6,13 +6,14 @@ import { deliverableStatus, taskStatus, workspaceRole } from './workspace-policy
 
 type MembershipRow = {
   organization_id: string;
-  workspace: { id: string; key: string };
+  workspace: { id: string; key: string; organization: { name: string } | null };
   role: { key: string };
 };
 
 export type WorkspaceMembership = {
   id: string;
   organizationId: string;
+  organizationName?: string;
   config: (typeof WORKSPACES)[number];
   role: z.infer<typeof workspaceRole>;
 };
@@ -36,7 +37,7 @@ export const workspaceMemberships = cache(async () => {
   const session = await platformSession();
   if (session.state !== 'ready') return session;
   let query = session.supabase.from('workspace_members')
-    .select('organization_id,workspace:workspaces!inner(id,key),role:roles!inner(key)')
+    .select('organization_id,workspace:workspaces!inner(id,key,organization:organizations(name)),role:roles!inner(key)')
     .eq('user_id', session.userId);
   const organization = process.env.NEXOPS_ORGANIZATION_ID;
   if (organization) query = query.eq('organization_id', organization);
@@ -46,7 +47,7 @@ export const workspaceMemberships = cache(async () => {
     const config = WORKSPACES.find((item) => item.key === row.workspace.key);
     const role = workspaceRole.safeParse(row.role.key);
     return config && role.success ? [{
-      id: row.workspace.id, organizationId: row.organization_id, config, role: role.data,
+      id: row.workspace.id, organizationId: row.organization_id, organizationName: row.workspace.organization?.name, config, role: role.data,
     }] : [];
   });
   return { ...session, memberships } as const;

@@ -16,6 +16,10 @@ html { color-scheme: dark; }
   width: var(--nexopsflow-accessibility-minimum-target); height: var(--nexopsflow-accessibility-minimum-target);
   border: 1px solid var(--line); border-radius: 50%; color: var(--text); font-size: 21px;
 }
+.close, .notifications { min-width: var(--nexopsflow-accessibility-minimum-target); min-height: var(--nexopsflow-accessibility-minimum-target); }
+.notifications { justify-content: center; align-items: center; }
+.close { flex: none; }
+.shell :is(.primary-button, .text-button, .workspaces button), .shell footer button { min-height: var(--nexopsflow-accessibility-minimum-target); }
 .settings-link, .account-link {
   display: flex; align-items: center; gap: 12px;
   min-height: var(--nexopsflow-accessibility-minimum-target); border-radius: var(--nexopsflow-radius-md);

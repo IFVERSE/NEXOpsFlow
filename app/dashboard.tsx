@@ -207,6 +207,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
           </button>
         ))}
       </nav>}
+      <Link className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Help &amp; workspace guide</Link>
       <p className="menu-version">NEXOpsFlow v1.0.0</p>
     </>;
   } else if (view === 'search') {
@@ -231,7 +232,14 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
         </div>) : <p className="key-muted">No commands match your search.</p>}
       </div>
       <p className="command-footer">↑↓ Navigate · Enter Open · Esc Close <kbd>Ctrl + K</kbd></p>
-    </>;  } else if (view === 'workspaces') {
+    </>;
+  } else if (view === 'help') {
+    title = 'Help';
+    content = <>
+      <p>Use Ctrl + K to find a workspace or dashboard section. Press Escape to close a dialog.</p>
+      <p><Link className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Open workspace guide</Link></p>
+    </>;
+  } else if (view === 'workspaces') {
     title = 'Workspaces';
     content = <div className="search-results">
       {workspaces.map(([, label, key]) => <button key={key} onClick={() => showView(key)}>{label}</button>)}
@@ -328,7 +336,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
                   const label = state === 'done' ? 'Complete' : state === 'current' ? 'In progress' : 'Upcoming';
                   return (
                     <li key={stage} className={state} aria-label={`${stage}, ${label}`} aria-current={state === 'current' ? 'step' : undefined}>
-                      <span className="step-icon" aria-hidden="true">{state === 'done' ? <Icon name="check" /> : <i />}</span>{stage}
+                      <span className="step-icon" aria-hidden="true">{state === 'upcoming' ? <i /> : <Icon name={state === 'done' ? 'check' : 'pulse'} />}</span>{stage}
                     </li>
                   );
                 })}

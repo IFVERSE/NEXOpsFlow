@@ -74,9 +74,10 @@ const server = createServer(async (request, response) => {
             where ($1::text is null or role=$1) and ($2::uuid is null or organization_id=$2) limit $3`,
           [eq(url,'role'),eq(url,'organization_id'),limit])).rows;
         case '/rest/v1/workspace_members':
-          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key) workspace,
+          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'organization',jsonb_build_object('name',o.name)) workspace,
               jsonb_build_object('key',r.key) role
             from public.workspace_members m join public.workspaces w on w.id=m.workspace_id
+            join public.organizations o on o.id=w.organization_id
             join public.roles r on r.key=m.role_key
             where m.user_id=$1 and ($2::uuid is null or m.organization_id=$2)`,
           [eq(url,'user_id'),eq(url,'organization_id')])).rows;

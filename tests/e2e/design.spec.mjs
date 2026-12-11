@@ -93,3 +93,34 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
     } finally { await context.close(); }
   }
 });
+
+test('workspace guide shows five steps, supports skipping, and can be replayed from Help', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await signIn(page, 'member');
+  await page.goto('/workspace/workspace-1');
+  const start = page.getByRole('button', { name: 'Start workspace guide' });
+  await start.focus();
+  await page.keyboard.press('Enter');
+  const guide = page.getByRole('dialog', { name: 'Confirm your assignment' });
+  await expect(guide.getByText(/Workspace 1 as member/)).toBeVisible();
+  await expect(guide.getByRole('heading')).toBeFocused();
+  await guide.getByRole('button', { name: 'Next' }).click();
+  const openGuide = page.getByRole('dialog');
+  await expect(openGuide.getByRole('heading')).toHaveText('Find your way around');
+  await openGuide.getByRole('button', { name: 'Next' }).click();
+  await expect(openGuide.getByText('Prepare inventory summary')).toBeVisible();
+  await openGuide.getByRole('button', { name: 'Skip intro' }).click();
+  await expect(openGuide).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Replay workspace guide' })).toBeFocused();
+
+  await page.getByRole('button', { name: 'Help', exact: true }).click();
+  await page.getByRole('link', { name: 'Open workspace guide' }).click();
+  await page.getByRole('button', { name: 'Replay workspace guide' }).click();
+  for (let step = 1; step <= 4; step++) {
+    await expect(openGuide.getByText(`Step ${step} of 5`)).toBeVisible();
+    await openGuide.getByRole('button', { name: 'Next' }).click();
+  }
+  await expect(openGuide.getByText('Step 5 of 5')).toBeVisible();
+  await openGuide.getByRole('button', { name: 'Done' }).click();
+  await expect(openGuide).toHaveCount(0);
+});

@@ -1,5 +1,5 @@
 {
-  "note": "Replace provisional names and descriptions with IRIS-approved workspace taxonomy.",
+  "note": "Workspace names are provisional.",
   "primaryNavigation": [
     {
       "key": "overview",
@@ -70,7 +70,7 @@
     {
       "key": "workspace-1",
       "name": "Workspace 1",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",
@@ -81,7 +81,7 @@
     {
       "key": "workspace-2",
       "name": "Workspace 2",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",
@@ -92,7 +92,7 @@
     {
       "key": "workspace-3",
       "name": "Workspace 3",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",
@@ -103,7 +103,7 @@
     {
       "key": "workspace-4",
       "name": "Workspace 4",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",
@@ -114,7 +114,7 @@
     {
       "key": "workspace-5",
       "name": "Workspace 5",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",
@@ -125,7 +125,7 @@
     {
       "key": "workspace-6",
       "name": "Workspace 6",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",
@@ -136,7 +136,7 @@
     {
       "key": "workspace-7",
       "name": "Workspace 7",
-      "description": "Provisional label — replace with approved IRIS workspace name.",
+      "description": "Assigned tasks, tools, and deliverables.",
       "areas": [
         "overview",
         "my-tasks",

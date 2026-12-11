@@ -32,6 +32,7 @@ const specification = z.object({
 export const validateWorkspaceConfig = (value: unknown) => specification.parse(value);
 const parsed = validateWorkspaceConfig(config);
 export const PRIMARY_NAVIGATION = parsed.primaryNavigation;
+// ASSUMPTION: The seven display names remain provisional until IRIS approves its workspace taxonomy.
 export const WORKSPACES = parsed.workspaces;
 export const AREA_DETAILS = parsed.workspaceAreas;
 export const WORKSPACE_NAMING_NOTE = parsed.note;

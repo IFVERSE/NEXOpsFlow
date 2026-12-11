@@ -4,6 +4,7 @@ import { AREA_DETAILS, isWorkspaceArea, type WorkspaceArea } from '@/lib/workspa
 import { canReview, canTransition, DELIVERABLE_LABELS, TASK_LABELS } from '@/lib/workspace-policy';
 import { applyWorkspaceAction } from '../actions';
 import { DeliverableForm, QuickWorkspaceAction, ReviewForm } from '../workspace-forms';
+import { WorkspaceGuide } from '../workspace-guide';
 import { WorkspaceState } from '../workspace-state';
 import { RetryWorkspace } from '../retry-workspace';
 
@@ -36,6 +37,7 @@ export default async function WorkspacePage({ params, searchParams }: {
         <p><Link href="/workspace">My Workspace</Link></p>
         <h1>{workspace.config.name}</h1>
         <p>{workspace.config.description}</p>
+        {workspace.organizationName && <p>{workspace.organizationName}</p>}
       </div>
     </header>
     <nav className="workspace-areas" aria-label="Workspace areas">
@@ -75,7 +77,7 @@ export default async function WorkspacePage({ params, searchParams }: {
       {data.state === 'deliverables' && (data.deliverables.length ? <ul className="workspace-records">
         {data.deliverables.map((item) => <li key={item.id}>
           <h3>{item.title}</h3>
-          <p>{DELIVERABLE_LABELS[item.status]}</p>
+          <p aria-live="polite">{DELIVERABLE_LABELS[item.status]}</p>
           <p className="workspace-record-body">{item.body}</p>
           {item.approvals[0]?.comment && <p>Review feedback · {item.approvals[0].comment}</p>}
           {item.submitted_by === access.userId && canTransition(item.status, 'submitted') && <details>
@@ -96,8 +98,15 @@ export default async function WorkspacePage({ params, searchParams }: {
       </>}
       {'hasMore' in data && (page > 1 || data.hasMore) && <nav className="workspace-areas" aria-label="Page navigation">
         {page > 1 && <Link href={href(area, page - 1, status)}>Previous page</Link>}
-        {data.hasMore && <Link href={href(area, page + 1, status)}>Next page</Link>}
+        {data.hasMore && page < 999 && <Link href={href(area, page + 1, status)}>Next page</Link>}
       </nav>}
     </section>
+    {area === 'overview' && <WorkspaceGuide workspace={{
+      name: workspace.config.name,
+      role: workspace.role,
+      firstTask: data.state === 'tasks' ? data.tasks[0]?.title : undefined,
+      tasksHref: href('my-tasks'),
+      deliverablesHref: href('deliverables'),
+    }} />}
   </section>;
 }

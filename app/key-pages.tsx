@@ -161,7 +161,14 @@ function TaskDetail({ task, onSave }: { task: Task; onSave: (task: Task) => void
         <h2 className="key-kicker">Description</h2><p>{task.description || 'No description has been added.'}</p>
         <h2 className="key-kicker">Workflow</h2>
         <p className="mobile-step">{step === 7 ? 'Workflow complete' : 'Step ' + (step + 1) + ' of 7 · ' + stages[step]}</p>
-        <ol className="workflow-steps">{stages.map((stage, index) => <li key={stage} className={index < step ? 'done' : index === step ? 'current' : 'upcoming'} aria-current={index === step ? 'step' : undefined}><span className="step-icon">{index < step ? <Icon name="check" /> : <i />}</span><span className="stage-label">{stage}</span></li>)}</ol>
+        <ol className="workflow-steps">{stages.map((stage, index) => {
+          const state = index < step ? 'done' : index === step ? 'current' : 'upcoming';
+          const label = state === 'done' ? 'Complete' : state === 'current' ? 'In progress' : 'Upcoming';
+          return <li key={stage} className={state} aria-label={`${stage}, ${label}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <span className="step-icon" aria-hidden="true">{state === 'upcoming' ? <i /> : <Icon name={state === 'done' ? 'check' : 'pulse'} />}</span>
+            <span className="stage-label">{stage}</span>
+          </li>;
+        })}</ol>
         <label className="key-kicker" htmlFor="deliverable">Your deliverable</label>
         <textarea id="deliverable" value={draft} onChange={(event) => setDraft(event.target.value)} rows={7} placeholder="Write your deliverable…" />
         <p className="key-muted">Text deliverable · File uploads coming soon</p>

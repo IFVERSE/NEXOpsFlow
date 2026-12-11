@@ -19,6 +19,10 @@
 .workspace-form fieldset { display: grid; gap: var(--nexopsflow-spacing-3); width: 100%; border: 0; padding: 0; margin: 0; min-width: 0; }
 .workspace-form label { display: grid; gap: var(--nexopsflow-spacing-2); color: var(--soft); }
 .workspace-form .key-actions { margin-top: 0; }
+.workspace-guide { margin-block-start: var(--nexopsflow-spacing-4); }
+.workspace-guide dialog { margin: auto; max-block-size: 85dvh; }
+.workspace-guide dialog h2 { margin-block: var(--nexopsflow-spacing-3); }
+.workspace-guide dialog a { color: var(--nexopsflow-primary); text-decoration: underline; }
 .workspace-skeleton { width: min(100%, 32rem); height: 3rem; border-radius: var(--nexopsflow-radius-md); background: var(--nexopsflow-color-surface-subtle); }
 @media (width >= 768px) {
   .workspace-index .workspace-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
