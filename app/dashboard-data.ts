@@ -1,3 +1,4 @@
+export const researchTask = 'research-seo';
 export const workspaces = [
   ['search', 'Research & Intelligence', 'research', '#2f7bff'],
   ['pen', 'Content & Editorial', 'content', '#8b5cf6'],

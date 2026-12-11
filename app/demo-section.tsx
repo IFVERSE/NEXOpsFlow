@@ -1,7 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { KeyPages } from './key-pages';
+import dynamic from 'next/dynamic';
+
+const KeyPages = dynamic(() => import('./key-pages').then((module) => module.KeyPages), {
+  loading: () => <p className="card key-loading" role="status">Loading demo workspace…</p>,
+});
 
 export function DemoSection({ section }: { section: string }) {
   return <>
@@ -9,6 +13,7 @@ export function DemoSection({ section }: { section: string }) {
     {(section === 'tasks' || section === 'deliverables') && <p className="preview-label">
       <Link href="/#requests">Open Request Centre</Link>
     </p>}
+    <p className="preview-label"><Link href="/workspace">Open assigned workspaces</Link></p>
     <KeyPages section={section} />
   </>;
 }

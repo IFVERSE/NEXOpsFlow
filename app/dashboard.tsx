@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import { PRIMARY_NAVIGATION } from '@/lib/workspaces';
-import { DemoSection } from './demo-section';
-import { researchTask } from './key-pages';
-import { RequestCentre } from './request-centre';
 import { ThemeToggle } from './theme-toggle';
-import { activity, periods, stages, stats, workspaces } from './dashboard-data';
+import { activity, periods, researchTask, stages, stats, workspaces } from './dashboard-data';
+
+const DemoSection = dynamic(() => import('./demo-section').then((module) => module.DemoSection));
+const RequestCentre = dynamic(() => import('./request-centre').then((module) => module.RequestCentre));
 
 type Navigation = typeof PRIMARY_NAVIGATION[number]['key'];
 type Destination = 'overview' | 'requests' | 'workflow' | 'deliverables' | 'performance' | 'documentation' | 'profile' | 'workspaces' | typeof workspaces[number][2] | typeof stats[number][5];
@@ -179,7 +181,6 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
         }
       }}>
         <Icon name={icon} /><span className={drawer ? undefined : 'nav-text'}>{label}</span>
-        {isOverview && key === 'overview' && <span className="home-tag">Home</span>}
       </Link>
     ))}
   </nav>;
@@ -191,7 +192,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
     title = 'Menu';
     content = <>
       {isHome && <button className="menu-profile profile" onClick={() => showView('profile')}>
-        <img src="/assets/avatar.jpg" alt="" />
+        <Image src="/assets/avatar.jpg" width={46} height={46} alt="" />
         <span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span>
         <span className="menu-online">Demo</span>
       </button>}
@@ -244,7 +245,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
       <a className="skip" href="#main-content">Skip to content</a>
       <div className={isOverview ? 'shell' : 'shell key-shell'}>
         <aside className="sidebar">
-          <a className="brand" href="/" aria-label="NEXOpsFlow home">
+          <a className="brand" href="/" aria-label="NEXOpsFlow home · Simplify Work. Connect Teams. Accelerate Growth.">
             <img className="brand-icon" src="/assets/logo.svg" alt="" />
             <span><img className="wordmark" src="/assets/wordmark.svg" alt="NEXOpsFlow" /><small>Simplify Work. Connect Teams.<br />Accelerate Growth.</small></span>
           </a>
@@ -277,7 +278,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
             <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>
             {isHome ? <>
               <button className="notifications" onClick={() => showView("activity")} aria-label="Demo notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
-              <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas, demo profile"><img src="/assets/avatar.jpg" alt="" /><span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span><Icon name="chev" /></button>
+              <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas Developer Intern"><Image src="/assets/avatar.jpg" width={46} height={46} alt="" /><span><strong>Ayuk Nicholas</strong>{' '}<small>Developer Intern</small></span><Icon name="chev" /></button>
             </> : <Link className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
           </div>
         </header>
@@ -361,7 +362,11 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
                 </svg>
                 <dl id="metrics" aria-live="polite">
                   {[['eye', 'Organic Visits', metrics[0], metrics[1]], ['trend', 'CTR', metrics[2], metrics[3]]].map(([symbol, label, value, change]) => (
-                    <div className="metric" key={label}><dt>{label}</dt><dd>{value}</dd><Icon name={symbol} /><small>↑ {change}</small></div>
+                    <div className="metric" key={label}>
+                      <dt>{label}</dt>
+                      <dd className="metric-value"><Icon name={symbol} /><span>{value}</span></dd>
+                      <dd className="metric-change"><small>↑ {change}</small></dd>
+                    </div>
                   ))}
                 </dl>
               </div>
@@ -376,7 +381,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
 
         <footer>
           <div><strong>NEXOpsFlow v1.0.0</strong><span>• &nbsp; Workspace preview</span></div>
-          <div><button onClick={() => showView("help")}>Help</button><button onClick={() => showView("documentation")}>Documentation</button><button onClick={() => showView("support")}>Support</button><span className="production"><i></i> Development</span><small>Made with ♥ by IRIS Tech and Media LTD</small></div>
+          <div><button onClick={() => showView("help")}>Help</button><button onClick={() => showView("documentation")}>Documentation</button><button onClick={() => showView("support")}>Support</button><span className="production"><i></i> Development</span><small>Built by IRIS</small></div>
         </footer>
       </div>
       <nav className="bottom-nav" aria-label="Mobile shortcuts" hidden={isHome && section.startsWith('task/')}>

@@ -1,8 +1,9 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
-import { stages, workspaces } from './dashboard-data';
+import { researchTask, stages, workspaces } from './dashboard-data';
 
 const statuses = ['To do', 'In progress', 'In review', 'Approved'] as const;
 const colors = ['#92a7d8', '#2f8bff', '#ffc24a', '#1fd38a'];
@@ -29,7 +30,6 @@ type Task = {
 type Organization = { id: string; name: string; template: string };
 type Member = { name: string; role: string; photo?: boolean };
 
-export const researchTask = 'research-seo';
 const initialTasks: Task[] = [
   { id: researchTask, title: 'Research SEO Trends and Keywords', workspace: 0, status: 'In progress', due: '2026-12-10', description: 'Discover what students are searching for and find new opportunities. Summarise top keywords, search intent and three content gaps for Examtice.', draft: initialCopy, version: 2, history: [{ label: 'v2 submitted', note: 'Dec 9, 2026' }, { label: 'Revision requested', note: 'Add search volume.' }, { label: 'v1 submitted', note: 'Dec 8, 2026' }] },
   { id: 'newsletter', title: 'Publish weekly newsletter', workspace: 4, status: 'In progress', due: '2026-12-11' },
@@ -47,7 +47,7 @@ export function Icon({ name, className }: { name: string; className?: string }) 
 }
 
 function Avatar({ className = '' }: { className?: string }) {
-  return <img className={'key-avatar ' + className} src="/assets/avatar.jpg" alt="" />;
+  return <Image className={'key-avatar ' + className} src="/assets/avatar.jpg" width={48} height={48} alt="" />;
 }
 
 function dateLabel(value: string, full = false) {

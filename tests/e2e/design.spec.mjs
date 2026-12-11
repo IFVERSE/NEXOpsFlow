@@ -1,0 +1,95 @@
+import { mkdir } from 'node:fs/promises';
+import { expect, test } from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
+import { signIn } from './session-fixture.mjs';
+
+const workspace = '/workspace/workspace-1?area=my-tasks';
+const screenshots = process.env.NEXOPS_CAPTURE_SCREENSHOTS
+  ? 'docs/design-kit/screenshots' : 'test-results/screenshots';
+const breakpoints = [360, 390, 768, 1024, 1440, 1920];
+
+async function fits(page) {
+  await page.evaluate(() => document.fonts.ready);
+  const dimensions = await page.evaluate(() => {
+    const available = document.documentElement.clientWidth;
+    const used = document.documentElement.scrollWidth;
+    const overflow = used > available ? Array.from(document.querySelectorAll('*'))
+      .filter((node) => node.getBoundingClientRect().right > available + 1)
+      .slice(0, 12).map((node) => node.tagName + ' ' + node.getAttribute('class')) : [];
+    return { used, available, overflow };
+  });
+  expect(dimensions.used, page.url() + ' · ' + dimensions.overflow.join(', ')).toBeLessThanOrEqual(dimensions.available);
+}
+
+async function accessible(page, label) {
+  const result = await new AxeBuilder({ page }).withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  expect(result.violations.map(({ id, nodes }) => ({
+    id, nodes: nodes.map(({ target, failureSummary }) => ({ target, failureSummary })),
+  })), label).toEqual([]);
+}
+
+test('responsive dashboard and workspace, light and dark, with reflow and accessible navigation', async ({ browser }) => {
+  await mkdir(screenshots, { recursive: true });
+  for (const theme of ['light', 'dark']) {
+    const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    try {
+      await page.setViewportSize({ width: 1440, height: 900 });
+      await signIn(page, 'member');
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await accessible(page, 'Dashboard · ' + theme);
+      await page.goto(workspace);
+      await accessible(page, 'Workspace · ' + theme);
+      for (const width of breakpoints) {
+        await page.setViewportSize({ width, height: width < 768 ? 820 : 960 });
+        for (const [route, screen] of [['/', 'dashboard'], [workspace, 'workspace']]) {
+          await page.goto(route);
+          await fits(page);
+          await expect(page.locator('h1')).toHaveCount(1);
+          if (width < 768) {
+            const trigger = page.getByRole('button', { name: 'More', exact: true });
+            await trigger.focus();
+            await page.keyboard.press('Enter');
+            const menu = page.getByRole('dialog', { name: 'Menu' });
+            await expect(menu).toBeVisible();
+            await expect(menu.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link')).toHaveCount(6);
+            if (width === 390 && screen === 'dashboard') await accessible(page, 'Mobile drawer · ' + theme);
+            for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
+            expect(await menu.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
+            await page.keyboard.press('Escape');
+            await expect(menu).toHaveCount(0);
+            await expect(trigger).toBeFocused();
+          } else {
+            const primary = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
+            await expect(primary.getByRole('link')).toHaveCount(6);
+            await expect(primary.locator('[aria-current="page"]')).toHaveCount(1);
+          }
+          if (screen === 'workspace') await expect(page.getByRole('navigation', { name: 'Workspace areas' }).getByRole('link')).toHaveCount(4);
+          await page.screenshot({ path: `${screenshots}/${screen}-${theme}-${width}.jpg`, type: 'jpeg', quality: 62, fullPage: true, animations: 'disabled', caret: 'initial', style: 'nextjs-portal { display: none !important; }' });
+        }
+      }
+
+      const reflow = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce', deviceScaleFactor: 2,
+        viewport: { width: 720, height: 550 }, storageState: await context.storageState() });
+      const zoom = await reflow.newPage();
+      try {
+        await zoom.goto(workspace);
+        await fits(zoom);
+        await expect(zoom.getByRole('link', { name: 'Deliverables', exact: true })).toBeVisible();
+        await zoom.screenshot({ path: `${screenshots}/workspace-${theme}-200-percent-reflow.jpg`, type: 'jpeg', quality: 62, fullPage: true, caret: 'initial', style: 'nextjs-portal { display: none !important; }' });
+      } finally { await reflow.close(); }
+
+      await page.goto('/');
+      const toggle = page.getByRole('button', { name: 'Dark theme' });
+      await toggle.click();
+      const other = theme === 'light' ? 'dark' : 'light';
+      await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+      await page.reload();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+      await page.getByRole('link', { name: 'Skip to content' }).focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByRole('main')).toBeFocused();
+    } finally { await context.close(); }
+  }
+});

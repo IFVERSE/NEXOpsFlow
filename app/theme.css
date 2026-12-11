@@ -30,6 +30,15 @@ html { color-scheme: dark; }
   .sidebar .settings-link { padding-inline: 0; justify-content: center; }
   .sidebar .settings-link span:last-child { display: none; }
 }
+@media (768px <= width < 1024px) {
+  .shell { grid-template-columns: 72px minmax(0, 1fr); }
+  .topbar { gap: 12px; }
+  .top-actions .system { display: none; }
+  .performance-panel .panel-header { flex-wrap: wrap; }
+}
+@media (width >= 1024px) {
+  .sidebar { position: sticky; inset-block-start: 0; align-self: start; block-size: 100dvh; overflow: auto; }
+}
 @media (width >= 1536px) {
   .shell { width: min(100%, 1680px); margin-inline: auto; }
 }
@@ -57,6 +66,10 @@ html { color-scheme: dark; }
 [data-theme="light"] .primary :is(a,button)[aria-current="page"] { color: #fff; }
 [data-theme="light"] .primary :is(a,button):not([aria-current]) [data-icon] { color: var(--text-soft); }
 [data-theme="light"] .workspace-label { color: #fff; }
+[data-theme="light"] .chip:is(.approved,.done) { background: #e4f4eb; }
+[data-theme="light"] .chip.pending { background: #fff4df; color: var(--amber); }
+[data-theme="light"] :is(.wordmark,.mobile-brand img:last-child,.sign-brand img:last-child) { filter: brightness(.40) saturate(1.15); }
+[data-theme="light"] :is(.menu-profile,.menu-version,.menu-online,.menu-drawer .workspaces h3) { color: var(--text-soft); }
 [data-theme="light"] .btn-outline { color: var(--nexopsflow-primary); }
 [data-theme="light"] .stat.overdue small { color: var(--danger); }
 
