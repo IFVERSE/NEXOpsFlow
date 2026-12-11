@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { asUser, ids, openDatabase } from './database-fixture.mjs';
+import { DELIVERABLE_STATUSES } from '../lib/workspace-policy.ts';
+
+test('workspace migrations preserve intake, enforce grants and enforce transitions under RLS', async () => {
+  const db = await openDatabase();
+  const { organization, member, reviewer, admin, outsider, workspace, task, otherTask, deliverable } = ids;
+  const exposed = ['profiles','roles','workspaces','workspace_members','tasks','deliverables','approvals','validation_results','activity_logs','integrations'];
+  const select = (actor, table) => asUser(db, actor, (tx) => tx.query('select * from public.' + table));
+  const action = (actor, operation, id, { title = null, body = null, decision = null } = {}) =>
+    asUser(db, actor, (tx) => tx.query('select public.apply_workspace_action($1,$2,$3,$4,$5,$6)', [workspace,id,operation,title,body,decision]));
+
+  try {
+    assert.deepEqual((await db.query("select unnest(enum_range(null::public.deliverable_status)) as status")).rows.map((row) => row.status), DELIVERABLE_STATUSES);
+    const { rows } = await db.query('select relname,relrowsecurity from pg_class where relname = any($1::text[])', [exposed]);
+    assert.equal(rows.filter((row) => row.relrowsecurity).length, exposed.length);
+    for (const table of exposed) {
+      await assert.rejects(select(null, table), { code: '42501' });
+      for (const actor of [member, reviewer, admin]) {
+        for (const mutation of ['insert into public.' + table + ' default values', 'delete from public.' + table]) {
+          await assert.rejects(asUser(db, actor, (tx) => tx.exec(mutation)), { code: '42501' });
+        }
+        const column = (await db.query(`select column_name from information_schema.columns
+          where table_schema='public' and table_name=$1 and is_identity='NO' order by ordinal_position limit 1`, [table])).rows[0].column_name;
+        await assert.rejects(asUser(db, actor, (tx) => tx.exec(`update public.${table} set ${column}=${column}`)), { code: '42501' });
+        const visible = (await select(actor, table)).rows;
+        if (['profiles','roles','workspace_members','workspaces','tasks'].includes(table)) assert.equal(visible.length,1,table);
+      }
+    }
+    assert.equal((await select(member,'integrations')).rows.length,0);
+    assert.equal((await select(reviewer,'integrations')).rows.length,0);
+    assert.equal((await select(admin,'integrations')).rows.length,1);
+    assert.equal((await select(outsider,'integrations')).rows.length,0);
+    assert.deepEqual((await select(outsider,'tasks')).rows.map(({id})=>id),[otherTask]);
+    await assert.rejects(action(null,'complete_task',task),{code:'42501'});
+    await assert.rejects(action(outsider,'complete_task',task),{code:'42501'});
+    await assert.rejects(action(reviewer,'complete_task',task),{code:'42501'});
+    await action(member,'complete_task',task);
+    await action(member,'complete_task',task);
+    assert.equal((await select(member,'tasks')).rows[0].status,'completed');
+    await action(member,'save_draft',deliverable,{title:'Inventory',body:'First draft'});
+    await action(member,'submit',deliverable,{title:'Inventory',body:'Counted 24 items'});
+    await assert.rejects(action(member,'begin_review',deliverable),{code:'42501'});
+    await assert.rejects(action(outsider,'begin_review',deliverable),{code:'42501'});
+    await assert.rejects(action(reviewer,'decide',deliverable,{decision:'approved'}),{code:'23514'});
+    await action(reviewer,'begin_review',deliverable);
+    await assert.rejects(action(reviewer,'decide',deliverable,{decision:'changes_requested'}),{code:'23514'});
+    await action(reviewer,'decide',deliverable,{decision:'changes_requested',body:'Add the count of damaged items.'});
+    assert.equal((await select(member,'approvals')).rows[0].decision,'changes_requested');
+    await action(member,'submit',deliverable,{title:'Inventory',body:'24 items and 1 damaged item'});
+    await action(admin,'begin_review',deliverable);
+    await action(admin,'decide',deliverable,{decision:'approved'});
+    await assert.rejects(action(reviewer,'decide',deliverable,{decision:'rejected',body:'conflict'}),{code:'23514'});
+    assert.equal((await select(member,'deliverables')).rows[0].status,'approved');
+    assert.equal((await select(outsider,'deliverables')).rows.length,0);
+    assert.equal((await select(outsider,'approvals')).rows.length,0);
+    assert.equal((await select(member,'activity_logs')).rows.length,0);
+    assert.equal((await select(reviewer,'activity_logs')).rows.length,0);
+    await db.query("insert into public.validation_results(deliverable_id,status,summary) values ($1,'passed','Fixture validation')",[deliverable]);
+    assert.equal((await select(member,'validation_results')).rows.length,1);
+    assert.equal((await select(outsider,'validation_results')).rows.length,0);
+    assert.deepEqual((await select(admin,'activity_logs')).rows.map((row)=>row.event_type),[
+      'task.completed','deliverable.draft_saved','deliverable.submitted','deliverable.in_review',
+      'deliverable.changes_requested','deliverable.submitted','deliverable.in_review','deliverable.approved',
+    ]);
+    const submission = '70000000-0000-4000-8000-000000000001';
+    const enqueue = (actor) => asUser(db,actor,(tx)=>tx.query(
+      "select public.enqueue_request_brief($1,$2,'Brief','Summarize inventory','normal') as id",[organization,submission]));
+    await assert.rejects(enqueue(null),{code:'42501'});
+    await assert.rejects(enqueue(outsider),{code:'42501'});
+    assert.deepEqual((await enqueue(member)).rows,(await enqueue(member)).rows);
+    assert.equal((await select(member,'workflow_runs')).rows[0].status,'queued');
+  } finally {
+    await db.close();
+  }
+});

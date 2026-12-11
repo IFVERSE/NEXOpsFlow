@@ -13,6 +13,12 @@
 .workspace-records > li { display: grid; gap: var(--nexopsflow-spacing-2); border: 1px solid var(--line); border-radius: var(--nexopsflow-radius-lg); padding: var(--nexopsflow-spacing-4); overflow-wrap: anywhere; }
 .workspace-records p { color: var(--soft); }
 .workspace-record-body { white-space: pre-wrap; }
+.workspace-create { width: min(100%, 44rem); }
+.workspace-state summary { min-height: var(--nexopsflow-accessibility-minimum-target); align-content: center; cursor: pointer; }
+.workspace-form { display: grid; justify-items: start; gap: var(--nexopsflow-spacing-2); width: 100%; }
+.workspace-form fieldset { display: grid; gap: var(--nexopsflow-spacing-3); width: 100%; border: 0; padding: 0; margin: 0; min-width: 0; }
+.workspace-form label { display: grid; gap: var(--nexopsflow-spacing-2); color: var(--soft); }
+.workspace-form .key-actions { margin-top: 0; }
 .workspace-skeleton { width: min(100%, 32rem); height: 3rem; border-radius: var(--nexopsflow-radius-md); background: var(--nexopsflow-color-surface-subtle); }
 @media (width >= 768px) {
   .workspace-index .workspace-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }

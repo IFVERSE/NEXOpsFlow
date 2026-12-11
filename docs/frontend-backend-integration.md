@@ -37,6 +37,22 @@ Hosted `GET /api/v1/operations` returns `source: "supabase"`. Hosted `POST` retu
 
 Hosted runs stay queued until a Python worker is connected. Local development still executes the workflow synchronously. Hosted secret keys are unnecessary for intake.
 
+## Workspace routes and contracts
+
+The shared app shell links to `/`, `/workspace`, `/tasks`, `/deliverables`, `/performance`, and `/knowledge`. The top-level task, deliverable and performance pages continue to show labeled Examtice demo data. Hosted task and deliverable records are accessed inside assigned workspaces. The direct Request Centre link remains `/#requests`. Settings is outside primary navigation and requires an organization administrator.
+
+| Route or area | Data and permission |
+| --- | --- |
+| `/workspace` and `/workspace/[workspaceKey]` | Verified Supabase session and matching workspace membership. The index lists assignments only. Use `org` to disambiguate the same workspace key across organizations. Unknown and unauthorized keys share the same access-denied state. |
+| `?area=overview` and `?area=my-tasks` | The current user's tasks, ordered by priority and due date. Completing an assigned task records an audit event. |
+| `?area=tools` | Entry point to Request Centre. Workspace-specific tool and integration configuration is pending. |
+| `?area=deliverables` | Workspace deliverables and latest review feedback. Authors edit drafts and requested changes. Reviewers and workspace admins review other authors' submissions. |
+| `/settings` | Organization administrator gate. Integration metadata and activity logs require both workspace and organization administrator access in the database. The settings UI is informational. |
+
+The `status` and `page` parameters support shareable filtered lists. Server Actions verify identity and membership before invoking `apply_workspace_action`. The database verifies the role, record ownership and state again. It locks the record during decisions and records the approval and audit event in the same transaction. Delivery currently uses text records. Storage and attachment policy require an IRIS decision.
+
+Apply the workspace migration after the original operations and request-intake migrations. A database administrator provisions a profile tied to an existing Auth user, a workspace attached to an existing organization using one of `workspace-1` through `workspace-7`, and a workspace membership tied to that user's organization membership. The three role keys are `member`, `reviewer`, and `admin`. The migration seeds role definitions and leaves tenant data to provisioning. The new workspace schema has local PostgreSQL test coverage. Deploy it through the target environment's migration process.
+
 The next integration is a durable Python worker that claims queued runs and records tool results, deliverables and completion events. Version workflow definitions alongside tools, and add step leases, timeouts and idempotency before registering tools with external effects. Connect tasks to their originating requests and workflows. Add independent review records, versioned deliverables, private storage and permission-checked delivery.
 
 ## Run the local slice
