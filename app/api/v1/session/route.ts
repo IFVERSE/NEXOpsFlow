@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
-import { hostedConfig, sameOrigin, sessionCookie, sessionToken, supabaseFetch } from '../../../supabase-server';
+import { cookies } from 'next/headers';
+import { sameOrigin } from '../../../supabase-server';
+import { localExecutionEnabled, serverSupabaseConfig } from '../../../../utils/supabase/config';
+import { createClient } from '../../../../utils/supabase/server';
 
 export async function POST(request: Request) {
   const origin = sameOrigin(request);
   if (!origin) return new Response('Forbidden', { status: 403 });
-  const response = (status: string) => NextResponse.redirect(new URL('/sign-in?status=' + status, origin), 303);
-  if (!hostedConfig()) return response('unavailable');
+  const redirect = (path: string) => NextResponse.redirect(new URL(path, origin), {
+    status: 303, headers: { 'Cache-Control': 'private, no-store' },
+  });
+  const response = (status: string) => redirect('/sign-in?status=' + status);
+  if (localExecutionEnabled() || !serverSupabaseConfig()) return response('unavailable');
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     return new Response('Unsupported content type', { status: 415 });
   }
@@ -13,33 +19,25 @@ export async function POST(request: Request) {
   if (!size || size > 8192) return new Response('Invalid body size', { status: 413 });
   try {
     const form = await request.formData();
+    const cookieStore = await cookies();
+    const supabase = createClient(cookieStore, true);
     if (form.get('action') === 'sign-out') {
-      const token = await sessionToken();
-      if (token) await supabaseFetch('/auth/v1/logout?scope=local', { method: 'POST' }, token).catch(() => undefined);
-      const result = response('signed-out');
-      result.cookies.delete(sessionCookie);
-      return result;
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) return response('unavailable');
+      if (cookieStore.has('nexops-session')) cookieStore.delete('nexops-session');
+      return response('signed-out');
     }
     const email = form.get('email');
     const password = form.get('password');
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return response('invalid');
     }
-    const upstream = await supabaseFetch('/auth/v1/token?grant_type=password', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: email.trim(), password }),
-    });
-    if (!upstream.ok) return response(upstream.status < 500 && upstream.status !== 429 ? 'invalid' : 'unavailable');
-    const { access_token, expires_in } = await upstream.json();
-    if (typeof access_token !== 'string' || !Number.isInteger(expires_in) || expires_in <= 0) {
-      return response('unavailable');
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) {
+      return response(error.status && error.status < 500 && error.status !== 429 ? 'invalid' : 'unavailable');
     }
-    const result = NextResponse.redirect(new URL('/#requests', origin), 303);
-    result.cookies.set(sessionCookie, access_token, {
-      httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: expires_in,
-    });
-    return result;
+    if (cookieStore.has('nexops-session')) cookieStore.delete('nexops-session');
+    return redirect('/#requests');
   } catch {
     return response('unavailable');
   }

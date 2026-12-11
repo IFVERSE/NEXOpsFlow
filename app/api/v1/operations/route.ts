@@ -1,4 +1,5 @@
-import { hostedConfig, sameOrigin } from '../../../supabase-server';
+import { sameOrigin } from '../../../supabase-server';
+import { localExecutionEnabled, serverSupabaseConfig } from '../../../../utils/supabase/config';
 import { hostedOperations } from './hosted';
 
 const unavailable = () => Response.json(
@@ -8,7 +9,7 @@ const unavailable = () => Response.json(
 
 async function forward(request: Request, body?: string) {
   // This single-user adapter is explicitly enabled for Next development only.
-  if (process.env.NODE_ENV !== 'development' || process.env.NEXOPS_LOCAL_EXECUTION !== '1') {
+  if (!localExecutionEnabled()) {
     return unavailable();
   }
   const host = request.headers.get('host') ?? '';
@@ -30,12 +31,13 @@ async function forward(request: Request, body?: string) {
 }
 
 export function GET(request: Request) {
-  return hostedConfig() ? hostedOperations() : forward(request);
+  return !localExecutionEnabled() && serverSupabaseConfig() ? hostedOperations() : forward(request);
 }
 
 export async function POST(request: Request) {
+  const hosted = !localExecutionEnabled() && serverSupabaseConfig();
   if (request.headers.get('sec-fetch-site') === 'cross-site' ||
-      (hostedConfig() && !sameOrigin(request))) {
+      (hosted && !sameOrigin(request))) {
     return Response.json({ error: 'Cross-site submission is unavailable.' }, { status: 403 });
   }
   if (request.headers.get('content-type')?.split(';')[0].trim() !== 'application/json') {
@@ -56,5 +58,5 @@ export async function POST(request: Request) {
     body += decoder.decode(value, { stream: true });
   }
   body += decoder.decode();
-  return hostedConfig() ? hostedOperations(body) : forward(request, body);
+  return hosted ? hostedOperations(body) : forward(request, body);
 }

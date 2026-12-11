@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from 'next';
 import Link from 'next/link';
-import { hostedConfig } from '../supabase-server';
+import { localExecutionEnabled, serverSupabaseConfig } from '../../utils/supabase/config';
 
 export const metadata: Metadata = { title: 'Sign in | NEXOpsFlow' };
 
@@ -11,7 +11,7 @@ const messages: Record<string, string> = {
 };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const enabled = !!hostedConfig();
+  const enabled = !localExecutionEnabled() && !!serverSupabaseConfig();
   const { status } = await searchParams;
   const message = status && Object.hasOwn(messages, status) ? messages[status] : undefined;
   return <main className="sign-in">
