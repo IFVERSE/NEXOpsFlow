@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { KeyPages, researchTask } from './key-pages';
 import { RequestCentre } from './request-centre';
+import { ThemeToggle } from './theme-toggle';
 import { activity, periods, primary, stages, stats, workspaces } from './dashboard-data';
 
 type Destination = typeof primary[number][2] | typeof workspaces[number][2] | typeof stats[number][5];
@@ -243,6 +244,7 @@ export default function Dashboard() {
           </a>
           <button className="search" onClick={() => showView("search")}><Icon name="search" /> Search anything… <kbd>Ctrl + K</kbd></button>
           <div className="top-actions">
+            <ThemeToggle />
             <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>
             <button className="notifications" onClick={() => showView("activity")} aria-label="Notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
             <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas, profile"><img src="/assets/avatar.jpg" alt="" /><span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span><Icon name="chev" /></button>

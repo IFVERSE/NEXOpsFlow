@@ -1,4 +1,9 @@
-﻿:root{color-scheme:dark;--soft:var(--text-soft);--green:var(--success-text);--line:#ffffff1a;--panel:linear-gradient(135deg,var(--card-a),var(--card-b));--button-gradient:var(--btn);--promo-gradient:linear-gradient(135deg,#2a1a6b,#0e1a52);--emerald:linear-gradient(135deg,#0e4a38,#082a24);--sidebar:280px}
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "../02_design-tokens/generated.css";
+@import "tailwindcss/utilities.css" layer(utilities) source("../app");
+
+﻿:root{--soft:var(--text-soft);--green:var(--success-text);--line:#ffffff1a;--panel:linear-gradient(135deg,var(--card-a),var(--card-b));--button-gradient:var(--btn);--promo-gradient:linear-gradient(135deg,#2a1a6b,#0e1a52);--emerald:linear-gradient(135deg,#0e4a38,#082a24);--sidebar:280px}
 *{box-sizing:border-box}
 body{margin:0;color:var(--text);background:var(--obsidian);font:400 15px Inter,system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}

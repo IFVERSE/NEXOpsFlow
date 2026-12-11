@@ -4,15 +4,6 @@
 @font-face{font-family:Inter;font-weight:600;src:url(../public/assets/fonts/inter-latin-600-normal.woff2)}
 @font-face{font-family:Inter;font-weight:700;src:url(../public/assets/fonts/inter-latin-700-normal.woff2)}
 @font-face{font-family:Inter;font-weight:800;src:url(../public/assets/fonts/inter-latin-800-normal.woff2)}
-:root{
- --obsidian:#050816;--surface:#0E1630;--card-a:#101A3C;--card-b:#0A1129;
- --cyan:#22E8FF;--blue:#2F7BFF;--violet:#7C5CFF;--magenta:#FF3DDB;
- --success:#1FD38A;--success-text:#4DFFB0;--warning:#FF8A1F;--amber:#FFC24A;--danger:#FF4D5E;
- --text:#E8EEFF;--text-soft:#C9D3F5;--muted:#9AA6C8;
- --brand:linear-gradient(135deg,#22E8FF,#7C5CFF 55%,#FF3DDB);
- --btn:linear-gradient(90deg,#2F8BFF,#1F5BFF);
- --r-input:12px;--r-card:16px;--r-panel:20px;--sidebar:280px;--gap:19px;
-}
 body{margin:0;background:var(--obsidian);color:var(--text);font-family:Inter,system-ui,sans-serif}
 .card{background:linear-gradient(135deg,var(--card-a),var(--card-b));border:1px solid rgba(255,255,255,.1);border-radius:var(--r-panel);padding:24px}
 .stat-card{border-radius:var(--r-card);padding:20px;border:1px solid color-mix(in srgb,var(--c,#2F7BFF) 45%,transparent)}

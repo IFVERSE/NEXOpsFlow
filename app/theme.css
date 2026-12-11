@@ -1,0 +1,49 @@
+html { color-scheme: dark; }
+:root {
+  --nexopsflow-canvas: var(--nexopsflow-color-surface-canvas);
+  --nexopsflow-surface: var(--nexopsflow-color-surface-panel);
+  --nexopsflow-text: var(--nexopsflow-color-text-primary);
+  --nexopsflow-primary: var(--nexopsflow-color-brand-primary);
+  --nexopsflow-accent: var(--nexopsflow-color-brand-accent);
+}
+:focus-visible {
+  outline: 2px solid var(--nexopsflow-primary);
+  outline-offset: 3px;
+  box-shadow: var(--nexopsflow-accessibility-focus-ring);
+}
+.theme-toggle {
+  display: grid; place-items: center; flex: none;
+  width: var(--nexopsflow-accessibility-minimum-target); height: var(--nexopsflow-accessibility-minimum-target);
+  border: 1px solid var(--line); border-radius: 50%; color: var(--text); font-size: 21px;
+}
+:root[data-theme="light"] {
+  --line: var(--nexopsflow-color-surface-border);
+  --promo-gradient: linear-gradient(135deg, #e1eaff, #edf5ff);
+  --emerald: linear-gradient(135deg, #e4f8f1, #eaf8f5);
+}
+[data-theme="light"] .shell, [data-theme="light"] .key-shell,
+[data-theme="light"] .sign-in { background: var(--obsidian); }
+[data-theme="light"] .sidebar, [data-theme="light"] .bottom-nav,
+[data-theme="light"] dialog.menu-drawer, [data-theme="light"] dialog.command-dialog { background: var(--surface); }
+[data-theme="light"] .key-shell .card, [data-theme="light"] .sign-panel,
+[data-theme="light"] .task-card, [data-theme="light"] .key-shell textarea,
+[data-theme="light"] .search, [data-theme="light"] .key-shell input,
+[data-theme="light"] .key-shell select, [data-theme="light"] .sign-panel input,
+[data-theme="light"] .command-input { background: var(--surface); border-color: var(--line); }
+[data-theme="light"] :is(.hero h1,.stat strong,.panel,.task-card strong,.key-heading h1,.ai-status strong,.key-metrics strong,.sign-panel h2,.sign-intro h1,.grow-panel p,.workflow-steps li,.workspace-details p,.production,.heading-icon.green,.workspaces h2) { color: var(--text); }
+[data-theme="light"] :is(.text-button,.key-kicker,.sign-intro h1 span) { color: var(--nexopsflow-primary); }
+[data-theme="light"] .grow-panel { background: var(--promo-gradient); }
+[data-theme="light"] :is(.primary button,.primary a,.workspaces button,.bottom-nav button,.bottom-nav a) { color: var(--text-soft); }
+[data-theme="light"] .primary :is(a,button)[aria-current="page"] { color: #fff; }
+[data-theme="light"] .primary :is(a,button):not([aria-current]) [data-icon] { color: var(--text-soft); }
+[data-theme="light"] .workspace-label { color: #fff; }
+[data-theme="light"] .btn-outline { color: var(--nexopsflow-primary); }
+[data-theme="light"] .stat.overdue small { color: var(--danger); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    scroll-behavior: auto !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

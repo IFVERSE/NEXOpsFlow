@@ -1,0 +1,147 @@
+{
+  "name": "NEXOpsFlow",
+  "version": "1.0.0",
+  "color": {
+    "brand": {
+      "primary": "#2457D6",
+      "primaryHover": "#1D46B3",
+      "accent": "#17A6A1"
+    },
+    "text": {
+      "primary": "#172033",
+      "secondary": "#596579",
+      "muted": "#627084",
+      "inverse": "#FFFFFF"
+    },
+    "surface": {
+      "canvas": "#F6F8FC",
+      "panel": "#FFFFFF",
+      "subtle": "#EEF2F8",
+      "border": "#DCE3EE"
+    },
+    "status": {
+      "success": "#16845B",
+      "warning": "#A96512",
+      "danger": "#C43D4B",
+      "info": "#2764C5"
+    }
+  },
+  "typography": {
+    "fontFamily": "Inter, ui-sans-serif, system-ui, sans-serif",
+    "scale": {
+      "xs": "0.75rem",
+      "sm": "0.875rem",
+      "base": "1rem",
+      "lg": "1.125rem",
+      "xl": "1.25rem",
+      "2xl": "1.5rem",
+      "3xl": "1.875rem"
+    }
+  },
+  "spacing": {
+    "1": "0.25rem",
+    "2": "0.5rem",
+    "3": "0.75rem",
+    "4": "1rem",
+    "6": "1.5rem",
+    "8": "2rem",
+    "10": "2.5rem",
+    "12": "3rem"
+  },
+  "radius": {
+    "sm": "0.375rem",
+    "md": "0.625rem",
+    "lg": "0.875rem",
+    "xl": "1.25rem"
+  },
+  "breakpoints": {
+    "sm": "40rem",
+    "md": "48rem",
+    "lg": "64rem",
+    "xl": "80rem",
+    "2xl": "96rem"
+  },
+  "motion": {
+    "fast": "120ms",
+    "normal": "180ms",
+    "slow": "260ms",
+    "easing": "cubic-bezier(0.2, 0, 0, 1)"
+  },
+  "accessibility": {
+    "minimumTarget": "44px",
+    "focusRing": "0 0 0 3px rgba(36,87,214,.28)",
+    "respectReducedMotion": true
+  },
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "darkColor": {
+    "brand": {
+      "primary": "#82A5FF",
+      "primaryHover": "#A2BCFF",
+      "accent": "#55D2CA"
+    },
+    "text": {
+      "primary": "#EDF2FA",
+      "secondary": "#C9D3F5",
+      "muted": "#9AA6C8",
+      "inverse": "#101827"
+    },
+    "surface": {
+      "canvas": "#050816",
+      "panel": "#0E1630",
+      "subtle": "#101A3C",
+      "border": "#344258"
+    },
+    "status": {
+      "success": "#4DFFB0",
+      "warning": "#FFC24A",
+      "danger": "#FF8992",
+      "info": "#82A5FF"
+    }
+  },
+  "legacy": {
+    "dark": {
+      "obsidian": "#050816",
+      "surface": "#0E1630",
+      "card-a": "#101A3C",
+      "card-b": "#0A1129",
+      "cyan": "#22E8FF",
+      "blue": "#2F7BFF",
+      "violet": "#7C5CFF",
+      "magenta": "#FF3DDB",
+      "success": "#1FD38A",
+      "success-text": "#4DFFB0",
+      "warning": "#FF8A1F",
+      "amber": "#FFC24A",
+      "danger": "#FF4D5E",
+      "text": "#E8EEFF",
+      "text-soft": "#C9D3F5",
+      "muted": "#9AA6C8",
+      "brand": "linear-gradient(135deg,#22E8FF,#7C5CFF 55%,#FF3DDB)",
+      "btn": "var(--nexopsflow-action-background)",
+      "r-input": "12px",
+      "r-card": "16px",
+      "r-panel": "20px",
+      "sidebar": "280px",
+      "gap": "19px",
+      "nexopsflow-action-background": "#2457D6"
+    },
+    "light": {
+      "obsidian": "var(--nexopsflow-color-surface-canvas)",
+      "surface": "var(--nexopsflow-color-surface-panel)",
+      "card-a": "var(--surface)",
+      "card-b": "#F8FAFE",
+      "cyan": "#2457D6",
+      "blue": "#2457D6",
+      "text": "var(--nexopsflow-color-text-primary)",
+      "text-soft": "var(--nexopsflow-color-text-secondary)",
+      "muted": "var(--nexopsflow-color-text-muted)",
+      "success": "#16845B",
+      "success-text": "#166A4D",
+      "amber": "#854E12",
+      "danger": "#AE2E40"
+    }
+  }
+}
