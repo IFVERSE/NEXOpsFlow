@@ -44,7 +44,8 @@ const output = [
 ].join('\n');
 
 if (process.argv.includes('--check')) {
-  if (await readFile(destination, 'utf8').catch(() => '') !== output) {
+  const generated = await readFile(destination, 'utf8').catch(() => '');
+  if (generated.replaceAll('\r\n', '\n') !== output) {
     throw new Error('Generated CSS is out of date. Run npm run tokens.');
   }
 } else {
