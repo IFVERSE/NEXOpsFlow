@@ -16,6 +16,26 @@ html { color-scheme: dark; }
   width: var(--nexopsflow-accessibility-minimum-target); height: var(--nexopsflow-accessibility-minimum-target);
   border: 1px solid var(--line); border-radius: 50%; color: var(--text); font-size: 21px;
 }
+.settings-link, .account-link {
+  display: flex; align-items: center; gap: 12px;
+  min-height: var(--nexopsflow-accessibility-minimum-target); border-radius: var(--nexopsflow-radius-md);
+  color: var(--text-soft);
+}
+.settings-link { padding-inline: 16px; }
+.settings-link[aria-current="page"] { outline: 1px solid var(--cyan); }
+.account-link { justify-content: center; width: var(--nexopsflow-accessibility-minimum-target); }
+.knowledge-page { display: grid; justify-items: start; gap: 16px; }
+.workspace-content a:hover, .preview-label a:hover { text-decoration: underline; }
+@media (width < 1024px) {
+  .sidebar .settings-link { padding-inline: 0; justify-content: center; }
+  .sidebar .settings-link span:last-child { display: none; }
+}
+@media (width >= 1536px) {
+  .shell { width: min(100%, 1680px); margin-inline: auto; }
+}
+@media (width < 640px) {
+  .shell .stats { grid-template-columns: minmax(0, 1fr); }
+}
 :root[data-theme="light"] {
   --line: var(--nexopsflow-color-surface-border);
   --promo-gradient: linear-gradient(135deg, #e1eaff, #edf5ff);

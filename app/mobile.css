@@ -55,15 +55,15 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
 }
 
 .menu-drawer .primary { margin-top: 16px; display: grid; gap: 2px; }
-.menu-drawer .primary button,
+.menu-drawer .primary :is(a,button),
 .menu-drawer .workspaces button {
   justify-content: flex-start;
   min-height: 44px;
   padding: 4px 12px;
   font-size: 14px;
 }
-.menu-drawer .primary button { font-size: 15px; border-radius: 12px; }
-.menu-drawer .primary button [data-icon] { width: 22px; height: 22px; }
+.menu-drawer .primary :is(a,button) { font-size: 15px; border-radius: 12px; }
+.menu-drawer .primary :is(a,button) [data-icon] { width: 22px; height: 22px; }
 .menu-drawer .home-tag { display: inline; }
 .menu-drawer .primary .count { position: static; }
 .menu-drawer .workspaces { margin: 10px 8px 0; }

@@ -2,14 +2,24 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
-import { KeyPages, researchTask } from './key-pages';
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+import { PRIMARY_NAVIGATION } from '@/lib/workspaces';
+import { DemoSection } from './demo-section';
+import { researchTask } from './key-pages';
 import { RequestCentre } from './request-centre';
 import { ThemeToggle } from './theme-toggle';
-import { activity, periods, primary, stages, stats, workspaces } from './dashboard-data';
+import { activity, periods, stages, stats, workspaces } from './dashboard-data';
 
-type Destination = typeof primary[number][2] | typeof workspaces[number][2] | typeof stats[number][5];
+type Navigation = typeof PRIMARY_NAVIGATION[number]['key'];
+type Destination = 'overview' | 'requests' | 'workflow' | 'deliverables' | 'performance' | 'documentation' | 'profile' | 'workspaces' | typeof workspaces[number][2] | typeof stats[number][5];
 type DetailView = Exclude<Destination, 'overview' | 'performance'> | 'activity' | 'features' | 'system' | 'help' | 'support';
-type View = Destination | DetailView | 'search' | 'menu' | 'admin' | 'new-task' | 'research-task';
+type View = Destination | Navigation | DetailView | 'search' | 'menu' | 'new-task' | 'research-task';
+
+const pageLinks = new Map<string, string>(PRIMARY_NAVIGATION.map(({ key, href }) => [key, href]));
+pageLinks.set('workspaces', '/workspace');
+pageLinks.set('workflow', '/tasks');
+pageLinks.set('documentation', '/knowledge');
 
 const mobileNavigation = [
   ['home', 'Home', 'overview'],
@@ -64,10 +74,14 @@ for (const [, label, value, change, , key] of stats) {
   detailContent[key] = [label, <p>Sample dashboard total <strong>{value}</strong> · {change}</p>];
 }
 
-export default function Dashboard() {
+export default function Dashboard({ children, showSettings }: { children: ReactNode; showSettings: boolean }) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const isHome = pathname === '/';
   const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const close = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement | null>(null);
   const [view, setView] = useState<DetailView | 'search' | 'menu' | null>(null);
   const [query, setQuery] = useState('');
   const [section, setSection] = useState('overview');
@@ -76,13 +90,18 @@ export default function Dashboard() {
   const { points, metrics } = periods[period];
   const coordinates = points.map((pair) => pair.join(',')).join(' ');
   const commands: { group: string; icon: string; label: string; target: View }[] = [
-    ...primary.map(([icon, label, target]) => ({ group: 'Routes', icon, label: target === 'profile' ? 'Administration' : label, target: target === 'profile' ? 'admin' as const : target })),
-    ...workspaces.map(([icon, label, target]) => ({ group: 'Workspaces', icon, label, target })),
+    ...PRIMARY_NAVIGATION.map(({ icon, label, key: target }) => ({ group: 'Routes', icon, label, target })),
+    { group: 'Actions', icon: 'list', label: 'Request Centre', target: 'requests' },
+    ...(isHome ? workspaces.map(([icon, label, target]) => ({ group: 'Demo workspaces', icon, label, target })) : []),
     { group: 'Actions', icon: 'tasks', label: 'Create task', target: 'new-task' },
     { group: 'Actions', icon: 'arrow', label: 'Submit deliverable', target: 'research-task' },
   ];
   const results = commands.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()));
-  const active = section.startsWith('task/') || section === 'tasks' || section === 'tasks/new' ? 'workflow' : section === 'admin' ? 'profile' : section;
+  const active = isHome
+    ? /^(task\/|tasks|requests)/.test(section) ? 'tasks'
+      : section === 'overview' || section === 'deliverables' || section === 'performance' ? section : 'my-workspace'
+    : PRIMARY_NAVIGATION.find(({ href }) => pathname === href || (href !== '/' && pathname.startsWith(href + '/')))?.key;
+  const isOverview = isHome && section === 'overview';
 
   useEffect(() => {
     function syncSection() {
@@ -95,7 +114,7 @@ export default function Dashboard() {
     syncSection();
     window.addEventListener('hashchange', syncSection);
     return () => window.removeEventListener('hashchange', syncSection);
-  }, []);
+  }, [pathname]);
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [section]);
@@ -103,29 +122,35 @@ export default function Dashboard() {
   function closeDialog() {
     dialog.current?.close();
     setView(null);
+    opener.current?.focus();
   }
 
   function showView(key: View) {
-    const destination = {
-      overview: 'overview', requests: 'requests', workflow: 'tasks', performance: 'performance', deliverables: 'deliverables',
-      admin: 'admin', 'new-task': 'tasks/new', 'research-task': 'task/' + researchTask,
+    const hash = {
+      requests: 'requests', 'new-task': 'tasks/new', 'research-task': 'task/' + researchTask,
     }[key as string] ?? workspaces.find(([, , workspace]) => workspace === key)?.[2];
+    const destination = pageLinks.get(key) ?? (hash ? '/#' + hash : undefined);
     if (destination) {
       closeDialog();
-      window.location.hash = destination;
+      if (hash && isHome) window.location.hash = hash;
+      else if (key === 'overview' && isHome) window.location.hash = 'overview';
+      else router.push(destination);
       return;
     }
+    if (!view && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
     if (key === 'search') {
       setQuery('');
       setSelection(0);
     }
-    if (key !== 'admin' && key !== 'new-task' && key !== 'research-task' && key !== 'overview' && key !== 'performance') setView(key);
+    if (key !== 'new-task' && key !== 'research-task' && key !== 'overview' && key !== 'performance' &&
+        key !== 'my-workspace' && key !== 'tasks' && key !== 'knowledge') setView(key);
   }
 
   useEffect(() => {
     function handleShortcut(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
+        if (dialog.current && !dialog.current.open && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
         setQuery('');
         setSelection(0);
         setView('search');
@@ -144,33 +169,44 @@ export default function Dashboard() {
 
   let title: string | undefined;
   let content: ReactNode;
+  const navigation = (drawer: boolean) => <nav className="primary" aria-label="Primary navigation">
+    {PRIMARY_NAVIGATION.map(({ key, icon, href, label }) => (
+      <Link key={key} href={href} title={label} aria-label={label} aria-current={key === active ? 'page' : undefined} onClick={(event) => {
+        if (drawer) closeDialog();
+        if (isHome && key === 'overview' && section !== 'overview') {
+          event.preventDefault();
+          window.location.hash = 'overview';
+        }
+      }}>
+        <Icon name={icon} /><span className={drawer ? undefined : 'nav-text'}>{label}</span>
+        {isOverview && key === 'overview' && <span className="home-tag">Home</span>}
+      </Link>
+    ))}
+  </nav>;
+  const settings = showSettings && <Link className="settings-link" href="/settings" aria-label="Settings"
+    aria-current={pathname === '/settings' ? 'page' : undefined} onClick={view === 'menu' ? closeDialog : undefined}>
+    <Icon name="gear" /><span>Settings</span>
+  </Link>;
   if (view === 'menu') {
     title = 'Menu';
     content = <>
-      <button className="menu-profile profile" onClick={() => showView('profile')}>
+      {isHome && <button className="menu-profile profile" onClick={() => showView('profile')}>
         <img src="/assets/avatar.jpg" alt="" />
         <span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span>
         <span className="menu-online">Demo</span>
-      </button>
-      <nav className="primary" aria-label="Primary">
-        {primary.map(([symbol, label, key]) => (
-          <button key={key} onClick={() => showView(key === 'profile' ? 'admin' : key)} aria-current={key === active ? 'page' : undefined}>
-            <Icon name={symbol} />{label}
-            {key === 'overview' && <span className="home-tag">Home</span>}
-            {key === 'workflow' && <span className="count">3</span>}
-          </button>
-        ))}
-      </nav>
-      <nav className="workspaces" aria-label="Workspaces">
-        <h3>Workspaces</h3>
+      </button>}
+      {navigation(true)}
+      {settings}
+      {isHome && <nav className="workspaces" aria-label="Demo workspaces">
+        <h3>Demo workspaces</h3>
         {workspaces.map(([symbol, label, key, color]) => (
           <button key={key} onClick={() => showView(key)}>
             <span className="nav-symbol" style={accent(color)}><Icon name={symbol} /></span>
             {label}<Icon name="chev" className="menu-chevron" />
           </button>
         ))}
-      </nav>
-      <p className="menu-version">NEXOpsFlow v1.0.0 · Production Ready</p>
+      </nav>}
+      <p className="menu-version">NEXOpsFlow v1.0.0</p>
     </>;
   } else if (view === 'search') {
     title = 'Command palette';
@@ -206,23 +242,16 @@ export default function Dashboard() {
   return (
     <>
       <a className="skip" href="#main-content">Skip to content</a>
-      <div className={section === 'overview' ? 'shell' : 'shell key-shell'}>
+      <div className={isOverview ? 'shell' : 'shell key-shell'}>
         <aside className="sidebar">
           <a className="brand" href="/" aria-label="NEXOpsFlow home">
             <img className="brand-icon" src="/assets/logo.svg" alt="" />
             <span><img className="wordmark" src="/assets/wordmark.svg" alt="NEXOpsFlow" /><small>Simplify Work. Connect Teams.<br />Accelerate Growth.</small></span>
           </a>
-          <nav className="primary" aria-label="Primary" id="primary">
-            {primary.map(([symbol, label, key]) => (
-              <button key={key} title={label} aria-label={label} aria-current={key === active ? 'page' : undefined} onClick={() => showView(key === 'profile' ? 'admin' : key)}>
-                <Icon name={symbol} /><span className="nav-text">{label}</span>
-                {key === 'overview' && <span className="home-tag">Home</span>}
-                {key === 'workflow' && <span className="count">3</span>}
-              </button>
-            ))}
-          </nav>
-          <nav className="workspaces" aria-label="Workspaces">
-            <h2>Workspaces</h2>
+          {navigation(false)}
+          {settings}
+          {isHome && <nav className="workspaces" aria-label="Demo workspaces">
+            <h2>Demo workspaces</h2>
             <div id="workspace-nav">
               {workspaces.map(([symbol, label, key, color]) => (
                 <button key={key} title={label} aria-label={label} onClick={() => showView(key)}>
@@ -230,11 +259,11 @@ export default function Dashboard() {
                 </button>
               ))}
             </div>
-          </nav>
-          <div className="sidebar-promo">
+          </nav>}
+          {isHome && <div className="sidebar-promo">
             <Icon name="bolt" className="promo-icon" />
             <div><strong>Grow Smarter</strong><p>With AI-powered workflows<br />and real-time insights.</p><button className="outline" onClick={() => showView("features")}>Explore More <Icon name="arrow" /></button></div>
-          </div>
+          </div>}
         </aside>
 
         <header className="topbar">
@@ -246,13 +275,15 @@ export default function Dashboard() {
           <div className="top-actions">
             <ThemeToggle />
             <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>
-            <button className="notifications" onClick={() => showView("activity")} aria-label="Notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
-            <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas, profile"><img src="/assets/avatar.jpg" alt="" /><span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span><Icon name="chev" /></button>
+            {isHome ? <>
+              <button className="notifications" onClick={() => showView("activity")} aria-label="Demo notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
+              <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas, demo profile"><img src="/assets/avatar.jpg" alt="" /><span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span><Icon name="chev" /></button>
+            </> : <Link className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
           </div>
         </header>
 
         <main id="main-content" tabIndex={-1}>
-          {section === 'overview' ? <>
+          {!isHome ? children : isOverview ? <>
           <section className="hero" aria-labelledby="greeting">
             <div><h1 id="greeting"><span aria-hidden="true">✦</span> Good morning, Ayuk!</h1><p>Examtice demo workspace · Sample activity and metrics</p></div>
             <img className="orb" src="/assets/planet-orb.svg" alt="" />
@@ -340,13 +371,7 @@ export default function Dashboard() {
               <h2>Let's Grow<br /> Together!</h2><p>Build, automate and<br /> scale your digital<br /> operations with NEXOpsFlow.</p><button className="primary-button" onClick={() => showView("features")}>Explore Features <Icon name="arrow" /></button>
             </section>
           </div>
-          </> : section === 'requests' ? <RequestCentre /> : <>
-            <p className="preview-label">Demo workspace · Changes stay in this browser</p>
-            {(section === 'tasks' || section === 'deliverables') && <p className="preview-label">
-              <a href="#requests">View execution runs and generated briefs</a>
-            </p>}
-            <KeyPages section={section} />
-          </>}
+          </> : section === 'requests' ? <RequestCentre /> : <DemoSection section={section} />}
         </main>
 
         <footer>
@@ -354,9 +379,9 @@ export default function Dashboard() {
           <div><button onClick={() => showView("help")}>Help</button><button onClick={() => showView("documentation")}>Documentation</button><button onClick={() => showView("support")}>Support</button><span className="production"><i></i> Development</span><small>Made with ♥ by IRIS Tech and Media LTD</small></div>
         </footer>
       </div>
-      <nav className="bottom-nav" aria-label="Mobile navigation" hidden={section.startsWith('task/')}>
+      <nav className="bottom-nav" aria-label="Mobile shortcuts" hidden={isHome && section.startsWith('task/')}>
         {mobileNavigation.map(([symbol, label, target]) => (
-          <button key={target} onClick={() => showView(target === 'workspace' ? 'workspaces' : target)} aria-current={target === active ? 'page' : undefined}>
+          <button key={target} onClick={() => showView(target === 'workspace' ? 'workspaces' : target)} aria-current={(target === 'workspace' ? 'my-workspace' : target === 'workflow' ? 'tasks' : target) === active ? 'page' : undefined}>
             <span className="tab-icon"><Icon name={symbol} /></span>{label}
           </button>
         ))}
