@@ -1,12 +1,15 @@
 ﻿import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
+import { WebVitals } from '@/components/ui/web-vitals';
 import '../02_design-tokens/tokens.css';
 import './globals.css';
 import './mobile.css';
 import './key-pages.css';
 import './theme.css';
 import './workspace.css';
+import './interaction.css';
+import './motion.css';
 
 const inter = localFont({
   src: [
@@ -16,7 +19,8 @@ const inter = localFont({
     { path: '../public/assets/fonts/inter-latin-700-normal.woff2', weight: '700' },
     { path: '../public/assets/fonts/inter-latin-800-normal.woff2', weight: '800' },
   ],
-  display: 'swap',
+  display: 'optional',
+  preload: false,
   variable: '--font-nexopsflow',
 });
 
@@ -43,6 +47,9 @@ export const viewport: Viewport = { viewportFit: 'cover' };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="en" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: initializeTheme }} /></head>
-    <body className={inter.variable}>{children}</body>
+    <body className={inter.variable}>
+      {children}
+      {process.env.NEXT_PUBLIC_NEXOPS_WEB_VITALS === '1' && <WebVitals />}
+    </body>
   </html>;
 }

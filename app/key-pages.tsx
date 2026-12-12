@@ -64,7 +64,7 @@ function Heading({ title, children, action, mobileTitle }: { title: string; chil
 
 function TaskCard({ task }: { task: Task }) {
   return <a className="task-card" href={'/#task/' + task.id}>
-    <span className="key-category" style={{ color: workspaces[task.workspace][3] }}><i />{categories[task.workspace]}</span>
+    <span className="key-category"><i style={{ backgroundColor: workspaces[task.workspace][3] }} />{categories[task.workspace]}</span>
     <strong>{task.title}</strong>
     <span className="task-card-meta"><span><Icon name="cal" /> {task.completed ? 'Done ' : task.due ? 'Due ' : ''}{dateLabel(task.completed || task.due)}</span><Avatar /></span>
   </a>;

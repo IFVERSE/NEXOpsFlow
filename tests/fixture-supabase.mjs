@@ -30,6 +30,7 @@ function tokenFor(user) {
 }
 
 let nextWorkspaceRead;
+let nextWorkspaceWrite;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
   const user = sessions.get(request.headers.authorization?.replace(/^Bearer /, ''));
@@ -37,6 +38,10 @@ const server = createServer(async (request, response) => {
     if (url.pathname === '/__fixture/health') return json(response, { ready: true });
     if (url.pathname === '/__fixture/workspace-read' && request.method === 'POST') {
       nextWorkspaceRead = (await body(request)).mode;
+      return json(response, null);
+    }
+    if (url.pathname === '/__fixture/workspace-write' && request.method === 'POST') {
+      nextWorkspaceWrite = (await body(request)).mode;
       return json(response, null);
     }
     if (url.pathname === '/auth/v1/token') {
@@ -64,6 +69,12 @@ const server = createServer(async (request, response) => {
     }
 
     const input = request.method === 'POST' ? await body(request) : null;
+    if (url.pathname.startsWith('/rest/v1/rpc/') && nextWorkspaceWrite) {
+      const mode = nextWorkspaceWrite;
+      nextWorkspaceWrite = undefined;
+      await new Promise((resolve) => setTimeout(resolve, 850));
+      if (mode === 'error') return json(response, { code: 'fixture_error', message: 'Test write failure' }, 500);
+    }
     const output = await asUser(db, user.id, async (tx) => {
       const workspace = eq(url, 'workspace_id');
       const offset = Number(url.searchParams.get('offset') ?? 0);
@@ -85,7 +96,7 @@ const server = createServer(async (request, response) => {
           const rawStatus = url.searchParams.get('status');
           const statuses = rawStatus?.startsWith('in.') ? ['open','in_progress'] :
             rawStatus?.startsWith('eq.') ? [eq(url,'status')] : null;
-          return (await tx.query(`select id,title,description,status,due_at from public.tasks
+          return (await tx.query(`select id,title,description,status,status_revision,status_before_completion,due_at from public.tasks
             where workspace_id=$1 and assigned_to=$2 and ($3::text[] is null or status=any($3))
             order by priority desc,due_at,id limit $4 offset $5`,
           [workspace,eq(url,'assigned_to'),statuses,limit,offset])).rows;
@@ -103,6 +114,9 @@ const server = createServer(async (request, response) => {
               input.p_body ?? null, input.p_decision ?? null]);
           return result.rows[0].id;
         }
+        case '/rest/v1/rpc/toggle_workspace_task':
+          return (await tx.query('select public.toggle_workspace_task($1,$2,$3,$4) as result',
+            [input.p_workspace_id, input.p_record_id, input.p_expected_revision, input.p_mutation_id])).rows[0].result;
         case '/rest/v1/operational_requests':
           return [];
         default:

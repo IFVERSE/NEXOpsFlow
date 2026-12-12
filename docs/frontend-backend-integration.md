@@ -49,7 +49,13 @@ The shared app shell links to `/`, `/workspace`, `/tasks`, `/deliverables`, `/pe
 | `?area=deliverables` | Workspace deliverables and latest review feedback. Authors edit drafts and requested changes. Reviewers and workspace admins review other authors' submissions. |
 | `/settings` | Organization administrator gate. Integration metadata and activity logs require both workspace and organization administrator access in the database. The settings UI is informational. |
 
-The `status` and `page` parameters support shareable filtered lists. Server Actions verify identity and membership before invoking `apply_workspace_action`. The database verifies the role, record ownership and state again. It locks the record during decisions and records the approval and audit event in the same transaction. Delivery currently uses text records. Storage and attachment policy require an IRIS decision.
+The `status` and `page` parameters support shareable filtered lists. Workspace pages check membership before streaming the selected area. Workspace, Settings and Request Centre links skip speculative data prefetch.
+
+Server Actions verify identity and membership before invoking `apply_workspace_action` or `toggle_workspace_task`. Task toggles send a record ID, expected status revision and mutation ID. The database checks the assignee, locks the record, rejects stale revisions and records one activity event per accepted mutation. Reopening restores the pre-completion status. Previously completed tasks reopen as Open because their earlier status was never recorded. Apply the reversible-task migration before deploying the frontend that reads these columns.
+
+Deliverable submissions and review decisions update the UI after server confirmation. The database checks the role, ownership and transition, and writes the review decision and audit event in the same transaction. Delivery currently uses text records. Storage and attachment policy require an IRIS decision.
+
+`/dev/responsive` is registered only by the development server. It showcases sample workspace controls and reads no tenant data.
 
 Apply the workspace migration after the original operations and request-intake migrations. A database administrator provisions a profile tied to an existing Auth user, a workspace attached to an existing organization using one of `workspace-1` through `workspace-7`, and a workspace membership tied to that user's organization membership. The three role keys are `member`, `reviewer`, and `admin`. The migration seeds role definitions and leaves tenant data to provisioning. The new workspace schema has local PostgreSQL test coverage. Deploy it through the target environment's migration process.
 

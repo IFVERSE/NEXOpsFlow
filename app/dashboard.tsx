@@ -1,12 +1,16 @@
 ﻿'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
-import { PRIMARY_NAVIGATION } from '@/lib/workspaces';
+import type { PRIMARY_NAVIGATION } from '@/lib/workspaces';
+import { CommandPalette } from '@/components/ui/command-palette';
+import { NavigationLink } from '@/components/ui/navigation-link';
+import { Overlay } from '@/components/ui/overlay';
+import { navigationShortcuts, shortcut } from '@/lib/shortcuts';
 import { ThemeToggle } from './theme-toggle';
 import { activity, periods, researchTask, stages, stats, workspaces } from './dashboard-data';
 
@@ -18,10 +22,9 @@ type Destination = 'overview' | 'requests' | 'workflow' | 'deliverables' | 'perf
 type DetailView = Exclude<Destination, 'overview' | 'performance'> | 'activity' | 'features' | 'system' | 'help' | 'support';
 type View = Destination | Navigation | DetailView | 'search' | 'menu' | 'new-task' | 'research-task';
 
-const pageLinks = new Map<string, string>(PRIMARY_NAVIGATION.map(({ key, href }) => [key, href]));
-pageLinks.set('workspaces', '/workspace');
-pageLinks.set('workflow', '/tasks');
-pageLinks.set('documentation', '/knowledge');
+const aliases: ReadonlyMap<View, string> = new Map([
+  ['workspaces', '/workspace'], ['workflow', '/tasks'], ['documentation', '/knowledge'],
+]);
 
 const mobileNavigation = [
   ['home', 'Home', 'overview'],
@@ -76,62 +79,51 @@ for (const [, label, value, change, , key] of stats) {
   detailContent[key] = [label, <p>Sample dashboard total <strong>{value}</strong> · {change}</p>];
 }
 
-export default function Dashboard({ children, showSettings }: { children: ReactNode; showSettings: boolean }) {
+export default function Dashboard({ children, showSettings, primaryNavigation }: {
+  children: ReactNode;
+  showSettings: boolean;
+  primaryNavigation: typeof PRIMARY_NAVIGATION;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === '/';
-  const dialog = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const close = useRef<HTMLButtonElement>(null);
-  const opener = useRef<HTMLElement | null>(null);
+  const shortcutExpires = useRef(0);
   const [view, setView] = useState<DetailView | 'search' | 'menu' | null>(null);
-  const [query, setQuery] = useState('');
   const [section, setSection] = useState('overview');
-  const [selection, setSelection] = useState(0);
   const [period, setPeriod] = useState<keyof typeof periods>(30);
   const { points, metrics } = periods[period];
   const coordinates = points.map((pair) => pair.join(',')).join(' ');
-  const commands: { group: string; icon: string; label: string; target: View }[] = [
-    ...PRIMARY_NAVIGATION.map(({ icon, label, key: target }) => ({ group: 'Routes', icon, label, target })),
-    { group: 'Actions', icon: 'list', label: 'Request Centre', target: 'requests' },
-    ...(isHome ? workspaces.map(([icon, label, target]) => ({ group: 'Demo workspaces', icon, label, target })) : []),
-    { group: 'Actions', icon: 'tasks', label: 'Create task', target: 'new-task' },
-    { group: 'Actions', icon: 'arrow', label: 'Submit deliverable', target: 'research-task' },
-  ];
-  const results = commands.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()));
   const active = isHome
     ? /^(task\/|tasks|requests)/.test(section) ? 'tasks'
       : section === 'overview' || section === 'deliverables' || section === 'performance' ? section : 'my-workspace'
-    : PRIMARY_NAVIGATION.find(({ href }) => pathname === href || (href !== '/' && pathname.startsWith(href + '/')))?.key;
+    : primaryNavigation.find(({ href }) => pathname === href || (href !== '/' && pathname.startsWith(href + '/')))?.key;
   const isOverview = isHome && section === 'overview';
 
   useEffect(() => {
-    function syncSection() {
+    function syncSection(event?: HashChangeEvent) {
       const hash = window.location.hash.slice(1);
       if (hash === 'main-content') return;
       const known = ['requests', 'tasks', 'tasks/new', 'performance', 'admin', 'deliverables', ...workspaces.map((item) => item[2])];
       const next = known.includes(hash) || hash.startsWith('task/') ? hash : 'overview';
       setSection((current) => current === next ? current : next);
+      if (event) window.scrollTo(0, 0);
     }
     syncSection();
     window.addEventListener('hashchange', syncSection);
     return () => window.removeEventListener('hashchange', syncSection);
   }, [pathname]);
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [section]);
 
   function closeDialog() {
-    dialog.current?.close();
     setView(null);
-    opener.current?.focus();
   }
 
   function showView(key: View) {
     const hash = {
       requests: 'requests', 'new-task': 'tasks/new', 'research-task': 'task/' + researchTask,
     }[key as string] ?? workspaces.find(([, , workspace]) => workspace === key)?.[2];
-    const destination = pageLinks.get(key) ?? (hash ? '/#' + hash : undefined);
+    const destination = primaryNavigation.find((item) => item.key === key)?.href ?? aliases.get(key) ?? (hash ? '/#' + hash : undefined);
     if (destination) {
       closeDialog();
       if (hash && isHome) window.location.hash = hash;
@@ -139,41 +131,37 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
       else router.push(destination);
       return;
     }
-    if (!view && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
-    if (key === 'search') {
-      setQuery('');
-      setSelection(0);
-    }
     if (key !== 'new-task' && key !== 'research-task' && key !== 'overview' && key !== 'performance' &&
         key !== 'my-workspace' && key !== 'tasks' && key !== 'knowledge') setView(key);
   }
 
+  const handleShortcut = useEffectEvent((event: KeyboardEvent) => {
+    if (event.defaultPrevented || event.altKey || event.repeat || event.isComposing || view) return;
+    const editing = event.target instanceof HTMLElement &&
+      (event.target.isContentEditable || !!event.target.closest('input, textarea, select'));
+    const command = shortcut(event.key, {
+      modifier: event.ctrlKey || event.metaKey, editing, prefix: event.timeStamp < shortcutExpires.current,
+    });
+    shortcutExpires.current = command === 'prefix' ? event.timeStamp + 1200 : 0;
+    if (!command) return;
+    event.preventDefault();
+    if (command !== 'prefix') showView(command);
+  });
   useEffect(() => {
-    function handleShortcut(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
-        event.preventDefault();
-        if (dialog.current && !dialog.current.open && document.activeElement instanceof HTMLElement) opener.current = document.activeElement;
-        setQuery('');
-        setSelection(0);
-        setView('search');
-        search.current?.focus();
-      }
-    }
-    document.addEventListener('keydown', handleShortcut);
-    return () => document.removeEventListener('keydown', handleShortcut);
+    const handle = (event: KeyboardEvent) => handleShortcut(event);
+    document.addEventListener('keydown', handle);
+    return () => document.removeEventListener('keydown', handle);
   }, []);
 
-  useEffect(() => {
-    if (!view || !dialog.current) return;
-    if (!dialog.current.open) dialog.current.showModal();
-    (view === 'search' ? search : close).current?.focus();
+  useLayoutEffect(() => {
+    if (view) (view === 'search' ? search : close).current?.focus({ preventScroll: true });
   }, [view]);
 
   let title: string | undefined;
   let content: ReactNode;
   const navigation = (drawer: boolean) => <nav className="primary" aria-label="Primary navigation">
-    {PRIMARY_NAVIGATION.map(({ key, icon, href, label }) => (
-      <Link key={key} href={href} title={label} aria-label={label} aria-current={key === active ? 'page' : undefined} onClick={(event) => {
+    {primaryNavigation.map(({ key, icon, href, label }) => (
+      <NavigationLink key={key} href={href} strategy={drawer ? 'intent' : 'viewport'} title={label} aria-label={label} aria-current={key === active ? 'page' : undefined} onClick={(event) => {
         if (drawer) closeDialog();
         if (isHome && key === 'overview' && section !== 'overview') {
           event.preventDefault();
@@ -181,10 +169,10 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
         }
       }}>
         <Icon name={icon} /><span className={drawer ? undefined : 'nav-text'}>{label}</span>
-      </Link>
+      </NavigationLink>
     ))}
   </nav>;
-  const settings = showSettings && <Link className="settings-link" href="/settings" aria-label="Settings"
+  const settings = showSettings && <Link prefetch={false} className="settings-link" href="/settings" aria-label="Settings"
     aria-current={pathname === '/settings' ? 'page' : undefined} onClick={view === 'menu' ? closeDialog : undefined}>
     <Icon name="gear" /><span>Settings</span>
   </Link>;
@@ -207,37 +195,32 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
           </button>
         ))}
       </nav>}
-      <Link className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Help &amp; workspace guide</Link>
+      <Link prefetch={false} className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Help &amp; workspace guide</Link>
       <p className="menu-version">NEXOpsFlow v1.0.0</p>
     </>;
   } else if (view === 'search') {
     title = 'Command palette';
-    content = <>
-      <div className="command-input"><Icon name="search" /><input ref={search} type="search" aria-label="Search commands" placeholder="Type a command or search…" value={query}
-        onChange={(event) => { setQuery(event.target.value); setSelection(0); }}
-        onKeyDown={(event) => {
-          if (!results.length) return;
-          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-            event.preventDefault();
-            const next = (selection + (event.key === 'ArrowDown' ? 1 : -1) + results.length) % results.length;
-            setSelection(next);
-            document.getElementById('command-' + next)?.scrollIntoView({ block: 'nearest' });
-          }
-          if (event.key === 'Enter') showView(results[selection].target);
-        }} /><button className="command-escape" onClick={closeDialog}>Esc</button></div>
-      <div className="command-results">
-        {results.length ? results.map(({ group, icon, label, target }, index) => <div key={target}>
-          {group !== results[index - 1]?.group && <h3>{group}</h3>}
-          <button type="button" id={'command-' + index} className={index === selection ? 'command-selected' : undefined} onMouseEnter={() => setSelection(index)} onClick={() => showView(target)}><Icon name={icon} />{label}<small>{group === 'Routes' ? 'Go to' : 'Open'}</small></button>
-        </div>) : <p className="key-muted">No commands match your search.</p>}
-      </div>
-      <p className="command-footer">↑↓ Navigate · Enter Open · Esc Close <kbd>Ctrl + K</kbd></p>
-    </>;
+    content = <CommandPalette<View> input={search} icon={<Icon name="search" />} onSelect={showView} onDismiss={closeDialog}
+      commands={[
+        ...primaryNavigation.map(({ icon, label, key: target }) => ({ isRoute: true, icon: <Icon name={icon} />, label, target })),
+        { icon: <Icon name="list" />, label: 'Request Centre', target: 'requests' },
+        ...(isHome ? workspaces.map(([icon, label, target]) => ({ icon: <Icon name={icon} />, label, target })) : []),
+        { icon: <Icon name="tasks" />, label: 'Create task', target: 'new-task' },
+        { icon: <Icon name="arrow" />, label: 'Submit deliverable', target: 'research-task' },
+      ]} />;
   } else if (view === 'help') {
     title = 'Help';
     content = <>
-      <p>Use Ctrl + K to find a workspace or dashboard section. Press Escape to close a dialog.</p>
-      <p><Link className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Open workspace guide</Link></p>
+      <h3>Keyboard shortcuts</h3>
+      <dl className="shortcut-list">
+        <dt><kbd>/</kbd> or <kbd>Ctrl / ⌘ + K</kbd></dt><dd>Search commands</dd>
+        {navigationShortcuts.map(([letter, target, label]) => <div key={target}>
+          <dt><kbd>G</kbd> then <kbd>{letter.toUpperCase()}</kbd></dt><dd>{label}</dd>
+        </div>)}
+        <dt><kbd>?</kbd></dt><dd>Open this list</dd>
+        <dt><kbd>Esc</kbd></dt><dd>Close the current dialog</dd>
+      </dl>
+      <p><Link prefetch={false} className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Open workspace guide</Link></p>
     </>;
   } else if (view === 'workspaces') {
     title = 'Workspaces';
@@ -280,14 +263,14 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
             <img src="/assets/logo.svg" alt="" width="40" height="40" />
             <img src="/assets/wordmark.svg" alt="" width="112" height="20" />
           </a>
-          <button className="search" onClick={() => showView("search")}><Icon name="search" /> Search anything… <kbd>Ctrl + K</kbd></button>
+          <button className="search" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K" onClick={() => showView("search")}><Icon name="search" /> Search anything… <kbd>Ctrl + K</kbd></button>
           <div className="top-actions">
             <ThemeToggle />
             <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>
             {isHome ? <>
               <button className="notifications" onClick={() => showView("activity")} aria-label="Demo notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
               <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas Developer Intern"><Image src="/assets/avatar.jpg" width={46} height={46} alt="" /><span><strong>Ayuk Nicholas</strong>{' '}<small>Developer Intern</small></span><Icon name="chev" /></button>
-            </> : <Link className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
+            </> : <Link prefetch={false} className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
           </div>
         </header>
 
@@ -402,16 +385,14 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
           <span className="tab-icon"><Icon name="list" /></span>More
         </button>
       </nav>
-      <dialog id="detail" className={view === 'menu' ? 'menu-drawer' : view === 'search' ? 'command-dialog' : undefined} ref={dialog} aria-labelledby="detail-title" onCancel={(event) => {
-        event.preventDefault();
-        closeDialog();
-      }}>
+      <Overlay id="detail" open={!!view} onDismiss={closeDialog} adaptive={view !== 'menu'}
+        className={view === 'menu' ? 'menu-drawer' : view === 'search' ? 'command-dialog' : undefined} aria-labelledby="detail-title">
         <div className="dialog-header">
           <h2 id="detail-title">{title}</h2>
           <button ref={close} type="button" className="close" aria-label="Close dialog" onClick={closeDialog}><Icon name="x" /></button>
         </div>
         <div id="detail-body">{content}</div>
-      </dialog>
+      </Overlay>
     </>
   );
 }

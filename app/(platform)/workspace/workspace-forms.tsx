@@ -1,24 +1,45 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import type { ActionState } from './actions';
+import { useOptimisticAction } from '@/lib/use-optimistic-action';
+import type { ActionState, TaskValue, toggleTaskStatus } from './actions';
 
 export type WorkspaceAction = (previous: ActionState, form: FormData) => Promise<ActionState>;
 
 function Feedback({ state }: { state: ActionState }) {
-  return state ? <p role={state.kind === 'error' ? 'alert' : 'status'}>{state.message}</p> : null;
+  return <div className="workspace-action-feedback">
+    <p role="status">{state?.kind === 'success' ? state.message : ''}</p>
+    {state?.kind === 'error' && <p role="alert">{state.message}</p>}
+  </div>;
+}
+
+export function TaskStatusAction({ action, task, labels }: {
+  action: (revision: number, key: string) => ReturnType<typeof toggleTaskStatus>;
+  task: TaskValue;
+  labels: Record<TaskValue['status'], string>;
+}) {
+  const { display, submit, pending, result } = useOptimisticAction<TaskValue>(task, (current) => ({
+    ...current,
+    status: current.status === 'completed' ? current.previous ?? 'open' : 'completed',
+  }), action);
+  return <form className="workspace-form" action={submit}>
+    <p>{labels[display.status]}</p>
+    <button type="submit" className="btn btn-outline" aria-disabled={pending}
+      onClick={(event) => { if (pending) event.preventDefault(); }}>
+      {pending ? 'Saving…' : display.status === 'completed' ? 'Reopen task' : 'Mark complete'}
+    </button>
+    <Feedback state={result} />
+  </form>;
 }
 
 export function QuickWorkspaceAction({
-  action, id, operation, complete,
-}: { action: WorkspaceAction; id: string; operation: 'complete_task' | 'begin_review'; complete?: boolean }) {
+  action, id,
+}: { action: WorkspaceAction; id: string }) {
   const [state, submit, pending] = useActionState(action, null);
   return <form className="workspace-form" action={submit} aria-busy={pending}>
     <input type="hidden" name="recordId" value={id} />
-    <input type="hidden" name="workspaceAction" value={operation} />
-    {!complete && <button className="btn btn-outline" disabled={pending}>
-      {pending ? 'Saving…' : operation === 'begin_review' ? 'Start review' : 'Mark complete'}
-    </button>}
+    <input type="hidden" name="workspaceAction" value="begin_review" />
+    <button className="btn btn-outline" disabled={pending}>{pending ? 'Saving…' : 'Start review'}</button>
     <Feedback state={state} />
   </form>;
 }

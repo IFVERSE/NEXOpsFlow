@@ -1,0 +1,24 @@
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn, .bottom-nav button, .stat, .theme-toggle, .close) {
+    transition: transform var(--nexopsflow-motion-fast) var(--nexopsflow-motion-easing);
+  }
+  :is(.btn, .bottom-nav button, .stat, .theme-toggle, .close):active:not(:disabled) {
+    transform: scale(.98);
+  }
+  ::view-transition-group(.workspace-reveal),
+  ::view-transition-old(.workspace-reveal),
+  ::view-transition-new(.workspace-reveal) {
+    animation-duration: var(--nexopsflow-motion-normal);
+    animation-timing-function: var(--nexopsflow-motion-easing);
+  }
+  ::view-transition-old(.workspace-reveal) { animation-name: none; }
+  ::view-transition-new(.workspace-reveal) { animation-name: fade-in; }
+  @keyframes fade-in { from { opacity: 0; } }
+}
+
+::view-transition { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) {
+    animation: none !important;
+  }
+}

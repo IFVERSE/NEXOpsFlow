@@ -3,6 +3,28 @@ import assert from 'node:assert/strict';
 import { asUser, ids, openDatabase } from './database-fixture.mjs';
 import { DELIVERABLE_STATUSES } from '../lib/workspace-policy.ts';
 
+test('only the assignee can toggle task status, with revision checks, exact reopen and idempotent retry', async () => {
+  const db = await openDatabase();
+  const { workspace, task, member, reviewer, outsider } = ids;
+  const toggle = async (actor, revision, key) => (await asUser(db, actor, (tx) => tx.query(
+    'select public.toggle_workspace_task($1,$2,$3,$4) as result', [workspace, task, revision, key],
+  ))).rows[0].result;
+  try {
+    await db.query("update public.tasks set status = 'in_progress' where id = $1", [task]);
+    const completion = crypto.randomUUID();
+    for (const actor of [null, reviewer, outsider]) await assert.rejects(toggle(actor, 1, completion), { code: '42501' });
+    assert.deepEqual(await toggle(member, 1, completion), { status: 'completed', revision: 2, previous: 'in_progress' });
+    assert.deepEqual(await toggle(member, 1, completion), { status: 'completed', revision: 2, previous: 'in_progress' });
+    assert.deepEqual(await toggle(member, 1, crypto.randomUUID()), { conflict: true });
+    assert.deepEqual(await toggle(member, 2, crypto.randomUUID()), { status: 'in_progress', revision: 3, previous: null });
+    assert.deepEqual(await toggle(member, 1, completion), { status: 'in_progress', revision: 3, previous: null });
+    const events = await db.query('select event_type from public.activity_logs order by id');
+    assert.deepEqual(events.rows.map((event) => event.event_type), ['task.completed', 'task.reopened']);
+  } finally {
+    await db.close();
+  }
+});
+
 test('workspace migrations preserve intake, enforce grants and enforce transitions under RLS', async () => {
   const db = await openDatabase();
   const { organization, member, reviewer, admin, outsider, workspace, task, otherTask, deliverable } = ids;

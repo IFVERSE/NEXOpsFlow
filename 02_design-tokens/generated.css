@@ -31,6 +31,10 @@
   --nexopsflow-spacing-8: 2rem;
   --nexopsflow-spacing-10: 2.5rem;
   --nexopsflow-spacing-12: 3rem;
+  --nexopsflow-fluid-heading: clamp(1.5625rem, 1.2rem + 0.9vi, 2.125rem);
+  --nexopsflow-fluid-gutter: clamp(0.875rem, 0.65rem + 1vi, 1.5rem);
+  --nexopsflow-fluid-card-padding: clamp(0.75rem, 0.55rem + 1.2cqi, 1.25rem);
+  --nexopsflow-fluid-card-gap: clamp(0.5rem, 0.35rem + 1cqi, 1rem);
   --nexopsflow-radius-sm: 0.375rem;
   --nexopsflow-radius-md: 0.625rem;
   --nexopsflow-radius-lg: 0.875rem;
@@ -119,4 +123,6 @@
   --color-secondary: var(--nexopsflow-color-text-secondary);
   --color-divider: var(--nexopsflow-color-surface-border);
   --color-action: var(--nexopsflow-color-brand-primary);
+  --text-fluid-heading: var(--nexopsflow-fluid-heading);
+  --spacing-gutter: var(--nexopsflow-fluid-gutter);
 }

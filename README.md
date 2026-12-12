@@ -34,3 +34,5 @@ Run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd ru
 Run `npx.cmd playwright install chromium` once, then `npm.cmd run test:e2e`. The browser tests start a loopback-only fixture backed by embedded PostgreSQL. Set `NEXOPS_TEST_CHROMIUM` in the shell to use an installed Chromium executable. Run `npm.cmd run test:local` to verify the Python executor through the Next.js Request Centre API. Set `NEXOPS_TEST_PYTHON` if Python is installed outside PATH.
 
 See the [design kit reconciliation](docs/design-kit/RECONCILIATION.md) for the integration decisions and [verification](docs/design-kit/VERIFICATION.md) for test results and screenshots.
+
+See the [interaction performance baseline](docs/performance/BASELINE.md) and [interaction patterns](docs/performance/PATTERNS.md) for browser profiling commands and UI conventions.

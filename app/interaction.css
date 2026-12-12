@@ -1,0 +1,111 @@
+html { scrollbar-gutter: stable; }
+
+.shell {
+  min-block-size: 100svh;
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}
+
+.shell :is(button, a, summary) {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: var(--nexopsflow-color-surface-border);
+}
+
+.shell :is(.hero, .key-heading) h1 { font-size: var(--nexopsflow-fluid-heading); }
+.shell .stats { gap: var(--nexopsflow-fluid-gutter); }
+.stat { container-type: inline-size; }
+.stat-copy { min-inline-size: 0; }
+.stat-label { white-space: normal; }
+
+@container (inline-size < 11rem) {
+  .stat-copy > :is(strong, small) { display: block; }
+}
+
+.task-column, .workspace-state { container-type: inline-size; }
+.shell .task-card, .workspace-records > li {
+  min-inline-size: 0;
+  gap: var(--nexopsflow-fluid-card-gap);
+  padding: var(--nexopsflow-fluid-card-padding);
+}
+
+.workspace-records {
+  grid-template-columns: minmax(0, 1fr);
+}
+@container (inline-size >= 42rem) {
+  .workspace-index .workspace-records { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@container (inline-size >= 65rem) {
+  .workspace-index .workspace-records { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+dialog, .command-results { overscroll-behavior: contain; }
+
+@media (hover: hover) and (pointer: fine) {
+  .workspace-areas a:hover, .workspace-state summary:hover { text-decoration: underline; }
+}
+@media (pointer: coarse) {
+  .workspace-areas { gap: var(--nexopsflow-spacing-3); }
+}
+
+.responsive-gallery {
+  display: grid;
+  gap: var(--nexopsflow-spacing-6);
+  overflow: auto;
+  padding: var(--nexopsflow-fluid-gutter);
+}
+
+.responsive-sample { display: grid; gap: var(--nexopsflow-spacing-2); }
+.workspace-area-card { min-block-size: 13rem; align-content: start; }
+.workspace-action-feedback { min-block-size: 1.5em; }
+
+html:has(.nexops-overlay[open]) { overflow: hidden; }
+.nexops-overlay { max-block-size: min(85dvh, var(--overlay-viewport-height, 85dvh)); }
+.nexops-overlay.menu-drawer { max-block-size: none; }
+.overlay-grip { display: none; }
+.overlay-heading {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--nexopsflow-spacing-3);
+  padding-block-end: var(--nexopsflow-spacing-4);
+}
+.overlay-heading h2 { overflow-wrap: anywhere; }
+.command-empty { padding-inline: var(--nexopsflow-spacing-4); }
+:root[data-theme="light"] #detail.command-dialog { background: var(--surface); border-color: var(--line); }
+.shortcut-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--nexopsflow-spacing-2) var(--nexopsflow-spacing-3);
+  margin-block: var(--nexopsflow-spacing-3);
+}
+.shortcut-list > div { display: contents; }
+.shortcut-list kbd { color: var(--nexopsflow-primary); }
+
+@media (width < 40rem), (pointer: coarse) and (width < 64rem) {
+  dialog.adaptive-overlay, #detail.adaptive-overlay.command-dialog, .workspace-guide dialog.adaptive-overlay {
+    inset: auto 0 var(--overlay-keyboard-inset, 0px);
+    margin: 0 auto;
+    inline-size: min(100%, 40rem);
+    max-inline-size: 100%;
+    max-block-size: min(90dvh, var(--overlay-viewport-height, 90dvh));
+    border-radius: var(--nexopsflow-radius-xl) var(--nexopsflow-radius-xl) 0 0;
+    padding-block-end: max(var(--nexopsflow-spacing-4), env(safe-area-inset-bottom));
+  }
+  .overlay-grip {
+    display: grid;
+    justify-items: center;
+    align-items: start;
+    min-block-size: var(--nexopsflow-accessibility-minimum-target);
+    padding-block-start: var(--nexopsflow-spacing-3);
+    touch-action: none;
+  }
+  .overlay-grip span { inline-size: 2rem; block-size: .25rem; background: var(--soft); border-radius: var(--nexopsflow-radius-sm); }
+}
+
+.route-progress {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
