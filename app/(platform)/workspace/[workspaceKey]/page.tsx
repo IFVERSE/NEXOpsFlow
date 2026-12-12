@@ -3,6 +3,7 @@ import { Suspense } from 'react';
 import { NavigationLink } from '@/components/ui/navigation-link';
 import { Skeleton } from '@/components/ui/skeleton';
 import { RouteTransition } from '@/components/ui/route-transition';
+import { OverlayButton } from '@/components/ui/overlay-button';
 import { loadWorkspaceArea, workspaceAccess } from '@/lib/workspace-data';
 import { AREA_DETAILS, isWorkspaceArea, type WorkspaceArea } from '@/lib/workspaces';
 import { canReview, canTransition, DELIVERABLE_LABELS, TASK_LABELS } from '@/lib/workspace-policy';
@@ -76,25 +77,27 @@ async function WorkspaceAreaContent({ access, area, page, status, href, areaData
   return <>
     <section className="card workspace-state workspace-area-card" aria-labelledby="area-heading">
       <h2 id="area-heading">{AREA_DETAILS.find((item) => item.key === area)?.label}</h2>
-      {(area === 'my-tasks' || area === 'deliverables') && data.state !== 'error' && <details>
-        <summary>Filter by status</summary>
+      {(area === 'my-tasks' || area === 'deliverables') && data.state !== 'error' && <OverlayButton title="Filter by status" closeOnLink>
         <nav className="workspace-areas" aria-label="Status filters">
           <NavigationLink href={href(area)} aria-current={!status ? 'page' : undefined}>All</NavigationLink>
           {Object.entries(area === 'my-tasks' ? TASK_LABELS : DELIVERABLE_LABELS).map(([key, label]) =>
             <NavigationLink key={key} href={href(area, 1, key)} aria-current={key === status ? 'page' : undefined}>{label}</NavigationLink>
           )}
         </nav>
-      </details>}
+      </OverlayButton>}
       {data.state === 'error' && <>
         <p role="alert">This workspace area could not be loaded.</p>
         <RetryWorkspace />
       </>}
       {data.state === 'tasks' && (data.tasks.length ? <ul className="workspace-records">
         {data.tasks.map((task) => <li key={task.id}>
-          <h3>{task.title}</h3>
+          <h3 tabIndex={-1}>{task.title}</h3>
           {area === 'overview' && <p>{TASK_LABELS[task.status]}</p>}
-          {task.description && <p>{task.description}</p>}
+          {task.description && area === 'overview' && <p>{task.description}</p>}
           {task.due_at && <p>Due <time dateTime={task.due_at}>{task.due_at.slice(0, 10)}</time></p>}
+          {task.description && area === 'my-tasks' && <OverlayButton title={`Details for ${task.title}`}>
+            <p>{task.description}</p>
+          </OverlayButton>}
           {area === 'my-tasks' && <TaskStatusAction
             action={toggleTaskStatus.bind(null, workspace.config.key, workspace.organizationId, task.id)}
             task={{ status: task.status, revision: task.status_revision, previous: task.status_before_completion }}
@@ -110,7 +113,7 @@ async function WorkspaceAreaContent({ access, area, page, status, href, areaData
       </details>}
       {data.state === 'deliverables' && (data.deliverables.length ? <ul className="workspace-records">
         {data.deliverables.map((item) => <li key={item.id}>
-          <h3>{item.title}</h3>
+          <h3 tabIndex={-1}>{item.title}</h3>
           <p aria-live="polite">{DELIVERABLE_LABELS[item.status]}</p>
           <p className="workspace-record-body">{item.body}</p>
           {item.approvals[0]?.comment && <p>Review feedback · {item.approvals[0].comment}</p>}
@@ -120,10 +123,9 @@ async function WorkspaceAreaContent({ access, area, page, status, href, areaData
           </details>}
           {canReview(workspace.role, access.userId, item.submitted_by) && item.status === 'submitted' &&
             <QuickWorkspaceAction action={action} id={item.id} />}
-          {canReview(workspace.role, access.userId, item.submitted_by) && item.status === 'in_review' && <details>
-            <summary>Review deliverable</summary>
+          {canReview(workspace.role, access.userId, item.submitted_by) && item.status === 'in_review' && <OverlayButton title="Review deliverable">
             <ReviewForm action={action} id={item.id} />
-          </details>}
+          </OverlayButton>}
         </li>)}
       </ul> : <p>No deliverables match this view. Use New deliverable to save a draft or submit work.</p>)}
       {data.state === 'tools' && <>

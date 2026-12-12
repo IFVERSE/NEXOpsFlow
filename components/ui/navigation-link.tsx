@@ -31,7 +31,7 @@ export function NavigationLink({
     if (strategy === 'intent' && canPrefetch(href, browserConnection())) setIntent(true);
   };
   return <Link {...props} href={href}
-    prefetch={enabled && (strategy === 'viewport' || intent) ? null : false}
+    prefetch={enabled && canPrefetch(href) && (strategy === 'viewport' || intent) ? null : false}
     onFocus={(event) => { onFocus?.(event); warm(); }}
     onMouseEnter={(event) => { onMouseEnter?.(event); warm(); }}
     onTouchStart={(event) => { onTouchStart?.(event); warm(); }}>

@@ -32,6 +32,7 @@
 .task-card + .task-card { margin-top: 12px; }
 .task-card strong { color: white; font-size: 15px; line-height: 1.35; overflow-wrap: anywhere; }
 .key-category, .task-card-meta { font-size: 13px; font-weight: 600; }
+.key-category { color: var(--text-soft); }
 .task-card-meta { justify-content: space-between; color: var(--muted); font-weight: 400; }
 .task-card-meta [data-icon] { width: 16px; height: 16px; }
 .key-avatar { border-radius: 50%; object-fit: cover; width: 48px; height: 48px; border: 2px solid transparent; background: var(--brand) border-box; flex: none; }
@@ -44,6 +45,7 @@
 .key-shell .card { min-width: 0; }
 .key-kicker { display: block; font-size: 13px; text-transform: uppercase; letter-spacing: .12em; color: var(--cyan); font-weight: 700; margin: 0 0 15px; }
 .key-muted, .key-person small, .key-details dt, .key-history span { color: var(--muted); }
+.chip.key-muted { color: var(--text-soft); background: var(--surface); border-color: var(--line); }
 .preview-label { color: var(--text-soft); margin-block: 12px; }
 .request-centre { display: grid; gap: var(--key-gap); max-width: 760px; overflow-wrap: anywhere; }
 .request-centre .key-heading { margin-bottom: 0; }
@@ -121,7 +123,7 @@
 .command-dialog .dialog-header button { display: none; }
 .command-input { display: flex; align-items: center; padding: 14px; gap: 11px; border-bottom: 1px solid var(--line); }
 .command-input > [data-icon] { color: var(--cyan); flex: none; }
-#detail .command-input input { background: transparent; border: 0; margin: 0; padding: 8px; min-height: 44px; color: white; width: 100%; min-width: 0; }
+#detail .command-input input { background: transparent; border: 0; margin: 0; padding: 8px; min-height: 44px; color: var(--text); width: 100%; min-width: 0; }
 .command-escape { border: 1px solid var(--line); border-radius: 8px; min-width: 44px; min-height: 44px; background: #ffffff09; color: var(--text-soft); }
 .command-results { padding: 10px 14px; max-height: min(52dvh, 430px); overflow: auto; }
 .command-results h3 { color: var(--muted); font-size: 12px; letter-spacing: .13em; text-transform: uppercase; padding: 12px 10px 5px; }

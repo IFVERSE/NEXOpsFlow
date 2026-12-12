@@ -53,7 +53,7 @@ test('sign in, complete assigned work, submit a deliverable, and approve as a re
   const item = review.getByRole('listitem').filter({ hasText: 'Inventory handover' });
   await item.getByRole('button', { name: 'Start review' }).click();
   await expect(item.getByText('In Review', { exact: true })).toBeVisible();
-  await item.getByText('Review deliverable', { exact: true }).click();
+  await item.getByRole('button', { name: 'Review deliverable', exact: true }).click();
   await item.getByLabel('Review decision').selectOption('approved');
   await item.getByLabel('Review feedback').fill('Inventory checked.');
   await request.post(fixture + '/__fixture/workspace-write', { data: { mode: 'delay' } });

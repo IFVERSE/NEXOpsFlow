@@ -16,7 +16,10 @@ export default tseslint.config(
   {
     files: ['scripts/perf-lab.mjs', 'tests/e2e/interaction.spec.mjs'],
     languageOptions: {
-      globals: { window: 'readonly', performance: 'readonly', PerformanceObserver: 'readonly', requestAnimationFrame: 'readonly' },
+      globals: {
+        window: 'readonly', performance: 'readonly', PerformanceObserver: 'readonly', MutationObserver: 'readonly',
+        requestAnimationFrame: 'readonly', getComputedStyle: 'readonly',
+      },
     },
   },
   {
