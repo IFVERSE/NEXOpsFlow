@@ -1,0 +1,11 @@
+.env*
+.sprite
+.agents
+.vscode
+.browser-check
+.nexops
+test-results
+backend
+/supabase/migrations
+docs
+*.tsbuildinfo

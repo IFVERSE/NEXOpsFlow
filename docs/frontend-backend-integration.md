@@ -2,7 +2,11 @@
 
 The conceptual architecture supplies lifecycle and governance requirements. The SVG and its accompanying design spec guide the UI. The Examtice deployment and visual workflow examples are reference material. The implementation keeps the Next.js shell, Inter, local design tokens, glass panels, status chips, icon assets, responsive sidebar and mobile bottom navigation.
 
+The [execution architecture](execution-architecture.md) defines the current product direction and the delivery sequence. This map records existing routes and contracts, including the earlier interface proposals.
+
 ## Frontend assessment and integration map
+
+The existing responsive dashboard and Request Centre use shared cards and Supabase sessions, but the operations API does not expose SEO jobs. The separate /admin review screen checks user_roles after Proxy refresh. It reads the latest 30 jobs and technical_files through RLS, refreshes on Realtime events or polling, and uses approve_seo for explicit approval. The Python worker claims queued jobs. Loading, empty, query failure, approval pending and recorded statuses are shown. Worker heartbeat and user management are not implemented.
 
 At the start of this work, Next.js had two page routes, `/` and `/sign-in`. The dashboard used hash navigation inside the client shell, including keyboard command search and dialogs. The task and administration views stored changes under `nexopsflow-workspace-v1` in localStorage. React and Next.js are the UI dependencies. The stylesheet implements a full sidebar at 1280px and above, an icon rail from 768px through 1279px, and bottom navigation on smaller screens. The task board switches to stacked mobile cards. No frontend API calls or verified sign-in were present.
 
@@ -59,7 +63,7 @@ Deliverable submissions and review decisions update the UI after server confirma
 
 Apply the workspace migration after the original operations and request-intake migrations. A database administrator provisions a profile tied to an existing Auth user, a workspace attached to an existing organization using one of `workspace-1` through `workspace-7`, and a workspace membership tied to that user's organization membership. The three role keys are `member`, `reviewer`, and `admin`. The migration seeds role definitions and leaves tenant data to provisioning. The new workspace schema has local PostgreSQL test coverage. Deploy it through the target environment's migration process.
 
-The next integration is a durable Python worker that claims queued runs and records tool results, deliverables and completion events. Version workflow definitions alongside tools, and add step leases, timeouts and idempotency before registering tools with external effects. Connect tasks to their originating requests and workflows. Add independent review records, versioned deliverables, private storage and permission-checked delivery.
+The next integration is a durable Python worker for `request-brief@1`. It will claim hosted runs and persist each step’s status, the generated brief, and terminal events behind the existing Request Centre contract. The [first delivery milestone](execution-architecture.md#first-delivery-milestone) defines the acceptance tests and the sequence for adding human actions, approvals, and delivery.
 
 ## Run the local slice
 

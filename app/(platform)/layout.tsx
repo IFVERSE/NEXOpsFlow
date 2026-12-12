@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import Dashboard from '../dashboard';
-import { canUseSettings } from '@/lib/platform-access';
+import { canReviewSeo, canUseSettings } from '@/lib/platform-access';
 import { PRIMARY_NAVIGATION } from '@/lib/workspaces';
 
 export default async function PlatformLayout({ children }: { children: ReactNode }) {
-  return <Dashboard showSettings={await canUseSettings()} primaryNavigation={PRIMARY_NAVIGATION}>{children}</Dashboard>;
+  const [showSettings, showAdmin] = await Promise.all([canUseSettings(), canReviewSeo()]);
+  return <Dashboard showSettings={showSettings} showAdmin={showAdmin} primaryNavigation={PRIMARY_NAVIGATION}>{children}</Dashboard>;
 }

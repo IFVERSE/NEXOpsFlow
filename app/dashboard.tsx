@@ -79,7 +79,8 @@ for (const [, label, value, change, , key] of stats) {
   detailContent[key] = [label, <p>Sample dashboard total <strong>{value}</strong> · {change}</p>];
 }
 
-export default function Dashboard({ children, showSettings, primaryNavigation }: {
+export default function Dashboard({ children, showSettings, showAdmin, primaryNavigation }: {
+  showAdmin?: boolean;
   children: ReactNode;
   showSettings: boolean;
   primaryNavigation: typeof PRIMARY_NAVIGATION;
@@ -259,6 +260,7 @@ export default function Dashboard({ children, showSettings, primaryNavigation }:
         </aside>
 
         <header className="topbar">
+          {showAdmin && <Link className="text-button" href="/admin">SEO admin</Link>}
           <a className="mobile-brand" href="/" aria-label="NEXOpsFlow home">
             <img src="/assets/logo.svg" alt="" width="40" height="40" />
             <img src="/assets/wordmark.svg" alt="" width="112" height="20" />

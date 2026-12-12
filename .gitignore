@@ -1,4 +1,6 @@
 node_modules/
+.sprite
+.vercel/
 .browser-check/
 .next/
 next-env.d.ts

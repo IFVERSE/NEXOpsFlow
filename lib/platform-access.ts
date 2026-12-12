@@ -18,6 +18,14 @@ export const platformSession = cache(async () => {
   }
 });
 
+export const canReviewSeo = cache(async () => {
+  const session = await platformSession();
+  if (session.state !== 'ready') return false;
+  const { data } = await session.supabase.from('user_roles').select('role')
+    .eq('user_id', session.userId).eq('role', 'super_admin').maybeSingle();
+  return !!data;
+});
+
 export const canUseSettings = cache(async () => {
   const session = await platformSession();
   if (session.state !== 'ready') return false;

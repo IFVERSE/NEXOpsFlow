@@ -1,6 +1,8 @@
 # NEXOpsFlow
 
-NEXOpsFlow turns operational requests into tracked workflows and deliverables. The current implementation includes a Next.js dashboard, a Python tool registry and workflow engine, and Supabase-backed request intake.
+NEXOpsFlow is an operational execution platform built by IRIS. It turns requests into workflow runs, records what each step did, and produces deliverables for the people who need them. Workspaces bring together the runs, decisions, and human actions a team is authorized to handle.
+
+The request-brief workflow executes locally through Python. Hosted intake records and queues the same workflow. The [execution architecture](docs/execution-architecture.md) defines how a hosted worker will close that gap and how the existing screens will support the execution lifecycle.
 
 ## Run locally
 
