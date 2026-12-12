@@ -48,6 +48,12 @@
     "10": "2.5rem",
     "12": "3rem"
   },
+  "fluid": {
+    "heading": "clamp(1.5625rem, 1.2rem + 0.9vi, 2.125rem)",
+    "gutter": "clamp(0.875rem, 0.65rem + 1vi, 1.5rem)",
+    "cardPadding": "clamp(0.75rem, 0.55rem + 1.2cqi, 1.25rem)",
+    "cardGap": "clamp(0.5rem, 0.35rem + 1cqi, 1rem)"
+  },
   "radius": {
     "sm": "0.375rem",
     "md": "0.625rem",

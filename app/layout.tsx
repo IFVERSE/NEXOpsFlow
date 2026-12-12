@@ -8,6 +8,7 @@ import './mobile.css';
 import './key-pages.css';
 import './theme.css';
 import './workspace.css';
+import './interaction.css';
 
 const inter = localFont({
   src: [
