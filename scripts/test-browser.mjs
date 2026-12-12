@@ -20,19 +20,26 @@ async function ready(url, child) {
   throw new Error('Test server unavailable at ' + url);
 }
 
-const next = start(['node_modules/next/dist/bin/next', 'dev', '--hostname', '127.0.0.1', '--port', '13780'], {
+const lab = process.argv.includes('--lab');
+const env = {
   NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:18781',
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key',
   NEXOPS_ORGANIZATION_ID: '',
   NEXOPS_LOCAL_EXECUTION: '0',
-}, ['ignore','ignore','inherit']);
+};
+if (lab) {
+  const build = await start(['node_modules/next/dist/bin/next', 'build'], env).done;
+  if (build) process.exit(build);
+}
+const next = start(['node_modules/next/dist/bin/next', lab ? 'start' : 'dev', '--hostname', '127.0.0.1', '--port', '13780'], env, ['ignore','ignore','inherit']);
 const fixture = start(['tests/fixture-supabase.mjs']);
 try {
   await Promise.all([
     ready('http://127.0.0.1:18781/__fixture/health', fixture),
     ready('http://127.0.0.1:13780', next),
   ]);
-  process.exitCode = await start(['node_modules/@playwright/test/cli.js', 'test', ...process.argv.slice(2)]).done;
+  const args = process.argv.slice(2).filter((arg) => arg !== '--lab');
+  process.exitCode = await start(lab ? ['scripts/perf-lab.mjs', ...args] : ['node_modules/@playwright/test/cli.js', 'test', ...args]).done;
 } finally {
   for (const child of [next, fixture]) {
     if (child.exitCode === null) child.kill();

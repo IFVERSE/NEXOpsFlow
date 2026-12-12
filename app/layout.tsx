@@ -1,6 +1,7 @@
 ﻿import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
+import { WebVitals } from '@/components/ui/web-vitals';
 import '../02_design-tokens/tokens.css';
 import './globals.css';
 import './mobile.css';
@@ -43,6 +44,9 @@ export const viewport: Viewport = { viewportFit: 'cover' };
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="en" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: initializeTheme }} /></head>
-    <body className={inter.variable}>{children}</body>
+    <body className={inter.variable}>
+      {children}
+      {process.env.NEXT_PUBLIC_NEXOPS_WEB_VITALS === '1' && <WebVitals />}
+    </body>
   </html>;
 }

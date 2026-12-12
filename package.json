@@ -14,7 +14,8 @@
     "audit:repo": "node scripts/audit-project.mjs",
     "test": "node --test tests/workspace.test.mjs tests/workspace-sql.test.mjs",
     "test:e2e": "node scripts/test-browser.mjs",
-    "test:local": "node scripts/smoke-local.mjs"
+    "test:local": "node scripts/smoke-local.mjs",
+    "perf:lab": "node scripts/test-browser.mjs --lab"
   },
   "dependencies": {
     "@supabase/server": "1.10.0",
