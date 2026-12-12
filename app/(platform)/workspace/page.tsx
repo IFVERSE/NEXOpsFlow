@@ -15,12 +15,12 @@ export default async function WorkspaceIndex() {
           <h2>{config.name}</h2>
           {organizationName && <p>{organizationName}</p>}
           <p>Role · {role}</p>
-          <Link className="btn btn-outline" href={`/workspace/${config.key}?org=${organizationId}`}>Open {config.name}</Link>
+          <Link prefetch={false} className="btn btn-outline" href={`/workspace/${config.key}?org=${organizationId}`}>Open {config.name}</Link>
         </li>)}
       </ul>
     </> : <>
       <p>You have no workspace assignments. Ask your organization administrator to add you to a workspace.</p>
-      <Link className="btn btn-outline" href="/knowledge">Open Knowledge Centre</Link>
+      <Link prefetch={false} className="btn btn-outline" href="/knowledge">Open Knowledge Centre</Link>
     </>}
   </section>;
 }

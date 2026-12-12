@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import { workspaceAccess } from '@/lib/workspace-data';
+import { taskStatus } from '@/lib/workspace-policy';
+import type { MutationResult } from '@/lib/use-optimistic-action';
 
 export type ActionState = { kind: 'success' | 'error'; message: string } | null;
 
@@ -12,6 +14,31 @@ const submission = z.object({
   body: z.string().trim().min(1).max(8000),
 });
 const decision = z.enum(['approved', 'changes_requested', 'rejected']);
+const taskValue = z.object({
+  status: taskStatus,
+  revision: z.number().int().nonnegative(),
+  previous: z.enum(['open', 'in_progress']).nullable(),
+});
+export type TaskValue = z.infer<typeof taskValue>;
+
+export async function toggleTaskStatus(workspaceKey: string, organizationId: string, id: string, revision: number, key: string): Promise<MutationResult<TaskValue>> {
+  const input = z.tuple([recordId, z.number().int().min(0).max(2147483647), recordId]).safeParse([id, revision, key]);
+  if (!input.success) return { kind: 'error', message: 'Open the task again and retry.' };
+  const access = await workspaceAccess(workspaceKey, organizationId);
+  if (access.state !== 'ready') return { kind: 'error', message: 'Workspace access is required.' };
+  const { data, error } = await access.supabase.rpc('toggle_workspace_task', {
+    p_workspace_id: access.workspace.id, p_record_id: id, p_expected_revision: revision, p_mutation_id: key,
+  });
+  if (error?.code === '42501') return { kind: 'error', message: 'Only the assigned user can change this task.' };
+  if (data?.conflict) {
+    revalidatePath(`/workspace/${workspaceKey}`);
+    return { kind: 'error', message: 'This task changed elsewhere. Check its current status and try again.' };
+  }
+  const updated = taskValue.safeParse(data);
+  if (error || !updated.success) return { kind: 'error', message: 'Could not save the task. Try again.' };
+  revalidatePath(`/workspace/${workspaceKey}`);
+  return { kind: 'success', value: updated.data, message: updated.data.status === 'completed' ? 'Task completed.' : 'Task reopened.' };
+}
 
 export async function applyWorkspaceAction(
   workspaceKey: string, organizationId: string, _previous: ActionState, form: FormData,

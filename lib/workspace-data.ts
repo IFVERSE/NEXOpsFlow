@@ -22,6 +22,8 @@ export type TaskRow = {
   title: string;
   description: string | null;
   status: z.infer<typeof taskStatus>;
+  status_revision: number;
+  status_before_completion: 'open' | 'in_progress' | null;
   due_at: string | null;
 };
 export type DeliverableRow = {
@@ -72,7 +74,7 @@ export async function loadWorkspaceArea(
 ) {
   const start = (page - 1) * PAGE_SIZE;
   if (area === 'my-tasks' || area === 'overview') {
-    let query = access.supabase.from('tasks').select('id,title,description,status,due_at')
+    let query = access.supabase.from('tasks').select('id,title,description,status,status_revision,status_before_completion,due_at')
       .eq('workspace_id', access.workspace.id).eq('assigned_to', access.userId)
       .order('priority', { ascending: false }).order('due_at', { ascending: true }).order('id');
     const status = taskStatus.safeParse(filter);

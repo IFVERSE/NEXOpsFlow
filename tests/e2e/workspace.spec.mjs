@@ -56,10 +56,36 @@ test('sign in, complete assigned work, submit a deliverable, and approve as a re
   await item.getByText('Review deliverable', { exact: true }).click();
   await item.getByLabel('Review decision').selectOption('approved');
   await item.getByLabel('Review feedback').fill('Inventory checked.');
+  await request.post(fixture + '/__fixture/workspace-write', { data: { mode: 'delay' } });
   await item.getByRole('button', { name: 'Save review decision' }).click();
+  await expect(item.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await expect(item.getByText('In Review', { exact: true })).toBeVisible();
   await expect(item.getByText('Approved', { exact: true })).toBeVisible();
   await expect(item.getByText(/Inventory checked/)).toBeVisible();
   await review.close();
+});
+
+test('optimistic task completion rolls back on error, then supports retry and reopen', async ({ page, request }) => {
+  await signIn(page, 'member');
+  await page.goto(workspace + '?area=my-tasks');
+  const task = page.getByRole('listitem').filter({ hasText: 'Prepare inventory summary' });
+  const reopen = task.getByRole('button', { name: 'Reopen task' });
+  const complete = task.getByRole('button', { name: 'Mark complete' });
+  if (await reopen.isVisible()) {
+    await reopen.click();
+    await expect(task.getByRole('status')).toHaveText('Task reopened.');
+  }
+  await request.post(fixture + '/__fixture/workspace-write', { data: { mode: 'error' } });
+  await complete.click();
+  await expect(task.getByText('Completed', { exact: true })).toBeVisible();
+  await expect(task.getByRole('alert')).toHaveText('Could not save the task. Try again.');
+  await expect(task.getByText('Open', { exact: true })).toBeVisible();
+  await complete.click();
+  await expect(task.getByRole('status')).toHaveText('Task completed.');
+  await reopen.click();
+  await expect(task.getByRole('status')).toHaveText('Task reopened.');
+  await page.reload();
+  await expect(complete).toBeVisible();
 });
 
 test('workspace loading and recoverable error states', async ({ page, request }) => {

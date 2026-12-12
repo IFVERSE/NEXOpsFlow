@@ -10,9 +10,9 @@
     "prebuild": "node scripts/generate-design-tokens.mjs --check",
     "build": "next build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint app backend lib scripts tests utils proxy.ts playwright.config.mjs --no-error-on-unmatched-pattern --max-warnings=0",
+    "lint": "eslint app backend components lib scripts tests utils proxy.ts next.config.mjs playwright.config.mjs --no-error-on-unmatched-pattern --max-warnings=0",
     "audit:repo": "node scripts/audit-project.mjs",
-    "test": "node --test tests/workspace.test.mjs tests/workspace-sql.test.mjs",
+    "test": "node --test tests/workspace.test.mjs tests/workspace-sql.test.mjs tests/prefetch.test.mjs",
     "test:e2e": "node scripts/test-browser.mjs",
     "test:local": "node scripts/smoke-local.mjs",
     "perf:lab": "node scripts/test-browser.mjs --lab"

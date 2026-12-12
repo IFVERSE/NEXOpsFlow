@@ -37,9 +37,7 @@ html { scrollbar-gutter: stable; }
   .workspace-index .workspace-records { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
 
-.task-column { min-block-size: 58svh; }
-dialog { max-block-size: 85dvh; overscroll-behavior: contain; }
-.command-results { max-block-size: min(52dvh, 27rem); overscroll-behavior: contain; }
+dialog, .command-results { overscroll-behavior: contain; }
 
 @media (hover: hover) and (pointer: fine) {
   .workspace-areas a:hover, .workspace-state summary:hover { text-decoration: underline; }
@@ -56,3 +54,14 @@ dialog { max-block-size: 85dvh; overscroll-behavior: contain; }
 }
 
 .responsive-sample { display: grid; gap: var(--nexopsflow-spacing-2); }
+.workspace-area-card { min-block-size: 13rem; align-content: start; }
+.workspace-action-feedback { min-block-size: 1.5em; }
+
+.route-progress {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -6,7 +6,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
-import { PRIMARY_NAVIGATION } from '@/lib/workspaces';
+import type { PRIMARY_NAVIGATION } from '@/lib/workspaces';
+import { NavigationLink } from '@/components/ui/navigation-link';
 import { ThemeToggle } from './theme-toggle';
 import { activity, periods, researchTask, stages, stats, workspaces } from './dashboard-data';
 
@@ -18,10 +19,9 @@ type Destination = 'overview' | 'requests' | 'workflow' | 'deliverables' | 'perf
 type DetailView = Exclude<Destination, 'overview' | 'performance'> | 'activity' | 'features' | 'system' | 'help' | 'support';
 type View = Destination | Navigation | DetailView | 'search' | 'menu' | 'new-task' | 'research-task';
 
-const pageLinks = new Map<string, string>(PRIMARY_NAVIGATION.map(({ key, href }) => [key, href]));
-pageLinks.set('workspaces', '/workspace');
-pageLinks.set('workflow', '/tasks');
-pageLinks.set('documentation', '/knowledge');
+const aliases: ReadonlyMap<View, string> = new Map([
+  ['workspaces', '/workspace'], ['workflow', '/tasks'], ['documentation', '/knowledge'],
+]);
 
 const mobileNavigation = [
   ['home', 'Home', 'overview'],
@@ -76,7 +76,11 @@ for (const [, label, value, change, , key] of stats) {
   detailContent[key] = [label, <p>Sample dashboard total <strong>{value}</strong> · {change}</p>];
 }
 
-export default function Dashboard({ children, showSettings }: { children: ReactNode; showSettings: boolean }) {
+export default function Dashboard({ children, showSettings, primaryNavigation }: {
+  children: ReactNode;
+  showSettings: boolean;
+  primaryNavigation: typeof PRIMARY_NAVIGATION;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const isHome = pathname === '/';
@@ -92,7 +96,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
   const { points, metrics } = periods[period];
   const coordinates = points.map((pair) => pair.join(',')).join(' ');
   const commands: { group: string; icon: string; label: string; target: View }[] = [
-    ...PRIMARY_NAVIGATION.map(({ icon, label, key: target }) => ({ group: 'Routes', icon, label, target })),
+    ...primaryNavigation.map(({ icon, label, key: target }) => ({ group: 'Routes', icon, label, target })),
     { group: 'Actions', icon: 'list', label: 'Request Centre', target: 'requests' },
     ...(isHome ? workspaces.map(([icon, label, target]) => ({ group: 'Demo workspaces', icon, label, target })) : []),
     { group: 'Actions', icon: 'tasks', label: 'Create task', target: 'new-task' },
@@ -102,7 +106,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
   const active = isHome
     ? /^(task\/|tasks|requests)/.test(section) ? 'tasks'
       : section === 'overview' || section === 'deliverables' || section === 'performance' ? section : 'my-workspace'
-    : PRIMARY_NAVIGATION.find(({ href }) => pathname === href || (href !== '/' && pathname.startsWith(href + '/')))?.key;
+    : primaryNavigation.find(({ href }) => pathname === href || (href !== '/' && pathname.startsWith(href + '/')))?.key;
   const isOverview = isHome && section === 'overview';
 
   useEffect(() => {
@@ -131,7 +135,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
     const hash = {
       requests: 'requests', 'new-task': 'tasks/new', 'research-task': 'task/' + researchTask,
     }[key as string] ?? workspaces.find(([, , workspace]) => workspace === key)?.[2];
-    const destination = pageLinks.get(key) ?? (hash ? '/#' + hash : undefined);
+    const destination = primaryNavigation.find((item) => item.key === key)?.href ?? aliases.get(key) ?? (hash ? '/#' + hash : undefined);
     if (destination) {
       closeDialog();
       if (hash && isHome) window.location.hash = hash;
@@ -172,8 +176,8 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
   let title: string | undefined;
   let content: ReactNode;
   const navigation = (drawer: boolean) => <nav className="primary" aria-label="Primary navigation">
-    {PRIMARY_NAVIGATION.map(({ key, icon, href, label }) => (
-      <Link key={key} href={href} title={label} aria-label={label} aria-current={key === active ? 'page' : undefined} onClick={(event) => {
+    {primaryNavigation.map(({ key, icon, href, label }) => (
+      <NavigationLink key={key} href={href} strategy={drawer ? 'intent' : 'viewport'} title={label} aria-label={label} aria-current={key === active ? 'page' : undefined} onClick={(event) => {
         if (drawer) closeDialog();
         if (isHome && key === 'overview' && section !== 'overview') {
           event.preventDefault();
@@ -181,10 +185,10 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
         }
       }}>
         <Icon name={icon} /><span className={drawer ? undefined : 'nav-text'}>{label}</span>
-      </Link>
+      </NavigationLink>
     ))}
   </nav>;
-  const settings = showSettings && <Link className="settings-link" href="/settings" aria-label="Settings"
+  const settings = showSettings && <Link prefetch={false} className="settings-link" href="/settings" aria-label="Settings"
     aria-current={pathname === '/settings' ? 'page' : undefined} onClick={view === 'menu' ? closeDialog : undefined}>
     <Icon name="gear" /><span>Settings</span>
   </Link>;
@@ -207,7 +211,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
           </button>
         ))}
       </nav>}
-      <Link className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Help &amp; workspace guide</Link>
+      <Link prefetch={false} className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Help &amp; workspace guide</Link>
       <p className="menu-version">NEXOpsFlow v1.0.0</p>
     </>;
   } else if (view === 'search') {
@@ -237,7 +241,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
     title = 'Help';
     content = <>
       <p>Use Ctrl + K to find a workspace or dashboard section. Press Escape to close a dialog.</p>
-      <p><Link className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Open workspace guide</Link></p>
+      <p><Link prefetch={false} className="settings-link" href="/knowledge#workspace-guide" onClick={closeDialog}>Open workspace guide</Link></p>
     </>;
   } else if (view === 'workspaces') {
     title = 'Workspaces';
@@ -287,7 +291,7 @@ export default function Dashboard({ children, showSettings }: { children: ReactN
             {isHome ? <>
               <button className="notifications" onClick={() => showView("activity")} aria-label="Demo notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
               <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas Developer Intern"><Image src="/assets/avatar.jpg" width={46} height={46} alt="" /><span><strong>Ayuk Nicholas</strong>{' '}<small>Developer Intern</small></span><Icon name="chev" /></button>
-            </> : <Link className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
+            </> : <Link prefetch={false} className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
           </div>
         </header>
 

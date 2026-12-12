@@ -14,6 +14,12 @@ export default tseslint.config(
     },
   },
   {
+    files: ['scripts/perf-lab.mjs', 'tests/e2e/interaction.spec.mjs'],
+    languageOptions: {
+      globals: { window: 'readonly', performance: 'readonly', PerformanceObserver: 'readonly', requestAnimationFrame: 'readonly' },
+    },
+  },
+  {
     files: ['**/*.ts', '**/*.tsx'],
     extends: [eslint.configs.recommended, ...tseslint.configs.recommended],
     rules: { 'no-empty': ['error', { allowEmptyCatch: true }] },
