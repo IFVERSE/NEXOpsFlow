@@ -21,24 +21,27 @@ async function ready(url, child) {
 }
 
 const lab = process.argv.includes('--lab');
+const production = lab || process.argv.includes('--production');
 const env = {
   NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:18781',
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key',
   NEXOPS_ORGANIZATION_ID: '',
   NEXOPS_LOCAL_EXECUTION: '0',
 };
-if (lab) {
+if (production) {
+  const tokens = await start(['scripts/generate-design-tokens.mjs', '--check']).done;
+  if (tokens) process.exit(tokens);
   const build = await start(['node_modules/next/dist/bin/next', 'build'], env).done;
   if (build) process.exit(build);
 }
-const next = start(['node_modules/next/dist/bin/next', lab ? 'start' : 'dev', '--hostname', '127.0.0.1', '--port', '13780'], env, ['ignore','ignore','inherit']);
+const next = start(['node_modules/next/dist/bin/next', production ? 'start' : 'dev', '--hostname', '127.0.0.1', '--port', '13780'], env, ['ignore','ignore','inherit']);
 const fixture = start(['tests/fixture-supabase.mjs']);
 try {
   await Promise.all([
     ready('http://127.0.0.1:18781/__fixture/health', fixture),
     ready('http://127.0.0.1:13780', next),
   ]);
-  const args = process.argv.slice(2).filter((arg) => arg !== '--lab');
+  const args = process.argv.slice(2).filter((arg) => arg !== '--lab' && arg !== '--production');
   process.exitCode = await start(lab ? ['scripts/perf-lab.mjs', ...args] : ['node_modules/@playwright/test/cli.js', 'test', ...args]).done;
 } finally {
   for (const child of [next, fixture]) {

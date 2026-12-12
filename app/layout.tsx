@@ -9,6 +9,7 @@ import './key-pages.css';
 import './theme.css';
 import './workspace.css';
 import './interaction.css';
+import './motion.css';
 
 const inter = localFont({
   src: [
@@ -19,6 +20,7 @@ const inter = localFont({
     { path: '../public/assets/fonts/inter-latin-800-normal.woff2', weight: '800' },
   ],
   display: 'swap',
+  preload: false,
   variable: '--font-nexopsflow',
 });
 

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { NavigationLink } from '@/components/ui/navigation-link';
 import { Skeleton } from '@/components/ui/skeleton';
+import { RouteTransition } from '@/components/ui/route-transition';
 import { loadWorkspaceArea, workspaceAccess } from '@/lib/workspace-data';
 import { AREA_DETAILS, isWorkspaceArea, type WorkspaceArea } from '@/lib/workspaces';
 import { canReview, canTransition, DELIVERABLE_LABELS, TASK_LABELS } from '@/lib/workspace-policy';
@@ -48,7 +49,7 @@ export default async function WorkspacePage({ params, searchParams }: {
       )}
     </nav>
     <Suspense key={`${workspace.id}:${area}:${page}:${status ?? ''}`} fallback={<WorkspaceAreaLoading area={area} />}>
-      <WorkspaceAreaContent access={access} area={area} page={page} status={status} href={href} areaData={areaData} />
+      <RouteTransition><WorkspaceAreaContent access={access} area={area} page={page} status={status} href={href} areaData={areaData} /></RouteTransition>
     </Suspense>
   </section>;
 }
