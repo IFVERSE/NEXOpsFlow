@@ -29,15 +29,44 @@ export async function POST(request: Request) {
     }
     const email = form.get('email');
     const password = form.get('password');
+    const destination = async (userId: string) => {
+      const { data } = await supabase.from('user_roles').select('role')
+        .eq('user_id', userId).eq('role', 'super_admin').maybeSingle();
+      return redirect(data ? '/admin' : '/#requests');
+    };
+    const recovery = (status: string) => redirect('/reset-password?status=' + status);
+    if (form.get('action') === 'forgot') {
+      if (typeof email !== 'string' || !email.trim() || email.length > 254) return recovery('invalid');
+      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow.vercel.app' : origin;
+      const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+        redirectTo: site + '/reset-password',
+      });
+      return recovery(error && (!error.status || error.status >= 429) ? 'unavailable' : 'sent');
+    }
+    if (form.get('action') === 'reset') {
+      const code = form.get('code');
+      if (typeof code !== 'string' || !code || code.length > 512) return recovery('expired');
+      if (typeof password !== 'string' || password.length < 12 || password.length > 256 || password !== form.get('confirm')) {
+        return redirect('/reset-password?status=mismatch&code=' + encodeURIComponent(code));
+      }
+      const exchange = await supabase.auth.exchangeCodeForSession(code);
+      if (exchange.error || !exchange.data.user) return recovery('expired');
+      const updated = await supabase.auth.updateUser({ password });
+      if (updated.error) {
+        await supabase.auth.signOut({ scope: 'local' });
+        return recovery('rejected');
+      }
+      return destination(exchange.data.user.id);
+    }
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return response('invalid');
     }
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
       return response(error.status && error.status < 500 && error.status !== 429 ? 'invalid' : 'unavailable');
     }
     if (cookieStore.has('nexops-session')) cookieStore.delete('nexops-session');
-    return redirect('/#requests');
+    return destination(data.user.id);
   } catch {
     return response('unavailable');
   }

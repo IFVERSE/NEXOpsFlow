@@ -36,9 +36,10 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
         </fieldset>
       </form>
       {message && <p role="status">{message}</p>}
+      {enabled && <Link href="/reset-password">Forgot password?</Link>}
       {!enabled && <p className="key-muted" id="sign-preview">This preview uses sample data. Workspace sign-in requires a connected authentication service.</p>}
       <Link href="/#tasks" className="btn btn-outline">Open demo workspace</Link>
-      <details><summary>Need access?</summary><p>Ask your organization admin for an invitation or help resetting your password.</p></details>
+      <details><summary>Need access?</summary><p>Ask your organization admin for an invitation. After accepting, use Forgot password to set your first password.</p></details>
     </section>
   </main>;
 }
