@@ -102,20 +102,18 @@ export default function Dashboard({ children, showSettings, primaryNavigation }:
   const isOverview = isHome && section === 'overview';
 
   useEffect(() => {
-    function syncSection() {
+    function syncSection(event?: HashChangeEvent) {
       const hash = window.location.hash.slice(1);
       if (hash === 'main-content') return;
       const known = ['requests', 'tasks', 'tasks/new', 'performance', 'admin', 'deliverables', ...workspaces.map((item) => item[2])];
       const next = known.includes(hash) || hash.startsWith('task/') ? hash : 'overview';
       setSection((current) => current === next ? current : next);
+      if (event) window.scrollTo(0, 0);
     }
     syncSection();
     window.addEventListener('hashchange', syncSection);
     return () => window.removeEventListener('hashchange', syncSection);
   }, [pathname]);
-  useEffect(() => {
-    window.scrollTo(0, 0);
-  }, [section]);
 
   function closeDialog() {
     setView(null);

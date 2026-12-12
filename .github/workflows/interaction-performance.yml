@@ -1,0 +1,51 @@
+name: Interaction performance
+
+on:
+  pull_request:
+    paths:
+      - 'app/**'
+      - 'components/**'
+      - 'lib/**'
+      - '02_design-tokens/**'
+      - 'scripts/**'
+      - 'supabase/migrations/**'
+      - 'tests/**'
+      - 'package*.json'
+      - 'next.config.mjs'
+      - '.github/workflows/interaction-performance.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run lint && npm run perf:css && npm test
+      - run: npm run build && npm run typecheck
+      - run: npm run test:local
+      - name: Playwright screenshots, axe and interaction trace
+        env:
+          NEXOPS_TRACE_INTERACTIONS: '1'
+          NEXOPS_ENFORCE_PERF: '1'
+        run: npm run test:e2e -- --production
+      - name: Cold navigation performance budgets
+        if: ${{ !cancelled() }}
+        run: npm run perf:lab -- --check
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: interaction-verification
+          path: test-results/

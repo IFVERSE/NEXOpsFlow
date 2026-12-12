@@ -71,6 +71,7 @@ test('optimistic task completion rolls back on error, then supports retry and re
   const task = page.getByRole('listitem').filter({ hasText: 'Prepare inventory summary' });
   const reopen = task.getByRole('button', { name: 'Reopen task' });
   const complete = task.getByRole('button', { name: 'Mark complete' });
+  await expect(task.getByRole('heading', { name: 'Prepare inventory summary', exact: true })).toBeVisible();
   if (await reopen.isVisible()) {
     await reopen.click();
     await expect(task.getByRole('status')).toHaveText('Task reopened.');

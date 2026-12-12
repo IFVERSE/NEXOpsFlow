@@ -19,7 +19,7 @@ const inter = localFont({
     { path: '../public/assets/fonts/inter-latin-700-normal.woff2', weight: '700' },
     { path: '../public/assets/fonts/inter-latin-800-normal.woff2', weight: '800' },
   ],
-  display: 'swap',
+  display: 'optional',
   preload: false,
   variable: '--font-nexopsflow',
 });
