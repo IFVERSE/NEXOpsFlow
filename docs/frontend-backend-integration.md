@@ -1,8 +1,21 @@
 # NEXOpsFlow frontend and backend integration
 
-The conceptual architecture supplies lifecycle and governance requirements. The SVG and its accompanying design spec guide the UI. The Examtice deployment and visual workflow examples are reference material. The implementation keeps the Next.js shell, Inter, local design tokens, glass panels, status chips, icon assets, responsive sidebar and mobile bottom navigation.
+The conceptual architecture supplies lifecycle and governance requirements. The Examtice deployment and visual workflow examples are reference material.
 
-## Frontend assessment and integration map
+## Product model and UI structure
+
+NEXOpsFlow is an execution-oriented operational platform: From Request to Execution. People provide information, start requests, make decisions and give approvals. NEXOpsFlow plans the workflow, executes permitted actions, verifies results, tracks progress and reports the outcome. It is not an employee manager, task tracker or analytics dashboard.
+
+The UI is built with Material Design 3 (`@material/web`) and follows the EXAMTICE design principles: progressive disclosure, minimal cognitive load, contextual navigation, guided onboarding and adaptive disclosure of capabilities.
+
+- Primary navigation has six items: Overview (`#overview`), My Workspace (`#workspace`), Tasks & Workflow (`#tasks`, `#requests`, `#task/{id}`), Deliverables (`#deliverables`), Performance (`#performance`) and Knowledge Centre (`#knowledge`). Administration (`#settings`) is a separate drawer section shown only to administrators.
+- One reusable workspace layout (`components/views/workspace-view.tsx`) serves all seven workspaces, with four areas: Overview, My Tasks, Tools and Deliverables. Workspaces are listed by role: administrators can switch between all, other roles see their assigned workspace only.
+- Tools live inside their workspace. Only tools backed by a working service (currently Request brief) are available. Others are labelled "Not connected yet".
+- Stored task statuses (`To do`, `In progress`, `In review`, `Approved`) are unchanged. Plain-language labels come from `statusLabels` in `lib/workspace-data.ts`.
+- Browser-local state (`nexopsflow-workspace-v1`, plus `nexopsflow-progress-v1` for onboarding progress) remains a demo store until the task endpoints below exist. Sample activity on Overview is labelled as sample data.
+- Request Centre (a tab of Tasks & Workflow) shows only recorded execution data returned by `/api/v1/operations`.
+
+## Frontend assessment and integration map (initial assessment, pre-Material 3)
 
 At the start of this work, Next.js had two page routes, `/` and `/sign-in`. The dashboard used hash navigation inside the client shell, including keyboard command search and dialogs. The task and administration views stored changes under `nexopsflow-workspace-v1` in localStorage. React and Next.js are the UI dependencies. The stylesheet implements a full sidebar at 1280px and above, an icon rail from 768px through 1279px, and bottom navigation on smaller screens. The task board switches to stacked mobile cards. No frontend API calls or verified sign-in were present.
 

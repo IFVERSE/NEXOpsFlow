@@ -1,5 +1,5 @@
-﻿import type { Metadata } from 'next';
-import Link from 'next/link';
+import type { Metadata } from 'next';
+import { brand } from '@/lib/workspace-data';
 import { hostedConfig } from '../supabase-server';
 
 export const metadata: Metadata = { title: 'Sign in | NEXOpsFlow' };
@@ -14,30 +14,47 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const enabled = !!hostedConfig();
   const { status } = await searchParams;
   const message = status && Object.hasOwn(messages, status) ? messages[status] : undefined;
-  return <main className="sign-in">
-    <Link href="/" className="sign-brand" aria-label="NEXOpsFlow overview">
-      <img src="/assets/logo.svg" alt="" /><img src="/assets/wordmark.svg" alt="NEXOpsFlow" />
-    </Link>
-    <section className="sign-intro" aria-labelledby="sign-slogan">
-      <h1 id="sign-slogan">Simplify Work. <br />Connect Teams. <br /><span>Accelerate Growth.</span></h1>
-      <p>One calm place to plan, run and grow your digital operations.</p>
-      <img src="/assets/planet-orb.svg" alt="" />
-    </section>
-    <section className="card sign-panel" aria-labelledby="sign-title">
-      <img className="key-avatar" src="/assets/avatar.jpg" alt="" />
-      <h2 id="sign-title">{enabled ? 'Welcome back' : 'Welcome back, Ayuk'}</h2>
-      <p>Sign in to your workspace</p>
-      <form action="/api/v1/session" method="post">
-        <fieldset disabled={!enabled} aria-describedby={enabled ? undefined : 'sign-preview'}>
-          <label>Email<input name="email" type="email" autoComplete="username" placeholder="you@example.com" required maxLength={254} /></label>
-          <label>Password<input name="password" type="password" autoComplete="current-password" placeholder="Enter your password" required maxLength={256} /></label>
-          <button className="btn">Sign in</button>
-        </fieldset>
-      </form>
-      {message && <p role="status">{message}</p>}
-      {!enabled && <p className="key-muted" id="sign-preview">This preview uses sample data. Workspace sign-in requires a connected authentication service.</p>}
-      <Link href="/#tasks" className="btn btn-outline">Open demo workspace</Link>
-      <details><summary>Need access?</summary><p>Ask your organization admin for an invitation or help resetting your password.</p></details>
-    </section>
-  </main>;
+  return (
+    <main className="sign-in">
+      <div className="sign-shell">
+        <section className="sign-intro" aria-labelledby="sign-slogan">
+          <a href="/" className="brand" aria-label={brand.name + ' overview'}>
+            <img src="/assets/logo.svg" alt="" width="40" height="40" />
+            <span className="md-typescale-title-large">{brand.name}</span>
+          </a>
+          <h1 id="sign-slogan" className="md-typescale-display-small">{brand.tagline}</h1>
+          <p className="md-typescale-body-large">
+            Tell NEXOpsFlow what you need. It coordinates the work, runs permitted actions, tracks progress and brings the result back for your approval.
+          </p>
+        </section>
+
+        <section className="card sign-panel" aria-labelledby="sign-title">
+          <h2 id="sign-title" className="md-typescale-headline-small">Welcome back</h2>
+          <p className="md-typescale-body-medium muted">Sign in to your workspace</p>
+          <form action="/api/v1/session" method="post">
+            <fieldset disabled={!enabled} aria-describedby={enabled ? undefined : 'sign-preview'}>
+              <md-outlined-text-field label="Email" name="email" type="email" autocomplete="username" required maxlength={254} />
+              <md-outlined-text-field label="Password" name="password" type="password" autocomplete="current-password" required maxlength={256} />
+              <md-filled-button type="submit">Sign in</md-filled-button>
+            </fieldset>
+          </form>
+          {message && (
+            <p role="status" className="md-typescale-body-medium">
+              {message}
+            </p>
+          )}
+          {!enabled && (
+            <p className="md-typescale-body-small muted" id="sign-preview">
+              This preview uses sample data. Workspace sign-in needs a connected authentication service.
+            </p>
+          )}
+          <md-outlined-button href="/#tasks">Open the demo workspace</md-outlined-button>
+          <details>
+            <summary className="md-typescale-label-large">Need access?</summary>
+            <p className="md-typescale-body-medium">Ask your organization administrator for an invitation or help resetting your password.</p>
+          </details>
+        </section>
+      </div>
+    </main>
+  );
 }

@@ -1,5 +1,5 @@
-import Dashboard from './dashboard';
+import { AppShell } from '@/components/app-shell';
 
-export default function HomePage() {
-  return <Dashboard />;
+export default function Page() {
+  return <AppShell />;
 }

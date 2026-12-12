@@ -1,0 +1,47 @@
+'use client';
+
+import { useSyncExternalStore } from 'react';
+import { workspaces } from './workspace-data';
+
+export type Route =
+  | { name: 'overview' }
+  | { name: 'workspace'; key?: string }
+  | { name: 'tasks'; tab: 'tasks' | 'requests'; create?: boolean }
+  | { name: 'task'; id: string }
+  | { name: 'deliverables' }
+  | { name: 'performance' }
+  | { name: 'knowledge' }
+  | { name: 'settings' };
+
+export function parseHash(hash: string): Route {
+  const value = decodeURIComponent(hash.replace(/^#/, ''));
+  if (value === 'workspace' || value === 'workspaces') return { name: 'workspace' };
+  if (value.startsWith('workspace/')) return { name: 'workspace', key: value.slice(10) };
+  if (workspaces.some((item) => item.key === value)) return { name: 'workspace', key: value };
+  if (value === 'tasks' || value === 'workflow') return { name: 'tasks', tab: 'tasks' };
+  if (value === 'tasks/new') return { name: 'tasks', tab: 'tasks', create: true };
+  if (value === 'requests') return { name: 'tasks', tab: 'requests' };
+  if (value.startsWith('task/')) return { name: 'task', id: value.slice(5) };
+  if (value === 'deliverables') return { name: 'deliverables' };
+  if (value === 'performance') return { name: 'performance' };
+  if (value === 'knowledge' || value === 'documentation') return { name: 'knowledge' };
+  if (value === 'settings' || value === 'admin') return { name: 'settings' };
+  return { name: 'overview' };
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener('hashchange', callback);
+  return () => window.removeEventListener('hashchange', callback);
+}
+
+export function useHash() {
+  return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
+}
+
+export function useRoute(): Route {
+  return parseHash(useHash());
+}
+
+export function navigate(hash: string) {
+  window.location.hash = hash;
+}
