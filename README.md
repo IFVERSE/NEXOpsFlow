@@ -26,3 +26,11 @@ Open [Request Centre](http://127.0.0.1:3000/#requests) to run the request brief 
 Follow the [hosted request intake setup](docs/frontend-backend-integration.md#hosted-request-intake) to apply the migrations, provision an organization member, and configure the environment variables from [.env.example](.env.example). Hosted requests stay queued until a Python worker is connected.
 
 The [frontend-to-backend integration map](docs/frontend-backend-integration.md) documents the API contracts, permissions, and current status of each screen.
+
+## Design kit checks
+
+Run `npm.cmd run lint`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build`. The test suite validates the token and workspace specs and runs the migrations and permission checks in embedded PostgreSQL.
+
+Run `npx.cmd playwright install chromium` once, then `npm.cmd run test:e2e`. The browser tests start a loopback-only fixture backed by embedded PostgreSQL. Set `NEXOPS_TEST_CHROMIUM` in the shell to use an installed Chromium executable. Run `npm.cmd run test:local` to verify the Python executor through the Next.js Request Centre API. Set `NEXOPS_TEST_PYTHON` if Python is installed outside PATH.
+
+See the [design kit reconciliation](docs/design-kit/RECONCILIATION.md) for the integration decisions and [verification](docs/design-kit/VERIFICATION.md) for test results and screenshots.

@@ -4,6 +4,9 @@ node_modules/
 next-env.d.ts
 *.tsbuildinfo
 .nexops/
+playwright-report/
+test-results/
+supabase/.temp/
 __pycache__/
 .env*
 !.env.example

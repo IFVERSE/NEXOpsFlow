@@ -1,0 +1,118 @@
+import { createHmac, randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import { asUser, ids, openDatabase } from './database-fixture.mjs';
+
+const db = await openDatabase();
+const secret = randomBytes(32);
+const accounts = new Map(['member', 'reviewer', 'admin', 'outsider'].map((name) => [
+  `${name}@example.test`,
+  { id: ids[name], email: `${name}@example.test`, role: 'authenticated', aud: 'authenticated',
+    created_at: new Date().toISOString(), user_metadata: {}, app_metadata: {} },
+]));
+const sessions = new Map();
+const json = (response, value, status = 200) => {
+  response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(value));
+};
+const eq = (url, field) => url.searchParams.get(field)?.replace(/^eq\./, '') ?? null;
+
+async function body(request) {
+  let content = '';
+  for await (const chunk of request) content += chunk;
+  return JSON.parse(content || '{}');
+}
+
+function tokenFor(user) {
+  const encode = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  const payload = encode({ sub: user.id, aud: 'authenticated', role: 'authenticated',
+    exp: 3600 + Math.floor(Date.now() / 1000) });
+  const token = encode({ alg: 'HS256', typ: 'JWT' }) + '.' + payload;
+  return token + '.' + createHmac('sha256', secret).update(token).digest('base64url');
+}
+
+let nextWorkspaceRead;
+const server = createServer(async (request, response) => {
+  const url = new URL(request.url, 'http://127.0.0.1');
+  const user = sessions.get(request.headers.authorization?.replace(/^Bearer /, ''));
+  try {
+    if (url.pathname === '/__fixture/health') return json(response, { ready: true });
+    if (url.pathname === '/__fixture/workspace-read' && request.method === 'POST') {
+      nextWorkspaceRead = (await body(request)).mode;
+      return json(response, null);
+    }
+    if (url.pathname === '/auth/v1/token') {
+      const credentials = await body(request);
+      const account = accounts.get(credentials.email);
+      if (!account || credentials.password !== 'workspace-fixture') {
+        return json(response, { code: 'invalid_credentials', message: 'Invalid credentials' }, 400);
+      }
+      const token = tokenFor(account);
+      sessions.set(token, account);
+      return json(response, { access_token: token, refresh_token: 'test-refresh-token', expires_in: 3600,
+        token_type: 'bearer', user: account });
+    }
+    if (url.pathname === '/auth/v1/user') {
+      return user ? json(response, user) : json(response, { message: 'Unauthorized' }, 401);
+    }
+    if (url.pathname === '/auth/v1/logout') return response.writeHead(204).end();
+    if (!user) return json(response, { code: '42501', message: 'Authentication required' }, 401);
+
+    if (url.pathname === '/rest/v1/workspace_members' && nextWorkspaceRead) {
+      const mode = nextWorkspaceRead;
+      nextWorkspaceRead = undefined;
+      if (mode === 'delay') await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (mode === 'error') return json(response, { code: 'fixture_error', message: 'Test read failure' }, 500);
+    }
+
+    const input = request.method === 'POST' ? await body(request) : null;
+    const output = await asUser(db, user.id, async (tx) => {
+      const workspace = eq(url, 'workspace_id');
+      const offset = Number(url.searchParams.get('offset') ?? 0);
+      const limit = Number(url.searchParams.get('limit') ?? 25);
+      switch (url.pathname) {
+        case '/rest/v1/organization_memberships':
+          return (await tx.query(`select organization_id from public.organization_memberships
+            where ($1::text is null or role=$1) and ($2::uuid is null or organization_id=$2) limit $3`,
+          [eq(url,'role'),eq(url,'organization_id'),limit])).rows;
+        case '/rest/v1/workspace_members':
+          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'organization',jsonb_build_object('name',o.name)) workspace,
+              jsonb_build_object('key',r.key) role
+            from public.workspace_members m join public.workspaces w on w.id=m.workspace_id
+            join public.organizations o on o.id=w.organization_id
+            join public.roles r on r.key=m.role_key
+            where m.user_id=$1 and ($2::uuid is null or m.organization_id=$2)`,
+          [eq(url,'user_id'),eq(url,'organization_id')])).rows;
+        case '/rest/v1/tasks': {
+          const rawStatus = url.searchParams.get('status');
+          const statuses = rawStatus?.startsWith('in.') ? ['open','in_progress'] :
+            rawStatus?.startsWith('eq.') ? [eq(url,'status')] : null;
+          return (await tx.query(`select id,title,description,status,due_at from public.tasks
+            where workspace_id=$1 and assigned_to=$2 and ($3::text[] is null or status=any($3))
+            order by priority desc,due_at,id limit $4 offset $5`,
+          [workspace,eq(url,'assigned_to'),statuses,limit,offset])).rows;
+        }
+        case '/rest/v1/deliverables':
+          return (await tx.query(`select d.id,d.title,d.body,d.status,d.submitted_by,coalesce((
+            select jsonb_agg(a) from (select decision,comment,decided_at from public.approvals
+              where deliverable_id=d.id order by decided_at desc limit 1) a
+            ), '[]'::jsonb) as approvals
+            from public.deliverables d where d.workspace_id=$1 and ($2::public.deliverable_status is null or d.status=$2)
+            order by d.created_at desc,d.id limit $3 offset $4`,[workspace,eq(url,'status'),limit,offset])).rows;
+        case '/rest/v1/rpc/apply_workspace_action': {
+          const result = await tx.query('select public.apply_workspace_action($1,$2,$3,$4,$5,$6) as id',
+            [input.p_workspace_id, input.p_record_id, input.p_action, input.p_title ?? null,
+              input.p_body ?? null, input.p_decision ?? null]);
+          return result.rows[0].id;
+        }
+        case '/rest/v1/operational_requests':
+          return [];
+        default:
+          return null;
+      }
+    });
+    return json(response, output, output === null ? 404 : 200);
+  } catch (error) {
+    return json(response, { code: error.code ?? 'fixture_error', message: error.message }, error.code === '42501' ? 403 : 400);
+  }
+});
+
+server.listen(18781, '127.0.0.1');

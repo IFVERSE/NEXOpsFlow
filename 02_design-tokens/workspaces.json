@@ -1,0 +1,155 @@
+{
+  "note": "Workspace names are provisional.",
+  "primaryNavigation": [
+    {
+      "key": "overview",
+      "label": "Overview",
+      "purpose": "Personal dashboard and summaries",
+      "href": "/",
+      "icon": "home"
+    },
+    {
+      "key": "my-workspace",
+      "label": "My Workspace",
+      "purpose": "User's assigned functional workspace",
+      "href": "/workspace",
+      "icon": "user"
+    },
+    {
+      "key": "tasks",
+      "label": "Tasks & Workflow",
+      "purpose": "Tasks, progress and handovers",
+      "href": "/tasks",
+      "icon": "tasks"
+    },
+    {
+      "key": "deliverables",
+      "label": "Deliverables",
+      "purpose": "Submitted and approved outputs",
+      "href": "/deliverables",
+      "icon": "folder"
+    },
+    {
+      "key": "performance",
+      "label": "Performance",
+      "purpose": "Relevant analytics and KPIs",
+      "href": "/performance",
+      "icon": "perf"
+    },
+    {
+      "key": "knowledge",
+      "label": "Knowledge Centre",
+      "purpose": "Guides, documentation and resources",
+      "href": "/knowledge",
+      "icon": "book"
+    }
+  ],
+  "workspaceAreas": [
+    {
+      "key": "overview",
+      "label": "Overview",
+      "question": "What is happening and what needs attention?"
+    },
+    {
+      "key": "my-tasks",
+      "label": "My Tasks",
+      "question": "What am I expected to complete?"
+    },
+    {
+      "key": "tools",
+      "label": "Tools",
+      "question": "What tools help me complete my work?"
+    },
+    {
+      "key": "deliverables",
+      "label": "Deliverables",
+      "question": "What have I submitted, and what is awaiting approval?"
+    }
+  ],
+  "workspaces": [
+    {
+      "key": "workspace-1",
+      "name": "Workspace 1",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    },
+    {
+      "key": "workspace-2",
+      "name": "Workspace 2",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    },
+    {
+      "key": "workspace-3",
+      "name": "Workspace 3",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    },
+    {
+      "key": "workspace-4",
+      "name": "Workspace 4",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    },
+    {
+      "key": "workspace-5",
+      "name": "Workspace 5",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    },
+    {
+      "key": "workspace-6",
+      "name": "Workspace 6",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    },
+    {
+      "key": "workspace-7",
+      "name": "Workspace 7",
+      "description": "Assigned tasks, tools, and deliverables.",
+      "areas": [
+        "overview",
+        "my-tasks",
+        "tools",
+        "deliverables"
+      ]
+    }
+  ],
+  "restrictedSettings": [
+    "administration",
+    "integrations",
+    "system-configuration",
+    "role-management",
+    "audit"
+  ]
+}

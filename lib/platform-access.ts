@@ -1,0 +1,29 @@
+import { cache } from 'react';
+import { cookies } from 'next/headers';
+import { createClient } from '@/utils/supabase/server';
+import { serverSupabaseConfig } from '@/utils/supabase/config';
+
+export const platformSession = cache(async () => {
+  if (!serverSupabaseConfig()) return { state: 'unavailable' } as const;
+  try {
+    const supabase = createClient(await cookies());
+    const { data, error } = await supabase.auth.getClaims();
+    if (error && (!error.status || error.status >= 500 || error.status === 429)) {
+      return { state: 'unavailable' } as const;
+    }
+    const userId = data?.claims.sub;
+    return userId ? { state: 'ready', supabase, userId } as const : { state: 'signed-out' } as const;
+  } catch {
+    return { state: 'unavailable' } as const;
+  }
+});
+
+export const canUseSettings = cache(async () => {
+  const session = await platformSession();
+  if (session.state !== 'ready') return false;
+  const organizationId = process.env.NEXOPS_ORGANIZATION_ID;
+  let query = session.supabase.from('organization_memberships').select('organization_id').eq('role', 'admin').limit(1);
+  if (organizationId) query = query.eq('organization_id', organizationId);
+  const { data } = await query;
+  return !!data?.length;
+});

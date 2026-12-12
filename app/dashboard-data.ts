@@ -1,10 +1,4 @@
-export const primary = [
-  ['home', 'Overview', 'overview'], ['user', 'My Workspace', 'workspaces'],
-  ['list', 'Request Centre', 'requests'],
-  ['tasks', 'Tasks & Workflow', 'workflow'], ['folder', 'Deliverables', 'deliverables'],
-  ['perf', 'Performance', 'performance'], ['book', 'Knowledge Centre', 'documentation'],
-  ['gear', 'Settings', 'profile'],
-] as const;
+export const researchTask = 'research-seo';
 export const workspaces = [
   ['search', 'Research & Intelligence', 'research', '#2f7bff'],
   ['pen', 'Content & Editorial', 'content', '#8b5cf6'],

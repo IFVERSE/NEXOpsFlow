@@ -1,8 +1,9 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
-import { stages, workspaces } from './dashboard-data';
+import { researchTask, stages, workspaces } from './dashboard-data';
 
 const statuses = ['To do', 'In progress', 'In review', 'Approved'] as const;
 const colors = ['#92a7d8', '#2f8bff', '#ffc24a', '#1fd38a'];
@@ -29,7 +30,6 @@ type Task = {
 type Organization = { id: string; name: string; template: string };
 type Member = { name: string; role: string; photo?: boolean };
 
-export const researchTask = 'research-seo';
 const initialTasks: Task[] = [
   { id: researchTask, title: 'Research SEO Trends and Keywords', workspace: 0, status: 'In progress', due: '2026-12-10', description: 'Discover what students are searching for and find new opportunities. Summarise top keywords, search intent and three content gaps for Examtice.', draft: initialCopy, version: 2, history: [{ label: 'v2 submitted', note: 'Dec 9, 2026' }, { label: 'Revision requested', note: 'Add search volume.' }, { label: 'v1 submitted', note: 'Dec 8, 2026' }] },
   { id: 'newsletter', title: 'Publish weekly newsletter', workspace: 4, status: 'In progress', due: '2026-12-11' },
@@ -47,7 +47,7 @@ export function Icon({ name, className }: { name: string; className?: string }) 
 }
 
 function Avatar({ className = '' }: { className?: string }) {
-  return <img className={'key-avatar ' + className} src="/assets/avatar.jpg" alt="" />;
+  return <Image className={'key-avatar ' + className} src="/assets/avatar.jpg" width={48} height={48} alt="" />;
 }
 
 function dateLabel(value: string, full = false) {
@@ -63,7 +63,7 @@ function Heading({ title, children, action, mobileTitle }: { title: string; chil
 }
 
 function TaskCard({ task }: { task: Task }) {
-  return <a className="task-card" href={'#task/' + task.id}>
+  return <a className="task-card" href={'/#task/' + task.id}>
     <span className="key-category" style={{ color: workspaces[task.workspace][3] }}><i />{categories[task.workspace]}</span>
     <strong>{task.title}</strong>
     <span className="task-card-meta"><span><Icon name="cal" /> {task.completed ? 'Done ' : task.due ? 'Due ' : ''}{dateLabel(task.completed || task.due)}</span><Avatar /></span>
@@ -161,7 +161,14 @@ function TaskDetail({ task, onSave }: { task: Task; onSave: (task: Task) => void
         <h2 className="key-kicker">Description</h2><p>{task.description || 'No description has been added.'}</p>
         <h2 className="key-kicker">Workflow</h2>
         <p className="mobile-step">{step === 7 ? 'Workflow complete' : 'Step ' + (step + 1) + ' of 7 · ' + stages[step]}</p>
-        <ol className="workflow-steps">{stages.map((stage, index) => <li key={stage} className={index < step ? 'done' : index === step ? 'current' : 'upcoming'} aria-current={index === step ? 'step' : undefined}><span className="step-icon">{index < step ? <Icon name="check" /> : <i />}</span><span className="stage-label">{stage}</span></li>)}</ol>
+        <ol className="workflow-steps">{stages.map((stage, index) => {
+          const state = index < step ? 'done' : index === step ? 'current' : 'upcoming';
+          const label = state === 'done' ? 'Complete' : state === 'current' ? 'In progress' : 'Upcoming';
+          return <li key={stage} className={state} aria-label={`${stage}, ${label}`} aria-current={state === 'current' ? 'step' : undefined}>
+            <span className="step-icon" aria-hidden="true">{state === 'upcoming' ? <i /> : <Icon name={state === 'done' ? 'check' : 'pulse'} />}</span>
+            <span className="stage-label">{stage}</span>
+          </li>;
+        })}</ol>
         <label className="key-kicker" htmlFor="deliverable">Your deliverable</label>
         <textarea id="deliverable" value={draft} onChange={(event) => setDraft(event.target.value)} rows={7} placeholder="Write your deliverable…" />
         <p className="key-muted">Text deliverable · File uploads coming soon</p>

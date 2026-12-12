@@ -1,9 +1,36 @@
 ﻿import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import localFont from 'next/font/local';
 import '../02_design-tokens/tokens.css';
 import './globals.css';
 import './mobile.css';
 import './key-pages.css';
+import './theme.css';
+import './workspace.css';
+
+const inter = localFont({
+  src: [
+    { path: '../public/assets/fonts/inter-latin-400-normal.woff2', weight: '400' },
+    { path: '../public/assets/fonts/inter-latin-500-normal.woff2', weight: '500' },
+    { path: '../public/assets/fonts/inter-latin-600-normal.woff2', weight: '600' },
+    { path: '../public/assets/fonts/inter-latin-700-normal.woff2', weight: '700' },
+    { path: '../public/assets/fonts/inter-latin-800-normal.woff2', weight: '800' },
+  ],
+  display: 'swap',
+  variable: '--font-nexopsflow',
+});
+
+const initializeTheme = `(() => {
+  const preference = matchMedia('(prefers-color-scheme: dark)');
+  const sync = () => {
+    let saved;
+    try { saved = localStorage.getItem('nexopsflow-theme'); } catch {}
+    document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
+      ? saved : preference.matches ? 'dark' : 'light';
+  };
+  sync();
+  preference.addEventListener('change', sync);
+})();`;
 
 export const metadata: Metadata = {
   title: 'Overview | NEXOpsFlow',
@@ -14,5 +41,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { viewportFit: 'cover' };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en" suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: initializeTheme }} /></head>
+    <body className={inter.variable}>{children}</body>
+  </html>;
 }

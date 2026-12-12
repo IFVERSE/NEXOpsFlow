@@ -18,7 +18,7 @@ The active contract is `/api/v1/operations`. Other endpoint names in this map ar
 | Deliverables at `#deliverables` filters demo tasks for review. Task detail holds demo draft, approve and revision controls | `GET /deliverables`, `POST /tasks/{id}/deliverables`, `GET /approvals`, `POST /approvals/{id}/decision` from versions, files, review assignments and decisions | Assignee submits, designated reviewer decides, delivery worker enforces a valid approval | Submit version, inspect evidence, approve or request revision. Loading, empty queue, saved decision, stale version and failure states |
 | Performance at `#performance` uses period controls and demo data | `GET /performance?period=...` from tasks, run events and analytics snapshots | Member with scoped reporting access, aggregation service | Switch period. Loading, populated, no data and failure states |
 | Administration at `#admin` switches or creates demo organizations and previews invitations | `GET/POST /organizations`, `GET /members`, `POST /invitations` from organizations, memberships, invitations and integration settings | Membership for reads, org admin for invitations and settings, explicit onboarding permission for creation | Switch organization, invite, manage roles. Loading, empty roster, invitation sent, permission and conflict states |
-| Sign-in preview and profile dialog | Supabase Auth session and profile. Proposed `GET /me` returns identity and organization memberships | Session verified before protected reads | Sign in, switch workspace, sign out. Pending, expired session and invalid credential states |
+| Sign-in and demo profile dialog | `POST /session` uses Supabase Auth and SSR session cookies. Proposed `GET /me` returns identity and organization memberships | Verified claims and organization membership for protected requests | Sign in and sign out. Invalid credentials, expired session and unavailable service states |
 | Knowledge Centre, help, support and feature dialogs | Static copy today. A future knowledge library uses `GET /knowledge` and organization-scoped articles | Static help public, authenticated member for internal knowledge | Read help or open an article. Library loading, no matches and failure states |
 
 ## Active development contract
@@ -31,11 +31,27 @@ The Python registry exposes versioned trusted callables. Its executor validates 
 
 ## Hosted request intake
 
-Apply the migrations in order to a Supabase project. Provision a confirmed email/password user and create an organization and membership through an administrative database connection. Copy `.env.example` to `.env.local` and fill in the project URL, publishable key and organization UUID. Restart Next.js and open `/sign-in`. All three values enable hosted intake for the specified organization. Access tokens are stored in an HttpOnly cookie. Sessions expire with the access token and require a fresh sign-in.
+Apply the migrations in order to a Supabase project. Provision a confirmed email/password user and create an organization and membership through an administrative database connection. Set the project URL and publishable key in `.env.local` using the names in `.env.example`. Set `NEXOPS_ORGANIZATION_ID` to scope the deployment to a particular organization. With that setting unset, Request Centre selects the user's sole membership and prompts for configuration if multiple memberships exist. Restart Next.js and open `/sign-in`. The Supabase SSR client stores the session in cookies, and Next.js Proxy refreshes it on Request Centre API calls. Users with sessions from the previous access-token-only implementation need to sign in once. [Supabase SSR setup](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
 
 Hosted `GET /api/v1/operations` returns `source: "supabase"`. Hosted `POST` returns 202 with the queued request, including on an identical replay. The submit function derives the actor from the Supabase token, checks membership and creates the request, queued run and intake event in one transaction. Members see their own requests. Operators, reviewers and admins can read organization requests. Child records inherit request visibility. [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Supabase database functions](https://supabase.com/docs/guides/database/functions)
 
 Hosted runs stay queued until a Python worker is connected. Local development still executes the workflow synchronously. Hosted secret keys are unnecessary for intake.
+
+## Workspace routes and contracts
+
+The shared app shell links to `/`, `/workspace`, `/tasks`, `/deliverables`, `/performance`, and `/knowledge`. The top-level task, deliverable and performance pages continue to show labeled Examtice demo data. Hosted task and deliverable records are accessed inside assigned workspaces. The direct Request Centre link remains `/#requests`. Settings is outside primary navigation and requires an organization administrator.
+
+| Route or area | Data and permission |
+| --- | --- |
+| `/workspace` and `/workspace/[workspaceKey]` | Verified Supabase session and matching workspace membership. The index lists assignments only. Use `org` to disambiguate the same workspace key across organizations. Unknown and unauthorized keys share the same access-denied state. |
+| `?area=overview` and `?area=my-tasks` | The current user's tasks, ordered by priority and due date. Completing an assigned task records an audit event. |
+| `?area=tools` | Entry point to Request Centre. Workspace-specific tool and integration configuration is pending. |
+| `?area=deliverables` | Workspace deliverables and latest review feedback. Authors edit drafts and requested changes. Reviewers and workspace admins review other authors' submissions. |
+| `/settings` | Organization administrator gate. Integration metadata and activity logs require both workspace and organization administrator access in the database. The settings UI is informational. |
+
+The `status` and `page` parameters support shareable filtered lists. Server Actions verify identity and membership before invoking `apply_workspace_action`. The database verifies the role, record ownership and state again. It locks the record during decisions and records the approval and audit event in the same transaction. Delivery currently uses text records. Storage and attachment policy require an IRIS decision.
+
+Apply the workspace migration after the original operations and request-intake migrations. A database administrator provisions a profile tied to an existing Auth user, a workspace attached to an existing organization using one of `workspace-1` through `workspace-7`, and a workspace membership tied to that user's organization membership. The three role keys are `member`, `reviewer`, and `admin`. The migration seeds role definitions and leaves tenant data to provisioning. The new workspace schema has local PostgreSQL test coverage. Deploy it through the target environment's migration process.
 
 The next integration is a durable Python worker that claims queued runs and records tool results, deliverables and completion events. Version workflow definitions alongside tools, and add step leases, timeouts and idempotency before registering tools with external effects. Connect tasks to their originating requests and workflows. Add independent review records, versioned deliverables, private storage and permission-checked delivery.
 
@@ -43,4 +59,4 @@ The next integration is a durable Python worker that claims queued runs and reco
 
 In one PowerShell terminal at the repository root, run `python -m backend.server` with Python 3.12 or later. The default database is `.nexops/operations.sqlite3`. Set `NEXOPS_DEV_DB` to use a different file.
 
-In another PowerShell terminal run `$env:NEXOPS_LOCAL_EXECUTION = '1'` followed by `npm.cmd run dev -- --hostname 127.0.0.1`. Open `http://127.0.0.1:3000/#requests`. The optional `NEXOPS_DEV_PORT` must match in both terminals and defaults to 8765. Use loopback for both processes. The Next.js proxy only enables this single-user service in development.
+In another PowerShell terminal run `$env:NEXOPS_LOCAL_EXECUTION = '1'` followed by `npm.cmd run dev -- --hostname 127.0.0.1`. Open `http://127.0.0.1:3000/#requests`. The optional `NEXOPS_DEV_PORT` must match in both terminals and defaults to 8765. Use loopback for both processes. This flag selects the Python service during development, including when Supabase is configured. Clear it to use hosted intake.

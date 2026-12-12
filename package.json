@@ -6,18 +6,38 @@
   "scripts": {
     "dev": "next dev",
     "start": "next start",
+    "tokens": "node scripts/generate-design-tokens.mjs",
+    "prebuild": "node scripts/generate-design-tokens.mjs --check",
     "build": "next build",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint app backend lib scripts tests utils proxy.ts playwright.config.mjs --no-error-on-unmatched-pattern --max-warnings=0",
+    "audit:repo": "node scripts/audit-project.mjs",
+    "test": "node --test tests/workspace.test.mjs tests/workspace-sql.test.mjs",
+    "test:e2e": "node scripts/test-browser.mjs",
+    "test:local": "node scripts/smoke-local.mjs"
   },
   "dependencies": {
+    "@supabase/server": "1.10.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "next": "16.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@electric-sql/pglite": "0.6.3",
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "@tailwindcss/postcss": "4.3.5",
     "@types/node": "26.6.11",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.5",
-    "typescript": "5.9.3"
+    "eslint": "10.17.0",
+    "postcss": "8.5.35",
+    "tailwindcss": "4.3.5",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.75.0"
   }
 }

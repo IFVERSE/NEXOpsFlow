@@ -1,6 +1,11 @@
-﻿:root{color-scheme:dark;--soft:var(--text-soft);--green:var(--success-text);--line:#ffffff1a;--panel:linear-gradient(135deg,var(--card-a),var(--card-b));--button-gradient:var(--btn);--promo-gradient:linear-gradient(135deg,#2a1a6b,#0e1a52);--emerald:linear-gradient(135deg,#0e4a38,#082a24);--sidebar:280px}
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "../02_design-tokens/generated.css";
+@import "tailwindcss/utilities.css" layer(utilities) source("../app");
+
+:root{--soft:var(--text-soft);--green:var(--success-text);--line:#ffffff1a;--panel:linear-gradient(135deg,var(--card-a),var(--card-b));--button-gradient:var(--btn);--promo-gradient:linear-gradient(135deg,#2a1a6b,#0e1a52);--emerald:linear-gradient(135deg,#0e4a38,#082a24);--sidebar:240px}
 *{box-sizing:border-box}
-body{margin:0;color:var(--text);background:var(--obsidian);font:400 15px Inter,system-ui,sans-serif}
+body{margin:0;color:var(--text);background:var(--obsidian);font:400 15px var(--font-nexopsflow),system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
 a{color:inherit;text-decoration:none}
@@ -17,10 +22,10 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0}
 .wordmark{display:block;width:150px;height:34px;object-fit:contain}
 .brand small,.profile small,.ai-status small{display:block;color:var(--soft);line-height:1.4}
 .brand small{font-size:11px;margin-left:2px}
-.primary button,.workspaces button{display:flex;align-items:center;text-align:left;width:100%;gap:16px;border-radius:14px;color:#dce5ff;font-weight:500}
-.primary button{min-height:46px;padding:0 15px 0 21px;font-size:16px}
-.primary button[aria-current]{background:var(--button-gradient);color:#fff;min-height:48px;font-weight:600;border:1px solid #ffffff33}
-.primary .nav-text{white-space:nowrap}.primary button:not([aria-current]) [data-icon]{color:#8fa4d8}
+.primary :is(a,button),.workspaces button{display:flex;align-items:center;text-align:left;width:100%;gap:16px;border-radius:14px;color:#dce5ff;font-weight:500}
+.primary :is(a,button){min-height:46px;padding:0 15px 0 21px;font-size:16px}
+.primary :is(a,button)[aria-current]{background:var(--button-gradient);color:#fff;min-height:48px;font-weight:600;border:1px solid #ffffff33}
+.primary .nav-text{white-space:nowrap}.primary :is(a,button):not([aria-current]) [data-icon]{color:#8fa4d8}
 .home-tag,.count{margin-left:auto;border-radius:99px;background:#ffffff33;padding:2px 9px;font-size:12px}
 .count{background:#ff3b4e;color:white;padding:2px 5px;font-size:11px}
 .workspaces{margin:9px 8px 0;padding-top:13px;border-top:1px solid var(--line)}
@@ -121,9 +126,9 @@ option{background:var(--surface)}
 .metric{display:grid;grid-template-columns:22px auto;column-gap:8px;margin-bottom:6px}
 .metric:last-child{margin-bottom:0}
 .metric dt{grid-column:2;grid-row:2;font-size:12px;color:var(--soft)}
-.metric [data-icon]{grid-row:1;color:var(--soft);align-self:center}
-.metric dd{grid-column:2;grid-row:1;font-size:23px;font-weight:700}
-.metric small{grid-column:2;font-size:12px;margin-top:2px}
+.metric [data-icon]{color:var(--soft);align-self:center}
+.metric-value{grid-column:1/-1;grid-row:1;display:grid;grid-template-columns:subgrid;font-size:23px;font-weight:700}
+.metric-change{grid-column:2;font-size:12px;margin-top:2px}
 .grow-panel{position:relative;isolation:isolate;overflow:hidden;background:var(--promo-gradient);border-color:#7c5cffb3}
 .grow-panel img{width:54%;height:91%;position:absolute;right:1%;bottom:2%;object-fit:contain;object-position:right bottom;z-index:-1}
 .grow-panel h2{font-size:26px;font-weight:800;line-height:1.13;margin:8px 0 10px}
@@ -148,21 +153,20 @@ dialog::backdrop{background:#020413bb}
 .search-results{display:grid;gap:5px;margin-top:10px}
 .search-results button{text-align:left;padding:8px 10px;border-radius:8px;background:#ffffff0c}
 @media(max-width:1500px){
-  :root{--sidebar:248px}
   .topbar,main{padding-inline:23px}
   .panel{padding-inline:15px}
   .spark{width:20%}.stat{gap:10px}
   .workspaces button{font-size:12px;gap:9px}
   .panel-header{gap:8px}
 }
-@media(max-width:1279px){
+@media(max-width:1023px){
   :root{--sidebar:72px}
   .sidebar{padding-inline:10px}
   .brand{justify-content:center;margin-inline:0}
   .brand>span,.nav-text,.home-tag,.sidebar-promo,.workspaces h2{display:none}
-  .primary button,.workspaces button{justify-content:center;padding:0}
+  .primary :is(a,button),.workspaces button{justify-content:center;padding:0}
   .primary .count{position:absolute;right:3px;top:5px}
-  .primary button{position:relative}
+  .primary :is(a,button){position:relative}
   .workspaces{margin-inline:0}
   .workspaces button{min-height:36px}
 }

@@ -1,4 +1,5 @@
-import { hostedConfig, sessionToken, supabaseFetch } from '../../../supabase-server';
+import { cookies } from 'next/headers';
+import { createClient } from '../../../../utils/supabase/server';
 import { priorities } from '../../../operations-contract';
 import type { Operation, Operations } from '../../../operations-contract';
 
@@ -43,21 +44,31 @@ function upstreamError(status: number) {
 }
 
 export async function hostedOperations(body?: string) {
-  const config = hostedConfig();
-  if (!config) return upstreamError(503);
-  const token = await sessionToken();
-  if (!token) return upstreamError(401);
-  const organization = 'eq.' + config.organizationId;
   try {
-    const membership = await supabaseFetch('/rest/v1/organization_memberships?' +
-      new URLSearchParams({ select: 'organization_id', organization_id: organization, limit: '1' }), undefined, token);
-    if (!membership.ok) return upstreamError(membership.status);
-    if (!(await membership.json()).length) return upstreamError(403);
+    const supabase = createClient(await cookies(), true);
+    const { data: identity, error: authError } = await supabase.auth.getClaims();
+    if (authError && (!authError.status || authError.status >= 500 || authError.status === 429)) {
+      return upstreamError(503);
+    }
+    if (!identity?.claims.sub) return upstreamError(401);
 
-    const query = new URLSearchParams({
-      organization_id: organization, order: 'created_at.desc,id.desc', limit: '25',
-      select: 'id,title,description,priority,created_at,workflow_runs!inner(id,workflow_id,status,tool_runs(tool_id,status,position),execution_deliverables(title,content)),execution_events(event_type,occurred_at,id)',
-    });
+    const configuredOrganization = process.env.NEXOPS_ORGANIZATION_ID;
+    let membershipQuery = supabase.from('organization_memberships').select('organization_id').limit(2);
+    if (configuredOrganization) membershipQuery = membershipQuery.eq('organization_id', configuredOrganization);
+    const membership = await membershipQuery;
+    if (membership.error) return upstreamError(membership.status);
+    if (!membership.data.length) return upstreamError(403);
+    if (membership.data.length > 1) {
+      return response({ error: 'Ask your administrator to select an organization for this deployment.' }, 409);
+    }
+    const organizationId = membership.data[0].organization_id;
+
+    let query = supabase.from('operational_requests')
+      .select('id,title,description,priority,created_at,workflow_runs!inner(id,workflow_id,status,tool_runs(tool_id,status,position),execution_deliverables(title,content)),execution_events(event_type,occurred_at,id)')
+      .eq('organization_id', organizationId)
+      .order('created_at', { ascending: false })
+      .order('id', { ascending: false })
+      .limit(25);
     if (body !== undefined) {
       let input;
       try { input = JSON.parse(body); } catch { return response({ error: 'Send a valid request.' }, 400); }
@@ -68,20 +79,17 @@ export async function hostedOperations(body?: string) {
           !/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(input.submissionId)) {
         return response({ error: 'Enter a title, description and valid priority.' }, 400);
       }
-      const created = await supabaseFetch('/rest/v1/rpc/enqueue_request_brief', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          p_organization_id: config.organizationId, p_submission_id: input.submissionId,
-          p_title: title, p_description: description, p_priority: input.priority,
-        }),
-      }, token);
-      if (!created.ok) return upstreamError(created.status);
-      query.set('id', 'eq.' + await created.json());
+      const created = await supabase.rpc('enqueue_request_brief', {
+        p_organization_id: organizationId, p_submission_id: input.submissionId,
+        p_title: title, p_description: description, p_priority: input.priority,
+      });
+      if (created.error) return upstreamError(created.status);
+      query = query.eq('id', created.data);
     }
 
-    const result = await supabaseFetch('/rest/v1/operational_requests?' + query, undefined, token);
-    if (!result.ok) return upstreamError(result.status);
-    const requests = (await result.json() as RequestRow[]).map(operation);
+    const result = await query.overrideTypes<RequestRow[], { merge: false }>();
+    if (result.error) return upstreamError(result.status);
+    const requests = result.data.map(operation);
     if (body !== undefined) return requests[0] ? response(requests[0], 202) : upstreamError(403);
     return response({ source: 'supabase', tools: [], requests } satisfies Operations);
   } catch {

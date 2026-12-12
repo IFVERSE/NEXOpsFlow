@@ -1,6 +1,7 @@
 ﻿import type { Metadata } from 'next';
 import Link from 'next/link';
-import { hostedConfig } from '../supabase-server';
+import Image from 'next/image';
+import { localExecutionEnabled, serverSupabaseConfig } from '../../utils/supabase/config';
 
 export const metadata: Metadata = { title: 'Sign in | NEXOpsFlow' };
 
@@ -11,7 +12,7 @@ const messages: Record<string, string> = {
 };
 
 export default async function SignInPage({ searchParams }: { searchParams: Promise<{ status?: string }> }) {
-  const enabled = !!hostedConfig();
+  const enabled = !localExecutionEnabled() && !!serverSupabaseConfig();
   const { status } = await searchParams;
   const message = status && Object.hasOwn(messages, status) ? messages[status] : undefined;
   return <main className="sign-in">
@@ -24,7 +25,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <img src="/assets/planet-orb.svg" alt="" />
     </section>
     <section className="card sign-panel" aria-labelledby="sign-title">
-      <img className="key-avatar" src="/assets/avatar.jpg" alt="" />
+      <Image className="key-avatar" src="/assets/avatar.jpg" width={48} height={48} alt="" />
       <h2 id="sign-title">{enabled ? 'Welcome back' : 'Welcome back, Ayuk'}</h2>
       <p>Sign in to your workspace</p>
       <form action="/api/v1/session" method="post">
