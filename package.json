@@ -14,6 +14,7 @@
     "audit:repo": "node scripts/audit-project.mjs",
     "test": "node --test tests/workspace.test.mjs tests/workspace-sql.test.mjs tests/prefetch.test.mjs tests/shortcuts.test.mjs",
     "test:e2e": "node scripts/test-browser.mjs",
+    "test:e2e:remote": "node scripts/test-browser.mjs --remote",
     "test:local": "node scripts/smoke-local.mjs",
     "perf:lab": "node scripts/test-browser.mjs --lab",
     "perf:css": "node scripts/check-motion.mjs"
