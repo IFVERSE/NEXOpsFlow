@@ -19,9 +19,12 @@
     "perf:css": "node scripts/check-motion.mjs"
   },
   "dependencies": {
+    "@fontsource/roboto": "^5.3.1",
+    "@material/web": "^2.5.0",
     "@supabase/server": "1.10.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "material-symbols": "^0.51.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",

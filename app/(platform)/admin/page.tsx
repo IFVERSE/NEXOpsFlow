@@ -1,16 +1,52 @@
 import { notFound, redirect } from 'next/navigation';
 import { canReviewSeo, platformSession } from '@/lib/platform-access';
 import Review from './review';
+import Link from 'next/link';
+import Members from './members';
 
-export default async function AdminPage() {
+export default async function AdminPage({ searchParams }: {
+  searchParams: Promise<{ view?: string; org?: string }>;
+}) {
   const session = await platformSession();
   if (session.state === 'signed-out') redirect('/sign-in');
   if (session.state !== 'ready' || !await canReviewSeo()) notFound();
+  const { view, org } = await searchParams;
+  const navigation = <header className="key-heading flex-wrap gap-3">
+    <h1>Administration</h1>
+    <nav className="flex flex-wrap gap-3" aria-label="Administration">
+      <Link className={view !== 'seo' ? 'btn' : 'btn btn-outline'} href="/admin">Users & roles</Link>
+      <Link className={view === 'seo' ? 'btn' : 'btn btn-outline'} href="/admin?view=seo">SEO review</Link>
+      <form method="post" action="/api/v1/session">
+        <button className="btn btn-outline" name="action" value="sign-out">Sign out</button>
+      </form>
+    </nav>
+  </header>;
+  if (view !== 'seo') {
+    const { data: memberships, error } = await session.supabase.from('organization_memberships')
+      .select('organization_id,organizations(name)').eq('user_id', session.userId).eq('role', 'admin');
+    const organizations = memberships?.map(({ organization_id, organizations }) => ({
+      id: organization_id, name: (Array.isArray(organizations) ? organizations[0] : organizations)?.name,
+    })) ?? [];
+    const tenant = organizations.find(item => item.id === org) ?? organizations[0];
+    if (!tenant) return <section className="key-page">{navigation}
+      <p role="status">{error ? 'Cannot load organizations.' : 'No administered organizations.'}</p>
+    </section>;
+    const directory = await session.supabase.rpc('admin_directory', { tenant: tenant.id });
+    return <section className="key-page">{navigation}
+      <nav className="flex flex-wrap gap-3" aria-label="Organizations">
+        {organizations.map(item => <Link key={item.id} href={'/admin?org=' + item.id}
+          aria-current={item.id === tenant.id ? 'page' : undefined}
+          className={item.id === tenant.id ? 'btn' : 'btn btn-outline'}>{item.name}</Link>)}
+      </nav>
+      {directory.error ? <p role="alert">Cannot load members. Refresh to retry.</p>
+        : <Members key={tenant.id} tenant={tenant.id} directory={directory.data} />}
+    </section>;
+  }
   const { data, error } = await session.supabase.from('jobs')
     .select('id,status,task_type,logs,created_at,target_url,technical_files(live_content,draft,explanation)')
     .order('created_at', { ascending: false }).limit(30);
-  if (error) return <p role="alert">Could not load the SEO queue. Refresh to retry.</p>;
+  if (error) return <>{navigation}<p role="alert">Could not load the SEO queue. Refresh to retry.</p></>;
   const { data: tenant } = await session.supabase.from('organizations').select('id')
     .eq('name', 'Examtice').maybeSingle();
-  return <Review jobs={data} tenant={tenant?.id} />;
+  return <>{navigation}<Review jobs={data} tenant={tenant?.id} /></>;
 }

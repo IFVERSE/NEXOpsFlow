@@ -30,7 +30,7 @@ const initializeTheme = `(() => {
     let saved;
     try { saved = localStorage.getItem('nexopsflow-theme'); } catch {}
     document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
-      ? saved : preference.matches ? 'dark' : 'light';
+      ? saved : 'dark';
   };
   sync();
   preference.addEventListener('change', sync);
@@ -44,7 +44,7 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = { viewportFit: 'cover' };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default function LegacyRoot({ children }: { children: ReactNode }) {
   return <html lang="en" suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: initializeTheme }} /></head>
     <body className={inter.variable}>

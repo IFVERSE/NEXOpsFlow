@@ -1,6 +1,6 @@
 ﻿import type { Metadata } from 'next';
 import Link from 'next/link';
-import Image from 'next/image';
+import { brand } from '@/components/studio/lib/workspace-data';
 import { localExecutionEnabled, serverSupabaseConfig } from '../../utils/supabase/config';
 
 export const metadata: Metadata = { title: 'Sign in | NEXOpsFlow' };
@@ -16,17 +16,14 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   const { status } = await searchParams;
   const message = status && Object.hasOwn(messages, status) ? messages[status] : undefined;
   return <main className="sign-in">
-    <Link href="/" className="sign-brand" aria-label="NEXOpsFlow overview">
-      <img src="/assets/logo.svg" alt="" /><img src="/assets/wordmark.svg" alt="NEXOpsFlow" />
-    </Link>
+    <div className="sign-shell">
     <section className="sign-intro" aria-labelledby="sign-slogan">
-      <h1 id="sign-slogan">Simplify Work. <br />Connect Teams. <br /><span>Accelerate Growth.</span></h1>
-      <p>One calm place to plan, run and grow your digital operations.</p>
-      <img src="/assets/planet-orb.svg" alt="" />
+      <Link href="/" className="brand"><img src="/assets/logo.svg" alt="" width="40" height="40" />{brand.name}</Link>
+      <h1 id="sign-slogan" className="md-typescale-display-small">{brand.tagline}</h1>
+      <p>Tell NEXOpsFlow what you need. Track progress and review results before approval.</p>
     </section>
     <section className="card sign-panel" aria-labelledby="sign-title">
-      <Image className="key-avatar" src="/assets/avatar.jpg" width={48} height={48} alt="" />
-      <h2 id="sign-title">{enabled ? 'Welcome back' : 'Welcome back, Ayuk'}</h2>
+      <h2 id="sign-title" className="md-typescale-headline-small">Welcome back</h2>
       <p>Sign in to your workspace</p>
       <form action="/api/v1/session" method="post">
         <fieldset disabled={!enabled} aria-describedby={enabled ? undefined : 'sign-preview'}>
@@ -41,5 +38,6 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
       <Link href="/#tasks" className="btn btn-outline">Open demo workspace</Link>
       <details><summary>Need access?</summary><p>Ask your organization admin for an invitation. After accepting, use Forgot password to set your first password.</p></details>
     </section>
+    </div>
   </main>;
 }

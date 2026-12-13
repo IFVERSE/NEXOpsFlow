@@ -87,7 +87,7 @@ export default function Dashboard({ children, showSettings, showAdmin, primaryNa
 }) {
   const pathname = usePathname();
   const router = useRouter();
-  const isHome = pathname === '/';
+  const isHome = pathname === '/classic';
   const search = useRef<HTMLInputElement>(null);
   const close = useRef<HTMLButtonElement>(null);
   const shortcutExpires = useRef(0);
@@ -260,7 +260,7 @@ export default function Dashboard({ children, showSettings, showAdmin, primaryNa
         </aside>
 
         <header className="topbar">
-          {showAdmin && <Link className="text-button" href="/admin">SEO admin</Link>}
+          {showAdmin && <Link className="text-button" href="/admin">Admin</Link>}
           <a className="mobile-brand" href="/" aria-label="NEXOpsFlow home">
             <img src="/assets/logo.svg" alt="" width="40" height="40" />
             <img src="/assets/wordmark.svg" alt="" width="112" height="20" />

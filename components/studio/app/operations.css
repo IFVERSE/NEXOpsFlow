@@ -1,0 +1,98 @@
+:root {
+  --md-sys-color-primary: #00674b;
+  --md-sys-color-primary-container: #ccf5e7;
+  --md-sys-color-on-primary-container: #003928;
+  --md-sys-color-secondary-container: #ddf3eb;
+  --md-sys-color-on-secondary-container: #004733;
+  --md-sys-color-background: #f5f8f8;
+  --md-sys-color-surface: #fff;
+  --md-sys-color-surface-container-low: #fff;
+  --md-sys-color-surface-container: #edf3f2;
+  --md-sys-color-surface-container-high: #e3eceb;
+  --md-sys-color-on-surface-variant: #46545c;
+  --md-sys-color-outline-variant: #d5dfdd;
+  --accent: #006375;
+}
+
+.dark {
+  --md-sys-color-background: #101318;
+  --md-sys-color-surface: #171c24;
+  --md-sys-color-surface-container-lowest: #101318;
+  --md-sys-color-surface-container-low: #171c24;
+  --md-sys-color-surface-container: #1d2430;
+  --md-sys-color-surface-container-high: #242d39;
+  --md-sys-color-surface-container-highest: #303b49;
+  --md-sys-color-on-background: #f3f4f6;
+  --md-sys-color-on-surface: #f3f4f6;
+  --md-sys-color-on-surface-variant: #a1aab8;
+  --md-sys-color-outline: #8d9bad;
+  --md-sys-color-outline-variant: #354150;
+  --md-sys-color-primary: #10b981;
+  --md-sys-color-on-primary: #061b14;
+  --md-sys-color-primary-container: #123e34;
+  --md-sys-color-on-primary-container: #bcffdf;
+  --md-sys-color-secondary-container: #133b33;
+  --md-sys-color-on-secondary-container: #c7ffec;
+  --md-sys-color-tertiary-container: #113b45;
+  --md-sys-color-on-tertiary-container: #b4faff;
+  --accent: #00f0ff;
+}
+
+.hero, .card, .stat-card {
+  border: 1px solid var(--md-sys-color-outline-variant);
+  overflow-wrap: anywhere;
+}
+.hero {
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+  border-radius: 20px;
+}
+.hero-eyebrow { color: var(--accent); }
+.hero-eyebrow::before { display: none; }
+.hero .button-row { margin-top: 6px; }
+.hero md-outlined-button {
+  --md-outlined-button-label-text-color: var(--md-sys-color-on-surface);
+  --md-outlined-button-outline-color: var(--md-sys-color-outline);
+}
+.drawer .nav-item { border-radius: 12px; min-height: 48px; }
+.drawer .nav-item[aria-current="page"] { box-shadow: inset 3px 0 var(--md-sys-color-primary); }
+.drawer .nav-item[aria-current="page"] md-icon, .stat-card:not(.is-alert) md-icon { color: var(--accent); }
+.stat-card:hover, .search-pill:hover { outline: 1px solid var(--md-sys-color-primary); }
+.nav-item:hover, .rail-toggle:hover { background: var(--md-sys-color-surface-container-high); }
+.crumb { margin-block: 8px 16px; }
+.completion { accent-color: var(--md-sys-color-primary); width: 100%; height: 10px; }
+.rail-toggle { display: none; }
+.main-inner { max-width: 1240px; }
+.overview-grid > *, .overview-grid .two-col > * { min-width: 0; }
+.overview-grid .task-row-main { overflow-wrap: anywhere; }
+.skeleton {
+  width: min(90vw, 780px);
+  height: 160px;
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container);
+}
+@media (min-width: 840px) {
+  .rail-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    color: inherit;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .app[data-compact="true"] { grid-template-columns: 80px minmax(0, 1fr); }
+  .app[data-compact="true"] .drawer :is(.brand > span, .nav-item > span, .drawer-label, .drawer-foot) { display: none; }
+  .app[data-compact="true"] .drawer :is(.brand, .nav-item) { justify-content: center; padding-inline: 0; }
+}
+@media (min-width: 1180px) {
+  .overview-grid { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+  .overview-grid > :is(.two-col, .stat-grid, .hero:only-of-type, [aria-labelledby="how-it-works"]) { grid-column: 1 / -1; }
+  .overview-grid > .hero:not(:has(+ [aria-labelledby="getting-started"])) { grid-column: 1 / -1; }
+  .overview-grid > [aria-labelledby="recent-activity"] { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .nav-item, .stat-card, .search-pill { transition: background-color 140ms, border-color 140ms; }
+}
