@@ -15,3 +15,5 @@ __pycache__/
 
 backend/intelligence/*.db*
 backend/intelligence/.pytest_cache/
+*.egg-info/
+backend/intelligence/build/

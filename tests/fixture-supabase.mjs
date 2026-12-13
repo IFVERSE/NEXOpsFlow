@@ -93,6 +93,8 @@ const server = createServer(async (request, response) => {
       const offset = Number(url.searchParams.get('offset') ?? 0);
       const limit = Number(url.searchParams.get('limit') ?? 25);
       switch (url.pathname) {
+        case '/rest/v1/seo_audit_reports':
+          return [{captured_at:new Date().toISOString(),digest:'fixture',report:{target:'Fixture',groups:['metadata'],checked:['/'],exit_code:1,findings:[{code:'h1',severity:'medium',urls:['/']}]}}];
         case '/rest/v1/seo_candidates': {
           const rows=(await tx.query('select * from seo_candidates where workspace_id=$1',[workspace])).rows;
           return eq(url,'id') ? rows.find(row=>row.id===eq(url,'id') &&

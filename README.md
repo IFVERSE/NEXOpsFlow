@@ -4,6 +4,10 @@ NEXOpsFlow is an operational execution platform built by IRIS. It turns requests
 
 The request-brief workflow executes locally through Python or through the [hosted workers](docs/fly-worker.md). Start a hosted request title with `AI:` to send the description to Groq for a suggested plan. Omit sensitive information. See the [execution architecture](docs/execution-architecture.md).
 
+## Standalone SEO CLI
+
+Install the [read-only SEO CLI](docs/seo-ops/cli.md) with `python -m pip install -e backend/intelligence` in a Python 3.11+ virtual environment. Run `nexops-seo config validate` from the repository root. It reuses the Python crawler and diagnostics without starting Next.js or a worker.
+
 ## Run locally
 
 Install the Node.js dependencies with `npm.cmd ci` in PowerShell. Use a Node.js version supported by the installed Next.js package and Python 3.12 or later.

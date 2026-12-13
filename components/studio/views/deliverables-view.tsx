@@ -42,6 +42,7 @@ export function DeliverablesView({reviews}:{reviews?:boolean}) {
         <p>Compare staged files with live checks or review a workflow before deciding its next step.</p>
         <div style={{display:'flex',gap:12,flexWrap:'wrap'}}>
           <md-filled-button href="/seo-review">Review files</md-filled-button>
+          <md-outlined-button href="/seo-review?view=report">Release report</md-outlined-button>
           <md-outlined-button href="/seo-review?view=agents">Agent workflows</md-outlined-button>
         </div>
       </section>}

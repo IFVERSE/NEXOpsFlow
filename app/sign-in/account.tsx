@@ -17,7 +17,7 @@ const messages: Record<string, string> = {
   'signed-out': 'You have signed out.',
 };
 
-export function AccountPage({ mode, status }: { mode: 'admin' | 'sign-up' | 'sign-in'; status?: string }) {
+export function AccountPage({ mode, status, report }: { mode: 'admin' | 'sign-up' | 'sign-in'; status?: string; report?:boolean }) {
   const signup = mode === 'sign-up';
   const admin = mode === 'admin';
   const enabled = !localExecutionEnabled() && !!serverSupabaseConfig();
@@ -43,6 +43,7 @@ export function AccountPage({ mode, status }: { mode: 'admin' | 'sign-up' | 'sig
       </> : <>
       <form action="/api/v1/session" method="post">
         <input type="hidden" name="action" value={mode} />
+        {report&&<input type="hidden" name="returnTo" value="seo-report"/>}
         <fieldset disabled={!enabled} aria-describedby={enabled ? undefined : 'sign-preview'}>
           <label>Email<input name="email" type="email" autoComplete="username" placeholder="you@example.com" required maxLength={254} /></label>
           <label>Password<input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : 1} placeholder="Enter your password" required maxLength={256} /></label>

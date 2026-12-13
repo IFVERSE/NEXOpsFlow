@@ -10,7 +10,8 @@ export async function POST(request: Request) {
   const redirect = (path: string) => NextResponse.redirect(new URL(path, origin), {
     status: 303, headers: { 'Cache-Control': 'private, no-store' },
   });
-  const response = (status: string) => redirect('/sign-in?status=' + status);
+  let report=false;
+  const response = (status: string) => redirect('/sign-in?status=' + status + (report?'&returnTo=seo-report':''));
   if (localExecutionEnabled() || !serverSupabaseConfig()) return response('unavailable');
   if (request.headers.get('content-type')?.split(';')[0] !== 'application/x-www-form-urlencoded') {
     return new Response('Unsupported content type', { status: 415 });
@@ -19,6 +20,7 @@ export async function POST(request: Request) {
   if (!size || size > 8192) return new Response('Invalid body size', { status: 413 });
   try {
     const form = await request.formData();
+    report=form.get('action')==='sign-in' && form.get('returnTo')==='seo-report';
     const cookieStore = await cookies();
     const supabase = createClient(cookieStore, true);
     if (form.get('action') === 'sign-out') {
@@ -34,6 +36,7 @@ export async function POST(request: Request) {
         .eq('user_id', userId).eq('role', 'super_admin').maybeSingle();
       if (error) return response('role-error');
       if (!data && form.get('action') === 'admin') return response('denied');
+      if (report) return redirect('/seo-review?view=report');
       return redirect(data ? '/admin' : '/#requests');
     };
     const recovery = (status: string) => redirect('/reset-password?status=' + status);

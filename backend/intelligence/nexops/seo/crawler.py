@@ -51,7 +51,8 @@ def parse(url: str, html: str) -> dict:
     return info
 
 async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: float = 0.1, fetcher=fetch,
-                render: str = "auto", max_rendered: int = 30, renderer=None) -> dict:
+                render: str = "auto", max_rendered: int = 30, renderer=None, *,
+                routes=None, sitemap_only=False, include_links=False, discover_maps=True) -> dict:
     """render: auto (only pages that look empty without JavaScript) | always | never"""
     start = normalise(start)
     first = await fetcher(start)
@@ -63,13 +64,20 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
     rp.parse(robots.text.splitlines() if robots.status == 200 else [])
     sitemaps = rp.site_maps() or [origin + "/sitemap.xml"]
     sitemap_urls, queue_maps, seen_maps, sitemap_ok = set(), list(sitemaps), set(), False
+    if not discover_maps:
+        queue_maps.clear()
+    failed_maps = []
     while queue_maps and len(seen_maps) < 10:
         sm = queue_maps.pop(0)
-        if sm in seen_maps or urlsplit(sm).netloc != urlsplit(origin).netloc:
+        if sm in seen_maps:
+            continue
+        if urlsplit(sm).netloc != urlsplit(origin).netloc:
+            failed_maps.append(sm)
             continue
         seen_maps.add(sm)
         r = await fetcher(sm)
         if r.status != 200 or "<loc>" not in r.text:
+            failed_maps.append(sm)
             continue
         sitemap_ok = True
         soup = BeautifulSoup(r.text, "xml")
@@ -81,6 +89,11 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
 
     same = lambda u: urlsplit(u).netloc == urlsplit(origin).netloc
     frontier = [start] + sorted(u for u in sitemap_urls if same(u) and u != start)
+    if sitemap_only:
+        frontier = sorted(u for u in sitemap_urls if same(u))
+    if routes is not None:
+        frontier = list(dict.fromkeys(origin + path for path in routes))
+    seeds = set(frontier)
     seen, pages, disallowed = set(frontier), {}, []
     sem = asyncio.Semaphore(concurrency)
     renderer = renderer or (Renderer(fetcher) if render != "never" else None)
@@ -122,6 +135,8 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
             page.update(parse(r.url, r.text))
             await maybe_render(r.url, page)
         pages[url] = page
+        if sitemap_only or (routes is not None and (not include_links or url not in seeds)):
+            return []
         return page.get("links", [])
 
     try:
@@ -137,5 +152,6 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
         if renderer:
             await renderer.close()
     return {"origin": origin, "start": start, "pages": pages, "robots_ok": robots.status == 200,
+            "failed_maps": failed_maps, "maps_pending": bool(queue_maps),
             "sitemap_ok": sitemap_ok, "sitemap_urls": sorted(sitemap_urls), "disallowed": sorted(disallowed),
             "limit_hit": bool(frontier), "rendered": rendered_count, "render_error": render_error}

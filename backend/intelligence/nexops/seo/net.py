@@ -27,10 +27,12 @@ async def _resolve(host: str, port: int) -> str:
             raise PermissionError(f"refusing to fetch a non-public address for {host}")
     return ips[0]
 
-async def fetch(url: str, max_bytes: int = 2_000_000, max_redirects: int = 5) -> Page:
+async def fetch(url: str, max_bytes: int = 2_000_000, max_redirects: int = 5, *, validate_url=None) -> Page:
     chain, start = [], time.monotonic()
     async with httpx.AsyncClient(timeout=15, follow_redirects=False, trust_env=os.getenv("NEXOPS_PROXY") == "1") as c:
         for _ in range(max_redirects + 1):
+            if validate_url:
+                validate_url(url)
             p = urlsplit(url)
             if p.scheme not in ("http", "https") or not p.hostname or p.username:
                 raise PermissionError(f"unsupported URL: {url}")

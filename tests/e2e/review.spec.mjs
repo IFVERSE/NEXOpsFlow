@@ -3,6 +3,15 @@ import {signIn} from './session-fixture.mjs';
 import {unzipSync,strFromU8} from 'fflate';
 
 test.skip(process.env.NEXOPS_TEST_REVIEW!=='1','Requires isolated review fixtures');
+test('developer link returns a signed-in reviewer to the private report',async ({page})=>{
+  await page.goto('/seo-review?view=report');
+  await expect(page).toHaveURL(/sign-in.*returnTo=seo-report/);
+  await page.getByLabel('Email').fill('reviewer@example.test');
+  await page.getByLabel('Password',{exact:true}).fill('workspace-fixture');
+  await page.getByRole('button',{name:'Sign in',exact:true}).click();
+  await expect(page.getByText(/Quality gate failed/)).toBeVisible({timeout:20000});
+  await expect(page.getByRole('link',{name:'Review public/robots.txt'})).toBeVisible();
+});
 test('reviewer selects a passing revision and exports only after approval',async ({page})=>{
   await signIn(page,'reviewer');
   await page.getByText('Skip tour',{exact:true}).click();

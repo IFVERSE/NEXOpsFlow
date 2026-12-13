@@ -5,6 +5,8 @@ import { access, problem, technical } from './data';
 import { review } from './actions';
 import AgentPanel from '../workspace/agent-panel';
 import Queue, { Findings } from './queue';
+import Report from './report';
+import {redirect} from 'next/navigation';
 
 const messages: Record<string,string> = {
   saved:'Revision recorded.', unsaved:'Save your correction separately before reviewing.',
@@ -26,15 +28,22 @@ Sitemap: https://www.examtice.com/sitemap.xml
 
 export default async function Page({searchParams}:{searchParams:Promise<{file?:string;result?:string;fix?:string;view?:string}>}) {
   const session=await access();
+  const query=await searchParams;
+  const reportView=query.view==='report';
+  if(reportView&&session.state==='signed-out') redirect('/sign-in?returnTo=seo-report');
   if(session.state!=='ready') return <WorkspaceState state={session.state}/>;
   const db=session.supabase;
-  const query=await searchParams;
   const agents=query.view==='agents';
   const navigation=<nav aria-label="Review centre" className="flex flex-wrap gap-2">
-    <Link href="/seo-review" className={agents||query.file?'btn btn-outline':'btn'}>All files</Link>
+    <Link href="/seo-review" className={agents||reportView||query.file?'btn btn-outline':'btn'}>All files</Link>
+    <Link href="/seo-review?view=report" className={reportView?'btn':'btn btn-outline'}>Release report</Link>
     <Link href="/seo-review?view=agents" className={agents?'btn':'btn btn-outline'}>Agent workflows</Link>
     <Link href="/#deliverables" className="btn btn-outline">Studio deliverables</Link>
   </nav>;
+  if(reportView) return <section className="key-page">
+    <h1>Examtice · SEO release report</h1>{navigation}
+    <Report/>
+  </section>;
   if(agents) return <section className="key-page">
     <h1>Examtice · Agent review</h1>{navigation}
     <p>Choose an Engineering workflow. Review its tasks, deliverables and history before deciding a pending action. File handoff requires separate approval.</p>

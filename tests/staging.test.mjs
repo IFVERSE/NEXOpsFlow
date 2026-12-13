@@ -20,6 +20,13 @@ test('engineering review is scoped and a correction invalidates an approval', as
     await assert.rejects(approve(),/Fresh passing/);
     await db.query(`insert into seo_checks(candidate,revision,live_content,report) values ($1,1,'test','{"ready":true}')`,[robots]);
     await approve();
+    await db.query(`insert into seo_audit_reports(workspace_id,captured_at,digest,report) values
+      ($1,now(),repeat('a',64),'{"schema":1,"complete":true,"target":"https://www.examtice.com","exit_code":1,"checked":["/"],"groups":["metadata"],"findings":[]}')`,[ws]);
+    const reports=uid=>asUser(db,uid,tx=>tx.query('select * from seo_audit_reports'));
+    assert.equal((await reports(ids.reviewer)).rows.length,1);
+    assert.equal((await reports(ids.member)).rows.length,0);
+    assert.equal((await reports(ids.outsider)).rows.length,0);
+    await assert.rejects(asUser(db,ids.reviewer,tx=>tx.query('delete from seo_audit_reports')));
     assert.equal((await asUser(db,ids.outsider,tx=>tx.query('select * from seo_reviews'))).rows.length,0);
   } finally {await db.close();}
 });
