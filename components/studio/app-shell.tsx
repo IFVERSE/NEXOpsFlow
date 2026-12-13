@@ -24,7 +24,7 @@ import { KnowledgeView } from './views/knowledge-view';
 
 function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
   return (
-    <a className="nav-item" aria-label={label} href={href} aria-current={active ? 'page' : undefined} onClick={onNavigate} title={title || label}>
+    <a className="nav-item" aria-label={label} aria-description={title} href={href} aria-current={active ? 'page' : undefined} onClick={onNavigate} title={label}>
       <md-ripple />
       <md-focus-ring />
       <md-icon aria-hidden="true">{icon}</md-icon>
@@ -46,8 +46,11 @@ function Shell({ access }: { access: Access }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const tourChecked = useRef(false);
   const main = useRef<HTMLElement>(null);
+  const drawerRef = useRef<HTMLElement>(null);
+  const drawerTrigger = useRef<HTMLElement | null>(null);
+  const drawerWasOpen = useRef(false);
 
-  const active: NavKey = route.name === 'task' ? 'tasks' : route.name;
+  const active: NavKey = route.name === 'task' ? 'tasks' : route.name === 'tasks' && route.tab === 'requests' ? 'requests' : route.name;
   const label = active === 'settings' ? 'Settings' : navigation.find((item) => item.key === active)?.label ?? 'Overview';
 
   useEffect(() => {
@@ -63,16 +66,46 @@ function Shell({ access }: { access: Access }) {
   }, [ready, progress.tourDone]);
 
   useEffect(() => {
+    if (drawerOpen) {
+      drawerWasOpen.current = true;
+      const frame = window.requestAnimationFrame(() => drawerRef.current?.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus());
+      return () => window.cancelAnimationFrame(frame);
+    }
+    if (drawerWasOpen.current) {
+      drawerWasOpen.current = false;
+      drawerTrigger.current?.focus();
+    }
+  }, [drawerOpen]);
+
+  useEffect(() => {
     function onKey(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
         setSearchOpen(true);
       }
       if (event.key === 'Escape') setDrawerOpen(false);
+      if (event.key === 'Tab' && drawerOpen && drawerRef.current) {
+        const focusable = Array.from(drawerRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
+          .filter((element) => element.offsetParent !== null);
+        const first = focusable[0];
+        const last = focusable.at(-1);
+        if (!drawerRef.current.contains(document.activeElement)) { event.preventDefault(); (event.shiftKey ? last : first)?.focus(); }
+        else if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+        else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      }
+    }
+    function keepFocusInside(event: FocusEvent) {
+      if (drawerOpen && drawerRef.current && !drawerRef.current.contains(event.target as Node)) {
+        drawerRef.current.querySelector<HTMLElement>('a[href], button:not([disabled])')?.focus();
+      }
     }
     document.addEventListener('keydown', onKey);
-    return () => document.removeEventListener('keydown', onKey);
-  }, []);
+    document.addEventListener('focusin', keepFocusInside);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('focusin', keepFocusInside);
+    };
+  }, [drawerOpen]);
 
   const finishTour = useCallback(() => {
     setTourOpen(false);
@@ -115,40 +148,58 @@ function Shell({ access }: { access: Access }) {
   else if (route.name === 'settings') view = <SettingsView onTour={() => setTourOpen(true)} />;
   else view = <OverviewView onTour={() => setTourOpen(true)} />;
 
-  const bottomItems = navigation.filter((item) => ['overview', 'workspace', 'tasks', 'deliverables'].includes(item.key));
+  const bottomItems = navigation.filter((item) => ['overview', 'workspace', 'requests', 'deliverables'].includes(item.key));
   const closeDrawer = () => setDrawerOpen(false);
+  const openDrawer = (trigger: HTMLElement) => {
+    drawerTrigger.current = trigger;
+    setDrawerOpen(true);
+  };
 
   return (
     <div className="app" data-compact={compact} data-drawer={drawerOpen ? 'open' : 'closed'}>
-      <button
-        type="button"
+      <a
         className="skip-link md-typescale-label-large"
-        onClick={() => {
-          main.current?.focus();
-        }}
+        href="#main-content"
+        onClick={() => main.current?.focus()}
       >
         Skip to content
-      </button>
+      </a>
 
-      <aside className="drawer" id="drawer" aria-label="Main navigation">
-        <a className="brand" href="#overview" onClick={closeDrawer} aria-label={brand.name + ' home'}>
+      <aside ref={drawerRef} className="drawer" id="drawer" role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label={drawerOpen ? 'Menu' : 'Main navigation'}>
+        <a className="brand" href="#overview" onClick={closeDrawer}>
           <img src="/assets/logo.svg" alt="" width="40" height="40" />
           <span>
             <span className="md-typescale-title-large brand-name">{brand.name}</span>
             <span className="md-typescale-label-medium brand-tagline">{brand.tagline}</span>
           </span>
         </a>
-        <nav aria-label="Primary">
+        <nav aria-label="Primary navigation">
+          <p className="md-typescale-label-medium drawer-label drawer-section-label">Workspace</p>
           <ul className="nav-list">
-            {navigation.map((item) => (
+            {navigation.slice(0, 5).map((item) => (
               <li key={item.key}>
                 <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
               </li>
             ))}
+          </ul>
+          <p className="md-typescale-label-medium drawer-label drawer-section-label">Intelligence</p>
+          <ul className="nav-list">
+            {navigation.slice(5).map((item) => (
+              <li key={item.key}>
+                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
+              </li>
+            ))}
+          </ul>
+        </nav>
+        {(access.signedIn || access.reviews) && <nav aria-label="Operations">
+          <p className="md-typescale-label-medium drawer-label drawer-section-label">Operations</p>
+          <ul className="nav-list">
             {access.signedIn && <li><NavLink href="/workspace" icon="domain" label="Workspaces and websites" active={false} onNavigate={closeDrawer} /></li>}
             {access.reviews && <li><NavLink href="/seo-review" icon="fact_check" label="Examtice review" active={false} onNavigate={closeDrawer} /></li>}
-            <li><NavLink href="#settings" icon="settings" label="Settings" active={active === 'settings'} onNavigate={closeDrawer} /></li>
           </ul>
+        </nav>}
+        <nav aria-label="Preferences">
+          <ul className="nav-list"><li><NavLink href="#settings" icon="settings" label="Settings" active={active === 'settings'} onNavigate={closeDrawer} /></li></ul>
         </nav>
         {canAdminister && (
           <nav aria-label="Administration" className="drawer-admin">
@@ -166,11 +217,11 @@ function Shell({ access }: { access: Access }) {
           aria-controls="drawer" aria-expanded={!compact} onClick={() => setCompact(!compact)}>
           <md-icon aria-hidden="true">{compact ? 'left_panel_open' : 'left_panel_close'}</md-icon>
         </button>
-        <md-icon-button className="menu-button" onclick={() => setDrawerOpen(true)} aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-controls="drawer">
+        <md-icon-button className="menu-button" onclick={(event: Event) => openDrawer(event.currentTarget as HTMLElement)} aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-controls="drawer">
           <md-icon>menu</md-icon>
         </md-icon-button>
         <span className="md-typescale-title-large app-bar-title">{label}</span>
-        <button type="button" className="search-pill" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions">
+        <button type="button" className="search-pill" onClick={() => setSearchOpen(true)} aria-label="Search or jump to… Ctrl K">
           <md-ripple />
           <md-focus-ring />
           <md-icon aria-hidden="true">search</md-icon>
@@ -179,10 +230,10 @@ function Shell({ access }: { access: Access }) {
         </button>
         <div className="app-bar-actions">
           <md-icon-button className="search-icon" onclick={() => setSearchOpen(true)} aria-label="Search pages and actions">
-            <md-icon>search</md-icon>
+            <md-icon aria-hidden="true">search</md-icon>
           </md-icon-button>
           <md-icon-button onclick={() => navigate('knowledge')} aria-label="Help and guides">
-            <md-icon>help</md-icon>
+            <md-icon aria-hidden="true">help</md-icon>
           </md-icon-button>
           <ThemeToggle />
           {access.admin && <a className="session-link" href="/admin">Admin</a>}
@@ -202,25 +253,25 @@ function Shell({ access }: { access: Access }) {
               </div>
               <md-divider />
               <md-menu-item onclick={() => setTourOpen(true)}>
-                <md-icon slot="start">tour</md-icon>
+                <md-icon slot="start" aria-hidden="true">tour</md-icon>
                 <div slot="headline">Take the guided tour</div>
               </md-menu-item>
               <md-menu-item onclick={() => navigate('knowledge')}>
-                <md-icon slot="start">menu_book</md-icon>
+                <md-icon slot="start" aria-hidden="true">menu_book</md-icon>
                 <div slot="headline">Knowledge Centre</div>
               </md-menu-item>
               {canAdminister && (
                 <md-menu-item onclick={() => location.assign(access.admin ? '/admin' : '/settings')}>
-                  <md-icon slot="start">settings</md-icon>
+                  <md-icon slot="start" aria-hidden="true">settings</md-icon>
                   <div slot="headline">Administration</div>
                 </md-menu-item>
               )}
               {!access.signedIn && <md-menu-item href="/sign-up">
-                <md-icon slot="start">person_add</md-icon>
+                <md-icon slot="start" aria-hidden="true">person_add</md-icon>
                 <div slot="headline">Create account</div>
               </md-menu-item>}
               {!access.signedIn && <md-menu-item href="/sign-in">
-                <md-icon slot="start">login</md-icon>
+                <md-icon slot="start" aria-hidden="true">login</md-icon>
                 <div slot="headline">Workspace sign-in</div>
               </md-menu-item>}
             </md-menu>
@@ -244,11 +295,11 @@ function Shell({ access }: { access: Access }) {
         </div>
       </main>
 
-      <nav className="bottom-bar" aria-label="Primary">
+      <nav className="bottom-bar" aria-label="Primary navigation">
         {bottomItems.map((item) => (
           <NavLink key={item.key} href={item.href} icon={item.icon} label={item.key === 'workspace' ? 'Workspace' : item.key === 'tasks' ? 'Tasks' : item.label} active={active === item.key} />
         ))}
-        <button type="button" className="nav-item" onClick={() => setDrawerOpen(true)} aria-label="More sections">
+        <button type="button" className="nav-item" onClick={(event) => openDrawer(event.currentTarget)} aria-label="More">
           <md-ripple />
           <md-focus-ring />
           <md-icon aria-hidden="true">more_horiz</md-icon>

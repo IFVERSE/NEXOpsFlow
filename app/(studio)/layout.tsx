@@ -19,8 +19,10 @@ export const viewport = { viewportFit: 'cover' };
 
 const theme = `try {
   const choice = localStorage.getItem('nexopsflow-theme') ?? localStorage.getItem('theme');
-  document.documentElement.classList.toggle('dark', choice !== 'light');
-} catch { document.documentElement.classList.add('dark'); }`;
+  const selected = choice === 'light' || choice === 'dark' ? choice : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.classList.toggle('dark', selected === 'dark');
+  document.documentElement.dataset.theme = selected;
+} catch { document.documentElement.classList.add('dark'); document.documentElement.dataset.theme = 'dark'; }`;
 
 export default function StudioLayout({ children }: { children: ReactNode }) {
   return <html lang="en" suppressHydrationWarning>

@@ -198,7 +198,14 @@ export function StoreProvider({ children, admin, initial }: { children: ReactNod
     setData((current) => ({ ...current, active: id, organizations: [...current.organizations, { id, name, template }] }));
   }, []);
 
-  const updateProgress = useCallback((patch: Partial<Progress>) => setProgress((current) => ({ ...current, ...patch })), []);
+  const updateProgress = useCallback((patch: Partial<Progress>) => {
+    try {
+      const saved = localStorage.getItem(progressKey);
+      const current = saved ? { ...initialProgress, ...(JSON.parse(saved) as Partial<Progress>) } : initialProgress;
+      localStorage.setItem(progressKey, JSON.stringify({ ...current, ...patch }));
+    } catch {}
+    setProgress((current) => ({ ...current, ...patch }));
+  }, []);
 
   const value = useMemo<StoreValue>(() => {
     const organization = data.organizations.find((item) => item.id === data.active) ?? initialOrganization;

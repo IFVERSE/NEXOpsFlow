@@ -10,17 +10,18 @@ export function ThemeToggle() {
   }, []);
 
   function toggle() {
-    const next = !isDark;
+    const next = !document.documentElement.classList.contains('dark');
     setIsDark(next);
     document.documentElement.classList.toggle('dark', next);
+    document.documentElement.dataset.theme = next ? 'dark' : 'light';
     try {
       localStorage.setItem('nexopsflow-theme', next ? 'dark' : 'light');
     } catch {}
   }
 
   return (
-    <md-icon-button onclick={toggle} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}>
-      <md-icon>{isDark ? 'light_mode' : 'dark_mode'}</md-icon>
-    </md-icon-button>
+    <button type="button" className="theme-toggle" onClick={toggle} aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'} title={isDark ? 'Switch to light theme' : 'Switch to dark theme'} aria-pressed={isDark}>
+      <md-icon aria-hidden="true">{isDark ? 'light_mode' : 'dark_mode'}</md-icon>
+    </button>
   );
 }

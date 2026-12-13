@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useStore } from '@/components/studio/lib/store';
 import { currentUser, organizationTemplates } from '@/components/studio/lib/workspace-data';
 import { Banner, PageHeader, SectionTitle } from '../ui';
+import { SoundSettings } from '../sound-settings';
 
 const tabs = ['Organization', 'Members', 'Integrations'] as const;
 
@@ -29,6 +30,7 @@ export function SettingsView({ onTour }: { onTour: () => void }) {
       <div className="stack">
         <PageHeader title="Settings" subtitle="Manage your account and workspace experience." />
         {preferences}
+        <SoundSettings />
       </div>
     );
   }
@@ -58,6 +60,7 @@ export function SettingsView({ onTour }: { onTour: () => void }) {
     <div className="stack">
       <PageHeader title="Settings" subtitle="Manage your account and workspace experience." />
       {preferences}
+      <SoundSettings />
       <Banner>Sample organizations and members only. Use Administration for live permissions.</Banner>
       <md-tabs active-tab-index={tab} onchange={(event: Event) => setTab((event.target as HTMLElement & { activeTabIndex: number }).activeTabIndex)} aria-label="Administration sections">
         {tabs.map((item) => (

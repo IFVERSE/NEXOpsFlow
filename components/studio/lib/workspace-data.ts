@@ -1,6 +1,7 @@
 export const navigation = [
   { key: 'overview', label: 'Overview', icon: 'space_dashboard', href: '#overview', purpose: 'Your personal dashboard and summaries' },
   { key: 'workspace', label: 'My Workspace', icon: 'workspaces', href: '#workspace', purpose: 'Your assigned functional workspace' },
+  { key: 'requests', label: 'Request Centre', icon: 'add_task', href: '#requests', purpose: 'Submit objectives and monitor recorded execution' },
   { key: 'tasks', label: 'Tasks & Workflow', icon: 'task_alt', href: '#tasks', purpose: 'Tasks, progress and handovers' },
   { key: 'deliverables', label: 'Deliverables', icon: 'inventory_2', href: '#deliverables', purpose: 'Submitted and approved outputs' },
   { key: 'performance', label: 'Performance', icon: 'monitoring', href: '#performance', purpose: 'Relevant analytics and KPIs' },

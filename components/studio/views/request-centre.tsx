@@ -1,10 +1,11 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { priorities } from '@/app/operations-contract';
 import type { Operation, Operations, Priority, Submission } from '@/app/operations-contract';
 import { useStore } from '@/components/studio/lib/store';
 import { Banner, EmptyState, SectionTitle } from '../ui';
+import { playUiSound } from '@/components/studio/lib/sound';
 
 const endpoint = '/api/v1/operations';
 const runLabels = { queued: 'Queued', running: 'Running', succeeded: 'Completed', failed: 'Failed' } as const;
@@ -36,6 +37,7 @@ export function RequestCentre() {
   const [priority, setPriority] = useState<Priority>('normal');
   const [titleError, setTitleError] = useState('');
   const [descriptionError, setDescriptionError] = useState('');
+  const previousStatuses = useRef(new Map<string, string>());
 
   useEffect(() => {
     const controller = new AbortController();
@@ -60,6 +62,20 @@ export function RequestCentre() {
     const timer = window.setTimeout(() => setReload(value => value + 1), 5000);
     return () => window.clearTimeout(timer);
   }, [data, error]);
+
+  useEffect(() => {
+    if (!data) return;
+    for (const item of data.requests) {
+      const previous = previousStatuses.current.get(item.id);
+      const current = item.run.status;
+      if (previous && previous !== current) {
+        if (current === 'running') playUiSound('execution-started');
+        else if (current === 'succeeded') playUiSound('execution-completed');
+        else if (current === 'failed') playUiSound('execution-failed');
+      }
+      previousStatuses.current.set(item.id, current);
+    }
+  }, [data]);
 
   function refresh() {
     setError('');

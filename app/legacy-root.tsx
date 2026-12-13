@@ -30,7 +30,7 @@ const initializeTheme = `(() => {
     let saved;
     try { saved = localStorage.getItem('nexopsflow-theme'); } catch {}
     document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
-      ? saved : 'dark';
+      ? saved : preference.matches ? 'dark' : 'light';
   };
   sync();
   preference.addEventListener('change', sync);

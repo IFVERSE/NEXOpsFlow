@@ -18,6 +18,7 @@
   border-radius: 20px;
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
+  text-decoration: none;
   cursor: pointer;
 }
 .skip-link:focus {
@@ -266,7 +267,7 @@
     padding-inline: 8px 16px;
   }
 }
-@media (min-width: 840px) {
+@media (min-width: 768px) {
   .app {
     grid-template-columns: 280px minmax(0, 1fr);
     grid-template-areas: 'drawer bar' 'drawer main';
@@ -348,7 +349,7 @@ md-icon {
   color: var(--md-sys-color-on-surface);
   min-width: 0;
 }
-@media (min-width: 840px) {
+@media (min-width: 768px) {
   .card {
     padding: 24px;
   }
