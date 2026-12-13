@@ -33,7 +33,7 @@ function NavLink({ href, icon, label, active, onNavigate, title }: { href: strin
   );
 }
 
-type Access = { admin: boolean; settings: boolean; signedIn: boolean; initial?: TaskList | null };
+type Access = { admin: boolean; settings: boolean; signedIn: boolean; reviews?: boolean; initial?: TaskList | null };
 
 function Shell({ access }: { access: Access }) {
   const route = useRoute();
@@ -108,7 +108,7 @@ function Shell({ access }: { access: Access }) {
   } else if (route.name === 'workspace') view = <WorkspaceView key={route.key ?? assignedWorkspace.key} workspaceKey={route.key} />;
   else if (route.name === 'tasks') view = <TasksView key={route.tab + String(route.create)} tab={route.tab} create={route.create} />;
   else if (route.name === 'task') view = <TaskDetail key={route.id} id={route.id} />;
-  else if (route.name === 'deliverables') view = <DeliverablesView />;
+  else if (route.name === 'deliverables') view = <DeliverablesView reviews={access.reviews} />;
   else if (route.name === 'performance') view = <PerformanceView />;
   else if (route.name === 'knowledge') view = <KnowledgeView onTour={() => setTourOpen(true)} />;
   else if (route.name === 'settings' && access.signedIn) view = <a href={access.admin ? '/admin' : '/settings'}>Open administration</a>;
@@ -145,6 +145,7 @@ function Shell({ access }: { access: Access }) {
                 <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
               </li>
             ))}
+            {access.reviews && <li><NavLink href="/seo-review" icon="fact_check" label="Examtice review" active={false} onNavigate={closeDrawer} /></li>}
             <li><NavLink href="#settings" icon="settings" label="Settings" active={active === 'settings'} onNavigate={closeDrawer} /></li>
           </ul>
         </nav>

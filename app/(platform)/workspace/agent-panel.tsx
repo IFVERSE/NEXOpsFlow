@@ -8,7 +8,7 @@ type Detail = {
   id:string; status:string; owner:boolean;
   tasks:{key:string; title:string; kind:string; status:string; attempts:number}[];
   questions:{id:string; question:string; options:string[]}[];
-  approvals:{id:string; status:string; hash:string; risk:string}[];
+  approvals:{id:string; status:string; hash:string; risk:string; subject?:Record<string,unknown>; next_steps?:string[]; note?:string}[];
   deliverables:{id:string; title:string; content:unknown; version:number}[];
   events:{type:string; ts:number}[];
 };
@@ -35,6 +35,7 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
       const list = await command(workspace,{action:'list'});
       if (list.error) throw Error(list.error);
       const rows:Run[] = list.data.runs;
+      rows.sort((a,b)=>Number(b.status==='needs_approval')-Number(a.status==='needs_approval'));
       const id = rows.find(r=>r.id===selected)?.id ?? rows[0]?.id;
       const next = id ? await command(workspace,{action:'view',request:id}) : undefined;
       if (next?.error) throw Error(next.error);
@@ -105,6 +106,7 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
     {error && <p role="alert">{error}</p>}
     {(busy||loading) && <p role="status">Contacting the worker…</p>}
     {!loading && !error && !runs.length && <p>No workflows yet. Start one from Tools.</p>}
+    {!!runs.length && <p>{runs.filter(run=>run.status==='needs_approval').length} awaiting approval · {runs.length} recent workflows</p>}
     {!!runs.length && <label>Recent workflows<select disabled={busy} value={detail?.id ?? selected} onChange={e=>{
       setDetail(undefined); setSelected(e.target.value); setReply(''); setError('');
     }}>{runs.map(run=><option key={run.id} value={run.id}>{pretty(run.status)} · {run.text.slice(0,90)}</option>)}</select></label>}
@@ -125,13 +127,22 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
       </details>)}
       {detail.approvals.map(a=><div key={a.id}>
         <p>Decision · {a.status} · {a.risk} risk</p>
-        {role!=='member' && a.status==='pending' && <form className="key-form" onSubmit={event=>{
+        {a.note&&<p>{a.note}</p>}
+        {a.status==='pending' && (a.subject ? <>
+          <h4>Proposed work</h4>
+          <pre className="whitespace-pre-wrap break-all max-h-96 overflow-auto">{JSON.stringify(a.subject,null,2)}</pre>
+          <p>After approval · {a.next_steps?.join(', ') || 'Continue workflow'}</p>
+          <p>Approval releases the next step. External publication still requires a human.</p>
+          <details><summary>Revision fingerprint</summary><code className="break-all">{a.hash}</code></details>
+        </> : <p role="alert">Verified proposal unavailable. Refresh before deciding.</p>)}
+        {role!=='member' && a.status==='pending' && a.subject && <form key={a.hash} className="key-form" onSubmit={event=>{
           event.preventDefault();
           const submitter=(event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
           void act({action:'decide',target:a.id,digest:a.hash,approval:submitter?.value==='approve',
             value:String(new FormData(event.currentTarget).get('value'))});
         }}>
-          <label>Review note<input name="value" required maxLength={2000}/></label>
+          <label><input type="checkbox" required/> I reviewed this proposal and its next step.</label>
+          <label>Review note<input name="value" required pattern=".*\S.*" maxLength={2000}/></label>
           <button className="btn" value="approve" disabled={busy}>Approve reviewed version</button>
           <button className="btn btn-outline" value="reject" disabled={busy}>Reject</button>
         </form>}

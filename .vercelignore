@@ -1,4 +1,6 @@
 .env*
+.pytest_cache
+**/.pytest_cache
 .sprite
 .agents
 .vscode

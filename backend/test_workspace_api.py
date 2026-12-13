@@ -32,6 +32,8 @@ def test_workflow_boundaries(monkeypatch):
         view = call("view", request=rid)
         assert view["status"] == "needs_approval"
         approval = view["approvals"][0]
+        assert api.digest(approval["subject"]) == approval["hash"]
+        assert approval["next_steps"] == ["Write and publish"]
         choice = dict(request=rid, target=approval["id"], approval=True, digest=approval["hash"])
         with pytest.raises(HTTPException):
             call("decide", **choice)

@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field
 
 from hosted_worker import main
 from intelligence.nexops.engine import Engine
+from intelligence.nexops.orchestrator import digest
 from intelligence.nexops.store import as_org
 
 
@@ -100,9 +101,21 @@ def dispatch(e, cmd, uid, role):
     owner = req["owner"] == uid
     if cmd.action == "view":
         view = e.view(rid)
+        approvals = []
+        for item in view["approvals"]:
+            decision = dict(item)
+            if item["status"] == "pending":
+                task = next(t for t in view["tasks"] if t["key"] == item["task_key"])
+                subject = e.orch.subject(task)
+                if digest(subject) == item["hash"]:
+                    decision["subject"] = subject
+                    ready = {t["key"] for t in view["tasks"] if t["status"] == "succeeded"} | {task["key"]}
+                    decision["next_steps"] = [t["title"] for t in view["tasks"]
+                                              if task["key"] in t["deps"] and set(t["deps"]) <= ready]
+            approvals.append(decision)
         return {"id": rid, "status": req["status"], "owner": owner,
                 "tasks": [{k: t[k] for k in ("key", "title", "status", "kind", "attempts")} for t in view["tasks"]],
-                "questions": view["questions"], "approvals": view["approvals"],
+                "questions": view["questions"], "approvals": approvals,
                 "deliverables": view["deliverables"],
                 "events": [{"type": ev["type"], "ts": ev["ts"]} for ev in store.events(rid)[-40:]]}
     if cmd.action == "ask":

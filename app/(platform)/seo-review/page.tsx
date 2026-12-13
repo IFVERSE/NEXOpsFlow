@@ -3,6 +3,8 @@ import {createHash} from 'node:crypto';
 import { WorkspaceState } from '../workspace/workspace-state';
 import { access, problem, technical } from './data';
 import { review } from './actions';
+import AgentPanel from '../workspace/agent-panel';
+import Queue, { Findings } from './queue';
 
 const messages: Record<string,string> = {
   saved:'Revision recorded.', unsaved:'Save your correction separately before reviewing.',
@@ -22,16 +24,54 @@ Disallow: /unsubscribe
 Sitemap: https://www.examtice.com/sitemap.xml
 `;
 
-export default async function Page({searchParams}:{searchParams:Promise<{file?:string;result?:string;fix?:string}>}) {
+export default async function Page({searchParams}:{searchParams:Promise<{file?:string;result?:string;fix?:string;view?:string}>}) {
   const session=await access();
   if(session.state!=='ready') return <WorkspaceState state={session.state}/>;
   const db=session.supabase;
   const query=await searchParams;
+  const agents=query.view==='agents';
+  const navigation=<nav aria-label="Review centre" className="flex flex-wrap gap-2">
+    <Link href="/seo-review" className={agents||query.file?'btn btn-outline':'btn'}>All files</Link>
+    <Link href="/seo-review?view=agents" className={agents?'btn':'btn btn-outline'}>Agent workflows</Link>
+    <Link href="/#deliverables" className="btn btn-outline">Studio deliverables</Link>
+  </nav>;
+  if(agents) return <section className="key-page">
+    <h1>Examtice · Agent review</h1>{navigation}
+    <p>Choose an Engineering workflow. Review its tasks, deliverables and history before deciding a pending action. File handoff requires separate approval.</p>
+    <AgentPanel workspace={session.team.id} role={session.team.role} area="deliverables"/>
+  </section>;
   const {data:files,error}=await db.from('seo_candidates').select('*').eq('workspace_id',session.team.id).order('path');
   if(error) return <WorkspaceState state="unavailable"/>;
-  if(!files?.length) return <p>No files staged.</p>;
+  if(!files?.length) return <>{navigation}<p>No files staged.</p></>;
   files.sort((a,b)=>Number(technical.includes(b.path))-Number(technical.includes(a.path)));
-  const f=files.find(row=>row.id===query.file)??files[0];
+  if(!query.file){
+    const items=await Promise.all(files.map(async row=>{
+      const path:string=row.path;
+      const isTech=technical.includes(path);
+      const group=isTech?'Crawling and indexing':path.startsWith('pages/')?'Pages and routing':
+        path.startsWith('components/')?'Components':path.startsWith('lib/')?'Data and metadata':'Configuration and guides';
+      const issue=problem(path,row.content);
+      let label=issue?'Needs correction':'Manual review';
+      let summary=issue||row.note||'Review compatibility with the private site before merging.';
+      if(isTech){
+        const {data:c,error}=await db.from('seo_checks').select('checked_at,report').eq('candidate',row.id)
+          .eq('revision',row.revision).order('id',{ascending:false}).limit(1).maybeSingle();
+        label=error?'Check unavailable':!c?'Awaiting checks':Date.now()-Date.parse(c.checked_at)>86400000?'Check expired':
+          c.report.ready&&!issue?'Ready for review':'Needs correction';
+        if(c?.report.pages.length) summary=c.report.pages.length+' pages checked · '+c.report.issues.length+' findings. '+summary;
+      }
+      if(row.state!=='staged') label=({approved:'Approved for handoff',changes_requested:'Changes requested',pushed:'Push reported'} as Record<string,string>)[row.state];
+      else if(row.editor===session.userId) label='Another reviewer needed';
+      return {id:row.id,path,revision:row.revision,changed:row.original!==row.content,group,label,summary};
+    }));
+    return <section className="key-page" style={{overflowWrap:'anywhere'}}>
+      <h1>Examtice · Review centre</h1>{navigation}
+      <p>Compare proposed changes with the original upload and recorded checks. Approval unlocks a private handoff. Deployment stays with the site developer.</p>
+      <Queue items={items}/>
+    </section>;
+  }
+  const f=files.find(row=>row.id===query.file);
+  if(!f) return <>{navigation}<p role="alert">File unavailable. Select a current revision.</p></>;
   const [checks,history]=await Promise.all([
     db.from('seo_checks').select('*').eq('candidate',f.id).order('id',{ascending:false}).limit(1),
     db.from('seo_reviews').select('revision,state,note,created_at').eq('candidate',f.id).order('id',{ascending:false})
@@ -41,10 +81,12 @@ export default async function Page({searchParams}:{searchParams:Promise<{file?:s
   const report=check?.report;
   const current=check?.revision===f.revision;
   const issue=problem(f.path,f.content);
-  const blocked=issue||f.editor===session.userId||f.state!=='staged'||(technical.includes(f.path)&&(!current||!report?.ready));
+  const expired=current&&Date.now()-Date.parse(check.checked_at)>86400000;
+  const blocked=issue||f.editor===session.userId||f.state!=='staged'||(technical.includes(f.path)&&(!current||!report?.ready||expired));
   const fix=query.fix==='robots'&&f.path===technical[0];
   return <section className="card" style={{padding:'clamp(12px,3vw,32px)',overflowWrap:'anywhere'}}>
     <h1>Examtice · SEO review</h1>
+    {navigation}
     <p>{files.length} files staged · {files.filter(row=>row.state==='approved').length} approved · Private repository handoff</p>
     <p>Start with robots.txt and sitemap.xml. Approval enables export. Your supervisor controls the private repository and deployment.</p>
     <div style={{display:'flex',flexWrap:'wrap',gap:24,marginTop:20}}>
@@ -58,6 +100,8 @@ export default async function Page({searchParams}:{searchParams:Promise<{file?:s
         <h2>{f.path} · v{f.revision}</h2>
         <p role="status">{messages[query.result??'']}</p>
         <p>{f.note}</p>
+        {expired&&<p role="alert">Live check expired. A fresh passing check is required.</p>}
+        {report?.pages?.length>0&&<Findings key={f.id} pages={report.pages}/>}
         {issue&&<p role="alert">{issue}</p>}
         {!technical.includes(f.path)&&<p>Pages Router pack. Merge manually. Verify PracticeTestUI, logo, OG image, analytics and data sources in the private build.</p>}
         {technical.includes(f.path)&&!current&&<p>Waiting for live checks. Refresh for results.</p>}
@@ -86,7 +130,7 @@ export default async function Page({searchParams}:{searchParams:Promise<{file?:s
           <div style={{display:'flex',flexWrap:'wrap',gap:8}}>
             <button className="btn btn-outline" name="decision" value="edit">Save correction</button>
             <button className="btn btn-outline" name="decision" value="changes_requested">Request changes</button>
-            <button className="btn" disabled={Boolean(blocked)} name="decision" value="approved">Approve revision</button>
+            <button className="btn" disabled={Boolean(blocked)} name="decision" value="approved">Approve v{f.revision} for handoff</button>
             {f.state==='approved'&&<>
               <a className="btn" href={'/seo-review/export?id='+f.id+'&revision='+f.revision}>Download approved ZIP</a>
               <button className="btn btn-outline" name="decision" value="pushed">Record reported push</button>

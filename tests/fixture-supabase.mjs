@@ -6,6 +6,13 @@ const db = await openDatabase();
 await db.exec('alter table auth.users add email text, add email_confirmed_at timestamptz, add last_sign_in_at timestamptz');
 await db.query("insert into user_roles values ($1,'super_admin')", [ids.admin]);
 const secret = randomBytes(32);
+if (process.env.NEXOPS_TEST_REVIEW === '1') {
+  await db.query("update organizations set name='Examtice' where id=$1",[ids.organization]);
+  const ws=(await db.query("insert into workspaces(organization_id,key) values($1,'workspace-7') returning id",[ids.organization])).rows[0].id;
+  await db.query("insert into workspace_members values($1,$2,$3,'reviewer')",[ws,ids.organization,ids.reviewer]);
+  await db.query("insert into seo_candidates(workspace_id,path,original,content) values ($1,'public/robots.txt','fixture','corrected fixture'),($1,'public/sitemap.xml','fixture','fixture')",[ws]);
+  await db.query(`insert into seo_checks(candidate,revision,live_content,report) select id,1,'fixture',jsonb_build_object('ready',path='public/robots.txt','issues',jsonb_build_array(),'pages',jsonb_build_array()) from seo_candidates`);
+}
 const accounts = new Map(['member', 'reviewer', 'admin', 'outsider'].map((name) => [
   `${name}@example.test`,
   { id: ids[name], email: `${name}@example.test`, role: 'authenticated', aud: 'authenticated',
@@ -86,6 +93,21 @@ const server = createServer(async (request, response) => {
       const offset = Number(url.searchParams.get('offset') ?? 0);
       const limit = Number(url.searchParams.get('limit') ?? 25);
       switch (url.pathname) {
+        case '/rest/v1/seo_candidates': {
+          const rows=(await tx.query('select * from seo_candidates where workspace_id=$1',[workspace])).rows;
+          return eq(url,'id') ? rows.find(row=>row.id===eq(url,'id') &&
+            (!eq(url,'state')||row.state===eq(url,'state')) &&
+            (!eq(url,'revision')||row.revision===Number(eq(url,'revision'))))??null : rows;
+        }
+        case '/rest/v1/seo_checks': {
+          const rows=(await tx.query('select * from seo_checks where candidate=$1 and ($2::int is null or revision=$2)',[eq(url,'candidate'),eq(url,'revision')])).rows;
+          return request.headers.accept?.includes('vnd.pgrst.object') ? rows[0]??null : rows;
+        }
+        case '/rest/v1/seo_reviews':
+          return (await tx.query('select * from seo_reviews where candidate=$1',[eq(url,'candidate')])).rows;
+        case '/rest/v1/rpc/review_candidate':
+          await tx.query('select review_candidate($1,$2,$3,$4,$5)',[input.file_id,input.expected,input.decision,input.reason,input.replacement]);
+          return true;
         case '/rest/v1/user_roles':
           return (await tx.query('select role from user_roles where user_id=$1', [user.id])).rows;
         case '/rest/v1/rpc/admin_directory':
