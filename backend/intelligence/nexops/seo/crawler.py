@@ -40,6 +40,8 @@ def parse(url: str, html: str) -> dict:
             "robots": meta("robots").lower(), "viewport": meta("viewport"),
             "canonical": urljoin(url, canon.get("href", "")) if canon else "",
             "h1": [h.get_text(" ", strip=True) for h in s.find_all("h1")],
+            "headings": [{"level": int(h.name[1]), "text": h.get_text(" ", strip=True)}
+                         for h in s.find_all(["h1", "h2", "h3"]) if h.get_text(strip=True)],
             "lang": (s.html.get("lang") or "") if s.html else "",
             "images_missing_alt": sum(1 for i in s.find_all("img") if not i.has_attr("alt")),
             "schema": schema, "bad_jsonld": bad_json, "links": links,

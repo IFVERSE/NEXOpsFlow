@@ -13,6 +13,7 @@ from pydantic import BaseModel, Field
 
 from hosted_worker import main
 from intelligence.nexops.engine import Engine
+from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
 from intelligence.nexops.orchestrator import digest
 from intelligence.nexops.store import as_org
 
@@ -20,7 +21,7 @@ from intelligence.nexops.store import as_org
 class Command(BaseModel):
     workspace: UUID
     action: Literal["list", "create", "view", "answer", "decide", "complete", "retry", "cancel", "ask", "export"]
-    kind: Literal["general", "content_brief", "monitor", "seo_audit"] = "general"
+    kind: Literal["general", "content_brief", "content_gap", "competitor_watch", "monitor", "seo_audit"] = "general"
     request: str = Field(default="", max_length=80)
     target: str = Field(default="", max_length=80)
     value: str = Field(default="", max_length=64000)
@@ -29,6 +30,12 @@ class Command(BaseModel):
     consent: bool = False
     submission: UUID | None = None
     asset: UUID | None = None
+    competitor_urls: str = Field(default="", max_length=2000)
+    audience: str = Field(default="", max_length=800)
+    brand_voice: str = Field(default="", max_length=2500)
+    first_party_insights: str = Field(default="", max_length=5000)
+    performance_observations: str = Field(default="", max_length=3000)
+    gsc_csv: str = Field(default="", max_length=30000)
 
 
 @asynccontextmanager
@@ -107,10 +114,33 @@ def dispatch(e, cmd, uid, role, verified_host=None):
             if not cmd.consent:
                 raise HTTPException(422)
             inputs = {"topic": value}
+        elif cmd.kind == "content_gap":
+            if not cmd.consent:
+                raise HTTPException(422, "Consent is required before sending source and brand context for AI analysis.")
+            try:
+                sources = validate_competitor_urls(cmd.competitor_urls)
+                search_signals = first_party_search_signals(cmd.gsc_csv)
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from None
+            inputs = {"topic": value, "competitor_urls": "\n".join(sources), "authorised": "yes",
+                      "audience": cmd.audience.strip(), "brand_voice": cmd.brand_voice.strip(),
+                      "first_party_insights": cmd.first_party_insights.strip(),
+                      "performance_observations": cmd.performance_observations.strip(),
+                      "gsc_csv": cmd.gsc_csv, "search_signals": search_signals}
+        elif cmd.kind == "competitor_watch":
+            if not cmd.consent:
+                raise HTTPException(422, "Consent is required before scanning competitor pages.")
+            try:
+                sources = validate_competitor_urls(cmd.competitor_urls)
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from None
+            inputs = {"competitor_urls": "\n".join(sources), "authorised": "yes",
+                      "performance_observations": cmd.performance_observations.strip()}
         with store.transaction("submission:" + str(cmd.submission)):
             request = e.create(value, uid, cmd.kind, inputs, str(cmd.submission))
             if (request["type"] != cmd.kind or request["text"] != value or
-                    request["inputs"].get("asset") != inputs.get("asset")):
+                    request["inputs"].get("asset") != inputs.get("asset") or
+                    (cmd.kind in ("content_gap", "competitor_watch") and request["inputs"] != inputs)):
                 raise HTTPException(409)
             if request["status"] == "planned":
                 store.enqueue(request["id"])

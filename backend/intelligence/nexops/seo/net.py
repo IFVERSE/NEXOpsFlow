@@ -2,6 +2,7 @@
 to the validated IP, bounded size."""
 from __future__ import annotations
 import asyncio, ipaddress, os, socket, time
+import inspect
 from dataclasses import dataclass, field
 from urllib.parse import urljoin, urlsplit, urlunsplit
 import httpx
@@ -32,7 +33,9 @@ async def fetch(url: str, max_bytes: int = 2_000_000, max_redirects: int = 5, *,
     async with httpx.AsyncClient(timeout=15, follow_redirects=False, trust_env=os.getenv("NEXOPS_PROXY") == "1") as c:
         for _ in range(max_redirects + 1):
             if validate_url:
-                validate_url(url)
+                verdict = validate_url(url)
+                if inspect.isawaitable(verdict):
+                    await verdict
             p = urlsplit(url)
             if p.scheme not in ("http", "https") or not p.hostname or p.username:
                 raise PermissionError(f"unsupported URL: {url}")

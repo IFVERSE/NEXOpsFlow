@@ -9,14 +9,18 @@ type Detail = {
   tasks:{key:string; title:string; kind:string; status:string; attempts:number}[];
   questions:{id:string; question:string; options:string[]}[];
   approvals:{id:string; status:string; hash:string; risk:string; subject?:Record<string,unknown>; next_steps?:string[]; note?:string}[];
-  deliverables:{id:string; title:string; content:unknown; version:number}[];
+  deliverables:{id:string; title:string; kind?:string; content:unknown; version:number}[];
   events:{type:string; ts:number}[];
 };
 const labels: Record<string,string> = {
   general:'Human task and report', content_brief:'Content brief with Groq',
+  content_gap:'Competitor content gap and original draft',
+  competitor_watch:'Competitor watch scan',
   seo_audit:'Website SEO audit', monitor:'Website check',
 };
 const pretty = (s:string) => s.replaceAll('_',' ');
+const record = (value:unknown):Record<string,unknown>|undefined => value && typeof value==='object'&&!Array.isArray(value)?value as Record<string,unknown>:undefined;
+const stringItems = (value:unknown):string[] => Array.isArray(value)?value.filter((item):item is string=>typeof item==='string'):[];
 
 export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:string; role:string; area:string;sites?:{id:string;domain:string}[]}) {
   const [runs,setRuns] = useState<Run[]>([]);
@@ -102,10 +106,19 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
       const form = new FormData(event.currentTarget);
       submission.current ||= crypto.randomUUID();
       void act({action:'create',kind,submission:submission.current,value:String(form.get('value')),consent:form.has('consent'),
+        ...(kind==='content_gap'?{
+          competitor_urls:String(form.get('competitor_urls')??''), audience:String(form.get('audience')??''),
+          brand_voice:String(form.get('brand_voice')??''), first_party_insights:String(form.get('first_party_insights')??''),
+          performance_observations:String(form.get('performance_observations')??''), gsc_csv:String(form.get('gsc_csv')??''),
+        }:{}),
+        ...(kind==='competitor_watch'?{
+          competitor_urls:String(form.get('competitor_urls')??''),
+          performance_observations:String(form.get('performance_observations')??''),
+        }:{}),
         ...(form.has('asset')?{asset:String(form.get('asset'))}:{})});
     }}>
       <label>Workflow<select value={kind} onChange={e=>setKind(e.target.value)}>
-        {Object.entries(labels).filter(([k])=>(role==='admin'&&sites.length>0)||['general','content_brief'].includes(k))
+        {Object.entries(labels).filter(([k])=>(role==='admin'&&sites.length>0)||['general','content_brief','content_gap','competitor_watch'].includes(k))
           .map(([k,label])=><option key={k} value={k}>{label}</option>)}
       </select></label>
       {role==='admin'&&!sites.length&&<p>Verify a website to enable site checks.</p>}
@@ -113,8 +126,42 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
         {sites.map(site=><option key={site.id} value={site.id}>{site.domain}</option>)}
       </select></label>}
       <label>Requested outcome<textarea name="value" minLength={3} maxLength={2000} required /></label>
+      {kind==='content_gap'&&<>
+        <label>Competitor article URLs <span>(3–5 public HTTPS pages, one per line)</span>
+          <textarea name="competitor_urls" rows={4} maxLength={2000} required placeholder={'https://example.com/article-one\nhttps://another-site.com/guide\nhttps://third-site.com/resource'} />
+        </label>
+        <label>Who is this for, and what market or location matters?
+          <textarea name="audience" rows={2} maxLength={800} placeholder="Audience, reading level, region or local context" />
+        </label>
+        <label>Brand voice
+          <textarea name="brand_voice" rows={3} maxLength={2500} placeholder="Tone, terminology, style rules and phrases to avoid" />
+        </label>
+        <label>First-party evidence and unique value
+          <textarea name="first_party_insights" rows={4} maxLength={5000} placeholder="Product details, case studies, original research, examples or expertise that can make this useful" />
+        </label>
+        <label>Optional observed performance data
+          <textarea name="performance_observations" rows={4} maxLength={3000} placeholder={'Operator scores stay unverified: {"keyword":"nextjs enterprise seo","score":91}. Weighted score components: {"opportunity_components":{"search_demand":{"score":80,"source":"...","verification":"unverified"},"trend_velocity":...,"ranking_gap":...,"business_relevance":...,"competition_ease":...}}'} />
+        </label>
+        <p>Only opportunities scoring 70/100 or higher advance to drafting. User-entered component values are always labeled unverified; typed source or verification claims are not trusted as provider validation. Editorial approval is still required.</p>
+        <details><summary>Include an optional Search Console query export</summary>
+          <label>CSV with Query, Clicks, Impressions and Position columns
+            <textarea name="gsc_csv" rows={5} maxLength={30000} placeholder="Paste a first-party Search Console export to ground keyword opportunities." />
+          </label>
+        </details>
+      </>}
+      {kind==='competitor_watch'&&<>
+        <label>Competitor page URLs <span>(3–5 public HTTPS pages, one per line; repeat the scan to compare)</span>
+          <textarea name="competitor_urls" rows={4} maxLength={2000} required placeholder={'https://example.com/article-one\nhttps://another-site.com/guide\nhttps://third-site.com/resource'} />
+        </label>
+        <label>Operator observations (optional JSON; always unverified)
+          <textarea name="performance_observations" rows={4} maxLength={3000} placeholder={'{"source":"operator","competitor":"Competitor A","traffic_growth":"70%","verification":"unverified"}'} />
+        </label>
+        <p>Page scans compare title, headings and page length with prior scans. Search rankings, social engagement and backlink growth need connected providers. This workflow runs when requested; it is not a background schedule.</p>
+      </>}
       {kind!=='general' && <label key={kind}><input type="checkbox" required name="consent" />
-        {kind==='content_brief'?'Send this topic to Groq for a draft. Exclude sensitive information.'
+        {kind==='content_gap'?'I consent to sending these public pages and the brand context above to the configured AI provider for pattern analysis and an original draft. Competitor text is not published. An editor must review and publish manually.'
+          :kind==='content_brief'?'Send this topic to Groq for a draft. Exclude sensitive information.'
+          :kind==='competitor_watch'?'I authorize an on-demand scan of these public competitor pages. No text is published.'
           :'I authorize a check of the selected website (up to 20 pages).'}</label>}
       <button className="btn" disabled={busy}>Start workflow</button>
     </form>}
@@ -140,14 +187,49 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
       {!detail.deliverables.length && <p>No recorded output yet.</p>}
       {detail.deliverables.map(d=><details key={d.id}>
         <summary>{d.title} · v{d.version}</summary>
-        <pre className="whitespace-pre-wrap break-all max-h-96 overflow-auto">{typeof d.content==='string'?d.content:JSON.stringify(d.content,null,2)}</pre>
+        {d.kind==='content_draft'&&record(d.content)?<article className="grid gap-3">
+          <p><strong>Meta title:</strong> {String(record(d.content)?.meta_title??'')}</p>
+          <p><strong>Meta description:</strong> {String(record(d.content)?.meta_description??'')}</p>
+          <p><strong>Primary query:</strong> {String(record(d.content)?.primary_keyword??'')}</p>
+          <p><strong>Brand value added:</strong> {String(record(d.content)?.brand_value_add??'')}</p>
+          <p><strong>Originality screen:</strong> {String(record(record(d.content)?.originality_screen)?.status??'not run')} · five-word phrase overlap {String(record(record(d.content)?.originality_screen)?.overlap??'n/a')}</p>
+          <h4>Original draft</h4><pre className="whitespace-pre-wrap break-words max-h-[60vh] overflow-auto">{String(record(d.content)?.article_markdown??'')}</pre>
+          {(['outline','fact_checks','source_notes'] as const).map(key=>{
+            const items=stringItems(record(d.content)?.[key]);
+            return items.length?<section key={key}><h4>{pretty(key)}</h4><ul>{items.map(item=><li key={item}>{item}</li>)}</ul></section>:null;
+          })}
+        </article>:d.kind==='opportunity_score'&&record(d.content)?<div className="grid gap-3">
+          <p><strong>{pretty(String(record(d.content)?.decision??'hold'))}</strong> Â· threshold {String(record(d.content)?.threshold)}/100</p>
+          <p>{String(record(d.content)?.reason??'')}</p>
+          <pre className="whitespace-pre-wrap break-all">{JSON.stringify(record(d.content)?.selected_score??record(d.content)?.weighted_score,null,2)}</pre>
+        </div>:d.kind==='content_patterns'&&record(d.content)?<div className="grid gap-3">
+          <p>{String(record(d.content)?.performance_evidence??'No performance data supplied.')}</p>
+          {(['recurring_topics','structure_patterns','unanswered_questions','content_gaps'] as const).map(key=>{
+            const items=stringItems(record(d.content)?.[key]);
+            return items.length?<section key={key}><h4>{pretty(key)}</h4><ul>{items.map(item=><li key={item}>{item}</li>)}</ul></section>:null;
+          })}
+          {record(record(d.content)?.opportunity_score)&&<section>
+            <h4>Opportunity score</h4>
+            <p>{String(record(record(d.content)?.opportunity_score)?.status)} Â· {String(record(record(d.content)?.opportunity_score)?.available_components)}/{String(record(record(d.content)?.opportunity_score)?.required_components)} components available</p>
+            {record(record(d.content)?.opportunity_score)?.score!==null&&<p>Weighted score: {String(record(record(d.content)?.opportunity_score)?.score)} / 100</p>}
+            <pre className="whitespace-pre-wrap break-all">{JSON.stringify(record(record(d.content)?.opportunity_score)?.components,null,2)}</pre>
+            <p>{String(record(record(d.content)?.opportunity_score)?.formula)}</p>
+          </section>}
+          {(Array.isArray(record(d.content)?.sources)?record(d.content)?.sources as unknown[]:[]).map((item,index)=>{
+            const source=record(item);
+            return source?<p key={index}><a href={String(source.url)} target="_blank" rel="noreferrer">{String(source.url)}</a> · {String(source.status)}{typeof source.word_count==='number'?` · ${source.word_count} words`:''}</p>:null;
+          })}
+        </div>:<pre className="whitespace-pre-wrap break-all max-h-96 overflow-auto">{typeof d.content==='string'?d.content:JSON.stringify(d.content,null,2)}</pre>}
       </details>)}
       {detail.approvals.map(a=><div key={a.id}>
         <p>Decision · {a.status} · {a.risk} risk</p>
         {a.note&&<p>{a.note}</p>}
         {a.status==='pending' && (a.subject ? <>
           <h4>Proposed work</h4>
-          <pre className="whitespace-pre-wrap break-all max-h-96 overflow-auto">{JSON.stringify(a.subject,null,2)}</pre>
+          {runs.find(r=>r.id===detail.id)?.type==='content_gap'&&record(a.subject.draft)?<>
+            <p><strong>{String(record(a.subject.draft)?.title??'Original content draft')}</strong></p>
+            <p>Review the Original draft deliverable above, its source notes, fact checks and originality screen before deciding.</p>
+          </>:<pre className="whitespace-pre-wrap break-all max-h-96 overflow-auto">{JSON.stringify(a.subject,null,2)}</pre>}
           <p>After approval · {a.next_steps?.join(', ') || 'Continue workflow'}</p>
           <p>Approval releases the next step. External publication still requires a human.</p>
           <details><summary>Revision fingerprint</summary><code className="break-all">{a.hash}</code></details>

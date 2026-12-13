@@ -5,6 +5,21 @@ import { signIn } from './session-fixture.mjs';
 const workspace = '/workspace/workspace-1';
 const fixture = 'http://127.0.0.1:18781';
 
+test('content gap tool requests source consent and the brand inputs before starting', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto(workspace + '?area=tools');
+  const panel=page.getByRole('region', { name: 'Agent workflows' });
+  await panel.locator('select').first().selectOption('content_gap');
+  await expect(panel.getByLabel(/Competitor article URLs/)).toBeVisible();
+  await expect(panel.getByLabel('Brand voice')).toBeVisible();
+  await expect(panel.getByLabel('First-party evidence and unique value')).toBeVisible();
+  await expect(panel.getByLabel(/Search Console/)).toHaveCount(0);
+  await panel.getByText('Include an optional Search Console query export').click();
+  await expect(panel.getByLabel('CSV with Query, Clicks, Impressions and Position columns')).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: /configured AI provider/ })).toHaveAttribute('required', '');
+  await expect(panel.getByRole('button', { name: 'Start workflow' })).toBeVisible();
+});
+
 test('sign in, complete assigned work, submit a deliverable, and approve as a reviewer', async ({ page, browser, request }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/sign-in');
