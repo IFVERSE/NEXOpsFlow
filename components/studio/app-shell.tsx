@@ -145,6 +145,7 @@ function Shell({ access }: { access: Access }) {
                 <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
               </li>
             ))}
+            {access.signedIn && <li><NavLink href="/workspace" icon="domain" label="Workspaces and websites" active={false} onNavigate={closeDrawer} /></li>}
             {access.reviews && <li><NavLink href="/seo-review" icon="fact_check" label="Examtice review" active={false} onNavigate={closeDrawer} /></li>}
             <li><NavLink href="#settings" icon="settings" label="Settings" active={active === 'settings'} onNavigate={closeDrawer} /></li>
           </ul>
@@ -192,7 +193,7 @@ function Shell({ access }: { access: Access }) {
             <button type="button" id="account-button" className="avatar-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Account menu" aria-haspopup="menu" aria-expanded={menuOpen}>
               <md-ripple />
               <md-focus-ring />
-              <img src="/assets/avatar.jpg" alt="" width="40" height="40" />
+              <md-icon aria-hidden="true">account_circle</md-icon>
             </button>
             <md-menu anchor="account-button" open={menuOpen} onclosed={() => setMenuOpen(false)} positioning="popover">
               <div className="account-summary">

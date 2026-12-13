@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { command } from './agent';
 
-type Run = { id:string; text:string; type:string; status:string };
+type Run = { id:string; text:string; type:string; status:string; queue?:string };
 type Detail = {
-  id:string; status:string; owner:boolean;
+  id:string; status:string; owner:boolean; website?:string; queue?:string;
   tasks:{key:string; title:string; kind:string; status:string; attempts:number}[];
   questions:{id:string; question:string; options:string[]}[];
   approvals:{id:string; status:string; hash:string; risk:string; subject?:Record<string,unknown>; next_steps?:string[]; note?:string}[];
@@ -14,11 +14,11 @@ type Detail = {
 };
 const labels: Record<string,string> = {
   general:'Human task and report', content_brief:'Content brief with Groq',
-  seo_audit:'Examtice SEO audit', monitor:'Examtice site check',
+  seo_audit:'Website SEO audit', monitor:'Website check',
 };
 const pretty = (s:string) => s.replaceAll('_',' ');
 
-export default function AgentPanel({workspace, role, area}:{workspace:string; role:string; area:string}) {
+export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:string; role:string; area:string;sites?:{id:string;domain:string}[]}) {
   const [runs,setRuns] = useState<Run[]>([]);
   const [detail,setDetail] = useState<Detail>();
   const [selected,setSelected] = useState('');
@@ -49,7 +49,7 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
     return () => { generation.current++; };
   },[refresh]);
   useEffect(() => {
-    if (busy || error || !runs.some(r=>['planned','running'].includes(r.status))) return;
+    if (busy || error || !runs.some(r=>['planned','running'].includes(r.status) || ['queued','leased'].includes(r.queue ?? ''))) return;
     const timer = setTimeout(refresh,5000);
     return () => clearTimeout(timer);
   },[refresh,runs,busy,error]);
@@ -62,6 +62,16 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
       const result = await command(workspace,{request:detail?.id ?? '',...input});
       if (result.error) throw Error(result.error);
       if (input.action === 'ask') setReply(result.data.reply);
+      else if (input.action === 'export') {
+        const href = URL.createObjectURL(new Blob([JSON.stringify(result.data,null,2)],{type:'application/json'}));
+        const link = document.createElement('a');
+        link.href = href;
+        link.download = `nexopsflow-approved-plan-${detail?.id ?? 'workflow'}.json`;
+        link.click();
+        window.setTimeout(()=>URL.revokeObjectURL(href),1000);
+        setReply('Approved implementation plan downloaded. Review and deploy it through your website repository.');
+        await refresh();
+      }
       else if (input.action === 'create') {
         submission.current = '';
         setReply('');
@@ -91,16 +101,21 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
       event.preventDefault();
       const form = new FormData(event.currentTarget);
       submission.current ||= crypto.randomUUID();
-      void act({action:'create',kind,submission:submission.current,value:String(form.get('value')),consent:form.has('consent')});
+      void act({action:'create',kind,submission:submission.current,value:String(form.get('value')),consent:form.has('consent'),
+        ...(form.has('asset')?{asset:String(form.get('asset'))}:{})});
     }}>
       <label>Workflow<select value={kind} onChange={e=>setKind(e.target.value)}>
-        {Object.entries(labels).filter(([k])=>role==='admin'||['general','content_brief'].includes(k))
+        {Object.entries(labels).filter(([k])=>(role==='admin'&&sites.length>0)||['general','content_brief'].includes(k))
           .map(([k,label])=><option key={k} value={k}>{label}</option>)}
       </select></label>
+      {role==='admin'&&!sites.length&&<p>Verify a website to enable site checks.</p>}
+      {['monitor','seo_audit'].includes(kind)&&<label>Verified website<select name="asset" required>
+        {sites.map(site=><option key={site.id} value={site.id}>{site.domain}</option>)}
+      </select></label>}
       <label>Requested outcome<textarea name="value" minLength={3} maxLength={2000} required /></label>
       {kind!=='general' && <label key={kind}><input type="checkbox" required name="consent" />
         {kind==='content_brief'?'Send this topic to Groq for a draft. Exclude sensitive information.'
-          :'I have permission to check www.examtice.com (up to 20 pages).'}</label>}
+          :'I authorize a check of the selected website (up to 20 pages).'}</label>}
       <button className="btn" disabled={busy}>Start workflow</button>
     </form>}
     {error && <p role="alert">{error}</p>}
@@ -111,6 +126,8 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
       setDetail(undefined); setSelected(e.target.value); setReply(''); setError('');
     }}>{runs.map(run=><option key={run.id} value={run.id}>{pretty(run.status)} · {run.text.slice(0,90)}</option>)}</select></label>}
     {detail && <div key={detail.id} className="grid gap-4 min-w-0">
+      {detail.queue && <p role="status">Worker queue: <strong>{pretty(detail.queue)}</strong>{detail.queue==='leased'?' - a worker has claimed this request.':' - waiting for a worker.'}</p>}
+      {detail.website && <p>Verified website: <a href={detail.website} target="_blank" rel="noreferrer">{detail.website}</a></p>}
       <h3>{labels[runs.find(r=>r.id===detail.id)?.type ?? '']} · {pretty(detail.status)}</h3>
       {detail.tasks.map(t=><div key={t.key}>
         <strong>{t.title}</strong> · {pretty(t.status)} · Attempts {t.attempts}
@@ -146,6 +163,7 @@ export default function AgentPanel({workspace, role, area}:{workspace:string; ro
           <button className="btn" value="approve" disabled={busy}>Approve reviewed version</button>
           <button className="btn btn-outline" value="reject" disabled={busy}>Reject</button>
         </form>}
+        {a.status==='approved' && runs.find(r=>r.id===detail.id)?.type==='seo_audit' && <button className="btn btn-outline" disabled={busy} onClick={()=>void act({action:'export',target:a.id,digest:a.hash})}>Download approved implementation plan</button>}
       </div>)}
       <details><summary>Audit history</summary>{detail.events.map((ev,i)=>
         <p key={i}>{new Date(ev.ts*1000).toLocaleString()} · {ev.type}</p>)}</details>

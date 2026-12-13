@@ -6,6 +6,8 @@ from typing import Literal
 from uuid import UUID
 
 import httpx
+import dns.exception
+import website_ownership as ownership
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field
 
@@ -17,7 +19,7 @@ from intelligence.nexops.store import as_org
 
 class Command(BaseModel):
     workspace: UUID
-    action: Literal["list", "create", "view", "answer", "decide", "complete", "retry", "cancel", "ask"]
+    action: Literal["list", "create", "view", "answer", "decide", "complete", "retry", "cancel", "ask", "export"]
     kind: Literal["general", "content_brief", "monitor", "seo_audit"] = "general"
     request: str = Field(default="", max_length=80)
     target: str = Field(default="", max_length=80)
@@ -26,10 +28,15 @@ class Command(BaseModel):
     digest: str = Field(default="", max_length=64)
     consent: bool = False
     submission: UUID | None = None
+    asset: UUID | None = None
 
 
 @asynccontextmanager
 async def lifespan(app):
+    if not os.getenv("DATABASE_URL"):
+        # Domain verification needs only Supabase Auth and its data API.
+        yield
+        return
     loops = asyncio.create_task(main())
     try:
         yield
@@ -62,34 +69,48 @@ async def membership(token, workspace):
         if result.status_code != 200:
             raise HTTPException(503)
         rows = result.json()
-        if len(rows) != 1 or rows[0]["organization_id"] != os.environ["EXAMTICE_ORG_ID"]:
+        if len(rows) != 1:
             raise HTTPException(403)
         return uid, rows[0]["role_key"]
 
 
-def dispatch(e, cmd, uid, role):
+@app.post("/websites/verify")
+async def verify_website(cmd: ownership.VerifyWebsite, authorization: str = Header(default="")):
+    try:
+        uid, role = await membership(authorization, cmd.workspace)
+        if role != "admin":
+            raise HTTPException(403)
+        return await asyncio.wait_for(ownership.verify(cmd, uid), timeout=20)
+    except (TimeoutError, httpx.HTTPError, dns.exception.DNSException):
+        raise HTTPException(503, "Verification unavailable") from None
+
+
+def dispatch(e, cmd, uid, role, verified_host=None):
     store = e.store
     review = role in ("admin", "reviewer")
     value = cmd.value.strip()
     if cmd.action == "list":
         requests = [r for r in store.list("request") if r["owner"] == uid or review]
-        return {"runs": [{k: r[k] for k in ("id", "type", "text", "status")}
+        queue = store.queue_states()
+        return {"runs": [{k: r[k] for k in ("id", "type", "text", "status")} | {"queue": queue.get(r["id"])}
                          for r in reversed(requests[-100:])]}
     if cmd.action == "create":
         if not cmd.submission or not 3 <= len(value) <= 2000:
             raise HTTPException(422)
         inputs = {}
         if cmd.kind in ("monitor", "seo_audit"):
-            if role != "admin" or not cmd.consent:
+            if role != "admin" or not cmd.consent or not verified_host:
                 raise HTTPException(403)
-            inputs = {"url": "https://www.examtice.com/", "authorised": "yes", "max_pages": "20"}
+            inputs = {"url": f"https://{verified_host}/", "authorised": "yes", "max_pages": "20",
+                      "asset": str(cmd.asset), "gsc_csv": "skip"}
         elif cmd.kind == "content_brief":
             if not cmd.consent:
                 raise HTTPException(422)
             inputs = {"topic": value}
         with store.transaction("submission:" + str(cmd.submission)):
             request = e.create(value, uid, cmd.kind, inputs, str(cmd.submission))
-            if request["type"] != cmd.kind or request["text"] != value:
+            if (request["type"] != cmd.kind or request["text"] != value or
+                    request["inputs"].get("asset") != inputs.get("asset")):
                 raise HTTPException(409)
             if request["status"] == "planned":
                 store.enqueue(request["id"])
@@ -99,6 +120,21 @@ def dispatch(e, cmd, uid, role):
     if not req or not (review or req["owner"] == uid):
         raise HTTPException(404)
     owner = req["owner"] == uid
+    if cmd.action == "export":
+        if req["type"] != "seo_audit" or req["status"] == "cancelled":
+            raise HTTPException(409)
+        approval = store.get("approval", cmd.target)
+        if not approval or approval["request_id"] != rid or approval["status"] != "approved":
+            raise HTTPException(403)
+        step = next(t for t in e.orch.tasks(rid) if t["key"] == approval["task_key"])
+        subject = e.orch.subject(step)
+        if step["status"] != "succeeded" or digest(subject) != approval["hash"] or cmd.digest != approval["hash"]:
+            raise HTTPException(409)
+        store.log(rid, uid, "delivery.export", hash=cmd.digest)
+        return {"request": rid, "website": req["inputs"]["url"], "approval": approval["id"],
+                "sha256": cmd.digest, "subject": subject,
+                "instructions": ["Review drafts against the site's templates.", "Test the changes in a private preview.",
+                                 "Deploy through your approved process.", "Record deployment evidence to start verification."]}
     if cmd.action == "view":
         view = e.view(rid)
         approvals = []
@@ -113,7 +149,8 @@ def dispatch(e, cmd, uid, role):
                     decision["next_steps"] = [t["title"] for t in view["tasks"]
                                               if task["key"] in t["deps"] and set(t["deps"]) <= ready]
             approvals.append(decision)
-        return {"id": rid, "status": req["status"], "owner": owner,
+        return {"id": rid, "status": req["status"], "owner": owner, "website": req["inputs"].get("url"),
+                "queue": store.queue_states().get(rid),
                 "tasks": [{k: t[k] for k in ("key", "title", "status", "kind", "attempts")} for t in view["tasks"]],
                 "questions": view["questions"], "approvals": approvals,
                 "deliverables": view["deliverables"],
@@ -153,12 +190,19 @@ def dispatch(e, cmd, uid, role):
 async def workspace(cmd: Command, authorization: str = Header(default="")):
     global engine
     uid, role = await membership(authorization, cmd.workspace)
+    host = None
+    if cmd.action == "create" and cmd.kind in ("monitor", "seo_audit"):
+        if role != "admin" or not cmd.consent or not cmd.asset:
+            raise HTTPException(403)
+        host = await ownership.verified_host(cmd.workspace, asset=cmd.asset)
     if engine is None:
+        if not os.getenv("DATABASE_URL"):
+            raise HTTPException(503, "Workflow engine is not configured")
         engine = Engine(os.environ["DATABASE_URL"])
     with as_org(str(cmd.workspace)):
         try:
             if cmd.action in ("view", "list", "ask", "create"):
-                result = dispatch(engine, cmd, uid, role)
+                result = dispatch(engine, cmd, uid, role, host)
             else:
                 with engine.store.transaction(cmd.request):
                     result = dispatch(engine, cmd, uid, role)

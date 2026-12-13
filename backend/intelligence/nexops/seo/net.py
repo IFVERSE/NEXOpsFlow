@@ -23,7 +23,7 @@ async def _resolve(host: str, port: int) -> str:
     infos = await asyncio.get_running_loop().getaddrinfo(host, port, type=socket.SOCK_STREAM)
     ips = [i[4][0] for i in infos]
     if os.getenv("NEXOPS_ALLOW_PRIVATE") != "1":     # tests / local sites only
-        if any(not ipaddress.ip_address(ip).is_global for ip in ips):
+        if not ips or any(not ip.is_global or ip.is_multicast for ip in map(ipaddress.ip_address, ips)):
             raise PermissionError(f"refusing to fetch a non-public address for {host}")
     return ips[0]
 

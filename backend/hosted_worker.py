@@ -10,6 +10,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 import seo_worker
+from website_ownership import owned_crawl, verified_host
 from engine import BRIEF_WORKFLOW, engine
 from intelligence.nexops import worker
 from intelligence.nexops.engine import Engine
@@ -47,7 +48,7 @@ async def supervise(name, delay):
     while True:
         try:
             with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as db:
-                advanced = Engine(os.environ["DATABASE_URL"]) if name == "intelligence" else None
+                advanced = Engine(os.environ["DATABASE_URL"], tools={"crawl": owned_crawl}) if name == "intelligence" else None
                 model = LLM()
                 identity = f"{socket.gethostname()}-{uuid4()}"
                 last = 0
@@ -78,7 +79,11 @@ async def preflight():
     import seo_checks
     while True:
         try:
-            await asyncio.to_thread(seo_checks.run, seo_worker.database, "813d3156-8f8e-431e-82cc-5f01f0c3a329")
+            from urllib.parse import urlsplit
+            space = os.getenv("SEO_REVIEW_WORKSPACE_ID")
+            if space:
+                await verified_host(space, domain=urlsplit(seo_checks.ROOT).hostname)
+                await asyncio.to_thread(seo_checks.run, seo_worker.database, space)
         except Exception as exc:
             logging.error("Examtice check failed (%s)", type(exc).__name__)
         await asyncio.sleep(120)
@@ -87,7 +92,12 @@ async def preflight():
 async def main():
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
-    await asyncio.gather(preflight(), supervise("seo", 10), supervise("brief", 5), supervise("intelligence", 8))
+    loops = [supervise("intelligence", 8)]
+    if os.getenv("EXAMTICE_ORG_ID"):
+        loops.extend([supervise("seo", 10), supervise("brief", 5)])
+    if os.getenv("SEO_REVIEW_WORKSPACE_ID"):
+        loops.append(preflight())
+    await asyncio.gather(*loops)
 
 
 if __name__ == "__main__":

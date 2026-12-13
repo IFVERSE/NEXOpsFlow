@@ -35,7 +35,7 @@ class IntakeAgent(Agent):
         url = req["inputs"].get("url") or next(iter(re.findall(r"https?://[^\s\"'<>]+|(?:[\w-]+\.)+[a-z]{2,}(?:/\S*)?", req["text"], re.I)), None)
         if req["type"] in ("seo_audit", "monitor"):
             if not url:
-                raise NeedInput("Which website should I work on? (e.g. https://examtice.com)", "url")
+                raise NeedInput("Which verified website should I work on?", "url")
             url = url.rstrip(".,)")
             url = url if "://" in url else "https://" + url
             if not urlsplit(url).hostname:
@@ -71,8 +71,12 @@ class TechnicalAgent(Agent):
         speed = await self.tool("pagespeed")(crawl["start"])
         if crawl.get("render_error"):
             self.engine.store.log(ctx["request"]["id"], self.name, "crawl.render_unavailable", reason=crawl["render_error"])
-        self.deliver(ctx, "findings", "Technical findings", {"findings": found, "pagespeed": speed})
-        return {"findings": found, "pagespeed": speed}
+        coverage = {"pages": len(crawl["pages"]), "limit_hit": crawl["limit_hit"],
+                    "blocked": len(crawl["disallowed"]), "errors": sum(
+                        p["status"] == 0 or p["status"] >= 400 for p in crawl["pages"].values())}
+        result = {"findings": found, "pagespeed": speed, "coverage": coverage}
+        self.deliver(ctx, "findings", "Technical findings", result)
+        return result
 
 class KeywordAgent(Agent):
     name, tools = "keyword-intelligence", ("keywords",)
@@ -96,8 +100,10 @@ class PlanningAgent(Agent):
         found = ctx["outputs"]["diagnose"]["findings"]
         proposed = self.tool("fixes")(found, crawl)
         kw = ctx["outputs"].get("keywords", {})
-        plan = {"top_findings": [{k: f[k] for k in ("code", "severity", "priority", "recommendation")} | {"affected": len(f["urls"])}
+        plan = {"website": crawl["origin"],
+                "top_findings": [{k: f[k] for k in ("code", "severity", "priority", "effort", "explanation", "recommendation")} | {"affected": len(f["urls"])}
                                  for f in found[:10]],
+                "search_data_available": bool(kw.get("available", "opportunities" in kw)),
                 "top_keywords": kw.get("opportunities", [])[:10], "proposed_changes": proposed}
         self.deliver(ctx, "plan", "Implementation plan and proposed changes", plan, "awaiting_approval")
         return plan
@@ -108,18 +114,41 @@ class VerifyAgent(Agent):
         req = ctx["request"]
         crawl = await self.tool("crawl")(req["inputs"]["url"], max_pages=int(req["inputs"].get("max_pages", 100)))
         after = self.tool("diagnose")(crawl)
-        diff = diagnostics.compare(ctx["outputs"]["diagnose"]["findings"], after, set(crawl["pages"]))
+        before = ctx["outputs"]["diagnose"]["findings"]
+        inspected = {url for url, p in crawl["pages"].items()
+                     if p["status"] == 200 and p.get("final") == url and "title" in p}
+        diff = diagnostics.compare(before, after, inspected)
         targeted = {(c["code"], c["target"]) for c in ctx["outputs"]["plan"]["proposed_changes"]}
         codes = {c for c, _ in targeted}
-        open_items = [x for x in diff["remaining"] + diff["unverified"] if x["code"] in codes]
-        self.deliver(ctx, "verification", "Verification evidence", diff, "verified" if not open_items else "failed")
+        results = []
+        for code, url in sorted(targeted):
+            state = "unverified"
+            if code == "not_in_sitemap":
+                affected = next(f["urls"] for f in before if f["code"] == code)
+                if crawl["sitemap_ok"]:
+                    state = "resolved" if set(affected) <= set(crawl["sitemap_urls"]) else "remaining"
+            else:
+                for bucket in ("remaining", "resolved"):
+                    if {"code": code, "url": url} in diff[bucket]:
+                        state = bucket
+            if code == "missing_canonical" and state == "resolved":
+                if crawler.normalise(crawl["pages"][url]["canonical"]) != url:
+                    state = "remaining"
+            results.append({"code": code, "url": url, "status": state})
+        diff["checks"] = results
+        open_items = [x for x in results if x["status"] != "resolved"]
+        status = "failed" if open_items else "verified" if results else "no_proposals"
+        self.deliver(ctx, "verification", "Verification evidence", diff, status)
         decision = req["inputs"].get("verify_decision")
         self.engine.update_inputs(req["id"], verify_decision=None)
+        if open_items and req["inputs"].get("asset"):
+            raise NeedInput(f"{len(open_items)} proposed fixes are still unresolved or unverified. "
+                            "Review the verification evidence and recheck after deployment.", "verify_decision", ["recheck"])
         if open_items and decision != "accept-gap":
             raise NeedInput(f"{len(open_items)} planned fix(es) are not live yet (see Verification). Deploy, then "
                             "choose 'recheck', or accept the gap.", "verify_decision", ["recheck", "accept-gap"])
         for code in codes:
-            urls = [x["url"] for x in diff["resolved"] if x["code"] == code]
+            urls = [x["url"] for x in results if x["code"] == code and x["status"] == "resolved"]
             if urls:
                 self.engine.record_fix(req["id"], code, urls)
         for code in codes:
@@ -148,6 +177,8 @@ class ReportAgent(Agent):
             lines += [f"  - [{f['severity']}] {f['code']}: {len(f['urls'])} URL(s), priority {f['priority']}" for f in o["diagnose"]["findings"]]
         if "verify" in o:
             v = o["verify"]
+            lines.append(f"- Approved fixes checked: {len(v.get('checks', []))}")
+            lines.extend(f"  - {x['code']} · {x['url']} · {x['status']}" for x in v.get("checks", []))
             lines += [f"- Verified resolved: {len(v['resolved'])}", f"- Still present: {len(v['remaining'])}",
                       f"- Not re-checked: {len(v['unverified'])}", f"- New: {len(v['new'])}"]
             if v["gap_accepted"]:

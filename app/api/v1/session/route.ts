@@ -24,6 +24,7 @@ export async function POST(request: Request) {
     const cookieStore = await cookies();
     const supabase = createClient(cookieStore, true);
     if (form.get('action') === 'sign-out') {
+      cookieStore.delete('nexops-org');
       const { error } = await supabase.auth.signOut({ scope: 'local' });
       if (error) return response('unavailable');
       if (cookieStore.has('nexops-session')) cookieStore.delete('nexops-session');
@@ -32,11 +33,16 @@ export async function POST(request: Request) {
     const email = form.get('email');
     const password = form.get('password');
     const destination = async (userId: string) => {
+      cookieStore.delete('nexops-org');
       const { data, error } = await supabase.from('user_roles').select('role')
         .eq('user_id', userId).eq('role', 'super_admin').maybeSingle();
       if (error) return response('role-error');
       if (!data && form.get('action') === 'admin') return response('denied');
       if (report) return redirect('/seo-review?view=report');
+      if (!data) {
+        const assigned=await supabase.from('workspace_members').select('workspace_id').eq('user_id',userId).limit(1);
+        if(!assigned.error&&!assigned.data?.length) return redirect('/workspace');
+      }
       return redirect(data ? '/admin' : '/#requests');
     };
     const recovery = (status: string) => redirect('/reset-password?status=' + status);

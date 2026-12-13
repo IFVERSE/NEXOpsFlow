@@ -19,6 +19,9 @@ const accounts = new Map(['member', 'reviewer', 'admin', 'outsider'].map((name) 
     created_at: new Date().toISOString(), user_metadata: {}, app_metadata: {} },
 ]));
 const sessions = new Map();
+const starter='20000000-0000-4000-8000-000000000009';
+await db.query('insert into auth.users(id,email_confirmed_at) values($1,now())',[starter]);
+accounts.set('starter@example.test',{...accounts.get('member@example.test'),id:starter,email:'starter@example.test'});
 const json = (response, value, status = 200) => {
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(value));
 };
@@ -82,6 +85,8 @@ const server = createServer(async (request, response) => {
     }
 
     const input = request.method === 'POST' ? await body(request) : null;
+    if(url.pathname==='/websites/verify') return json(response,{verified:false},422);
+    if(url.pathname==='/workspace') return json(response,{runs:[]});
     if (url.pathname.startsWith('/rest/v1/rpc/') && nextWorkspaceWrite) {
       const mode = nextWorkspaceWrite;
       nextWorkspaceWrite = undefined;
@@ -93,9 +98,20 @@ const server = createServer(async (request, response) => {
       const offset = Number(url.searchParams.get('offset') ?? 0);
       const limit = Number(url.searchParams.get('limit') ?? 25);
       switch (url.pathname) {
+        case '/rest/v1/rpc/create_owned_workspace':
+          return (await tx.query('select create_owned_workspace($1,$2,$3,$4,$5) id',
+            [input.submission,input.organization_name,input.workspace_name,input.template,input.tenant])).rows[0].id;
+        case '/rest/v1/website_assets':
+          if(input){
+            await tx.query('insert into website_assets(workspace_id,domain) values($1,$2)',[input.workspace_id,input.domain]);
+            return [];
+          }
+          return (await tx.query('select * from website_assets where workspace_id=$1 and ($2::boolean=false or verified_until>now())',
+            [workspace,url.searchParams.has('verified_until')])).rows;
         case '/rest/v1/seo_audit_reports':
           return [{captured_at:new Date().toISOString(),digest:'fixture',report:{target:'Fixture',groups:['metadata'],checked:['/'],exit_code:1,findings:[{code:'h1',severity:'medium',urls:['/']}]}}];
         case '/rest/v1/seo_candidates': {
+          if(url.searchParams.get('select')==='workspace_id') return (await tx.query('select workspace_id from seo_candidates limit 1')).rows;
           const rows=(await tx.query('select * from seo_candidates where workspace_id=$1',[workspace])).rows;
           return eq(url,'id') ? rows.find(row=>row.id===eq(url,'id') &&
             (!eq(url,'state')||row.state===eq(url,'state')) &&
@@ -119,7 +135,7 @@ const server = createServer(async (request, response) => {
             where ($1::text is null or role=$1) and ($2::uuid is null or organization_id=$2) limit $3`,
           [eq(url,'role'),eq(url,'organization_id'),limit])).rows;
         case '/rest/v1/workspace_members':
-          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'organization',jsonb_build_object('name',o.name)) workspace,
+          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'display_name',w.display_name,'organization',jsonb_build_object('name',o.name)) workspace,
               jsonb_build_object('key',r.key) role
             from public.workspace_members m join public.workspaces w on w.id=m.workspace_id
             join public.organizations o on o.id=w.organization_id

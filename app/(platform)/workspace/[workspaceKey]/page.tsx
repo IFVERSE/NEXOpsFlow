@@ -13,6 +13,7 @@ import { WorkspaceGuide } from '../workspace-guide';
 import { WorkspaceState } from '../workspace-state';
 import { RetryWorkspace } from '../retry-workspace';
 import AgentPanel from '../agent-panel';
+import {access as reviewAccess} from '../../seo-review/data';
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -25,10 +26,13 @@ export default async function WorkspacePage({ params, searchParams }: {
   const access = await workspaceAccess(workspaceKey, org);
   if (access.state !== 'ready') return <WorkspaceState state={access.state} />;
   const { workspace } = access;
+  const review=await reviewAccess();
   const area = isWorkspaceArea(search.area) ? search.area : 'overview';
   const page = typeof search.page === 'string' && /^[1-9][0-9]{0,2}$/.test(search.page) ? Number(search.page) : 1;
   const status = typeof search.status === 'string' ? search.status : undefined;
   const areaData = loadWorkspaceArea(access, area, page, status);
+  const sites=area==='tools'&&workspace.role==='admin' ? await access.supabase.from('website_assets')
+    .select('id,domain').eq('workspace_id',workspace.id).gt('verified_until',new Date().toISOString()) : null;
   const href = (to: WorkspaceArea, toPage = 1, filter?: string) => {
     const query = new URLSearchParams({ area: to, org: workspace.organizationId });
     if (toPage !== 1) query.set('page', String(toPage));
@@ -50,8 +54,10 @@ export default async function WorkspacePage({ params, searchParams }: {
         <NavigationLink key={key} href={href(key)} aria-current={key === area ? 'page' : undefined}>{label}</NavigationLink>
       )}
     </nav>
-    {workspace.config.key === 'workspace-7' && workspace.role !== 'member' && <Link className="btn" href="/seo-review">Review Examtice files</Link>}
-    <AgentPanel key={workspace.id} workspace={workspace.id} role={workspace.role} area={area} />
+    <Link className="btn btn-outline" href={'/workspace/websites?workspace='+workspace.id}>Manage websites</Link>
+    {review.state==='ready' && review.team.id===workspace.id && <Link className="btn" href="/seo-review">Review staged files</Link>}
+    {sites?.error&&<p role="alert">Website verification status unavailable.</p>}
+    <AgentPanel key={workspace.id} workspace={workspace.id} role={workspace.role} area={area} sites={sites?.data??[]} />
     <Suspense key={`${workspace.id}:${area}:${page}:${status ?? ''}`} fallback={<WorkspaceAreaLoading area={area} />}>
       <RouteTransition><WorkspaceAreaContent access={access} area={area} page={page} status={status} href={href} areaData={areaData} /></RouteTransition>
     </Suspense>

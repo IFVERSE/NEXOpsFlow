@@ -1,6 +1,7 @@
 'use server';
 
 import { platformSession } from '@/lib/platform-access';
+import {cookies} from 'next/headers';
 import { workspaces, type Role, type Status } from './workspace-data';
 import type { NewTask, Task, TaskAction, TaskList } from './task-types';
 
@@ -50,7 +51,7 @@ async function context() {
   if (session.state !== 'ready') throw new Error('Sign in required.');
   const { supabase, userId } = session;
   let query = supabase.from('organization_memberships').select('organization_id,role').eq('user_id', userId);
-  const configured = process.env.NEXOPS_ORGANIZATION_ID;
+  const configured = (await cookies()).get('nexops-org')?.value || process.env.NEXOPS_ORGANIZATION_ID;
   if (configured) query = query.eq('organization_id', configured);
   const { data } = await query.single().throwOnError();
   return { supabase, userId, tenant: data.organization_id as string, role: roleLabels[data.role] };

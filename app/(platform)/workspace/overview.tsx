@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { workspaceMemberships } from '@/lib/workspace-data';
 import { WorkspaceState } from './workspace-state';
+import {access as reviewAccess} from '../seo-review/data';
 
 const titles = { tasks:'Tasks & Workflow', deliverables:'Deliverables', performance:'Performance' };
 
@@ -8,6 +9,7 @@ export default async function WorkspaceOverview({section}:{section:keyof typeof 
   const access = await workspaceMemberships();
   if (access.state !== 'ready') return <WorkspaceState state={access.state}/>;
   const {supabase,memberships} = access;
+  const review=await reviewAccess();
   const ids = memberships.map(m=>m.id);
   const area = section==='tasks' ? 'my-tasks' : section==='deliverables' ? 'deliverables' : 'overview';
   const [tasks,outputs,runs] = await Promise.all([
@@ -21,8 +23,7 @@ export default async function WorkspaceOverview({section}:{section:keyof typeof 
   const rows = section==='tasks' ? tasks.data : outputs.data;
   return <section className="key-page">
     <h1>{titles[section]}</h1>
-    {memberships.some(m=>m.config.key==='workspace-7' && m.organizationName==='Examtice' && m.role!=='member') &&
-      <Link className="btn" href="/seo-review">Examtice files and agent approvals</Link>}
+    {review.state==='ready' && <Link className="btn" href="/seo-review">Staged files and agent approvals</Link>}
     <nav className="flex flex-wrap gap-3">
       <Link href="/workspace" className="btn">Workspace workflows</Link>
       <Link href="/#requests" className="btn btn-outline">Request Centre</Link>

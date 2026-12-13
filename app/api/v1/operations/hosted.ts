@@ -52,7 +52,7 @@ export async function hostedOperations(body?: string) {
     }
     if (!identity?.claims.sub) return upstreamError(401);
 
-    const configuredOrganization = process.env.NEXOPS_ORGANIZATION_ID;
+    const configuredOrganization = (await cookies()).get('nexops-org')?.value || process.env.NEXOPS_ORGANIZATION_ID;
     let membershipQuery = supabase.from('organization_memberships').select('organization_id').limit(2);
     if (configuredOrganization) membershipQuery = membershipQuery.eq('organization_id', configuredOrganization);
     const membership = await membershipQuery;

@@ -1,5 +1,6 @@
 'use server';
 import { workspaceMemberships } from '@/lib/workspace-data';
+import {workerUrl} from '@/lib/worker-url';
 
 export async function command(workspace: string, input: Record<string,string|boolean>) {
   const access = await workspaceMemberships();
@@ -8,7 +9,7 @@ export async function command(workspace: string, input: Record<string,string|boo
   const { data } = await access.supabase.auth.getSession();
   if (!data.session) return { error: 'Session expired. Sign in again.' };
   try {
-    const response = await fetch('https://nexopsflow-worker.fly.dev/workspace', {
+    const response = await fetch(workerUrl('/workspace'), {
       method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(45000),
       headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...input, workspace }),

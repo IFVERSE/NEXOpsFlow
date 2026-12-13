@@ -29,7 +29,7 @@ export const canReviewSeo = cache(async () => {
 export const canUseSettings = cache(async () => {
   const session = await platformSession();
   if (session.state !== 'ready') return false;
-  const organizationId = process.env.NEXOPS_ORGANIZATION_ID;
+  const organizationId = (await cookies()).get('nexops-org')?.value || process.env.NEXOPS_ORGANIZATION_ID;
   let query = session.supabase.from('organization_memberships').select('organization_id').eq('role', 'admin').limit(1);
   if (organizationId) query = query.eq('organization_id', organizationId);
   const { data } = await query;

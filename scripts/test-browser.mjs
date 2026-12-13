@@ -26,6 +26,7 @@ const env = {
   NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:18781',
   NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'fixture-public-key',
   NEXOPS_ORGANIZATION_ID: '',
+  NEXOPS_WORKER_URL: 'http://127.0.0.1:18781',
   NEXOPS_LOCAL_EXECUTION: '0',
 };
 if (production) {

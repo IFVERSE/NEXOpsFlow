@@ -73,6 +73,31 @@ Apply the workspace migration after the original operations and request-intake m
 
 The next integration is a durable Python worker for `request-brief@1`. It will claim hosted runs and persist each step’s status, the generated brief, and terminal events behind the existing Request Centre contract. The [first delivery milestone](execution-architecture.md#first-delivery-milestone) defines the acceptance tests and the sequence for adding human actions, approvals, and delivery.
 
+## Phase 1 account and website onboarding
+
+The audit found working Supabase email sign-up, sign-in, sign-out, recovery, role-based membership and seven existing workspace types. Creation previously required an administrator. There was no workspace-owned website or server proof of DNS control. The Studio preview and the live workspace index remain separate surfaces.
+
+| Screen | Actions and data | Access and states |
+| --- | --- | --- |
+| Sign-in | POST /api/v1/session uses Supabase Auth and reads the user's workspace_members rows. New users land on /workspace. | Email confirmation still applies. Existing administrator, report-return and assigned-user destinations take precedence. |
+| Studio and /workspace | Workspaces and websites opens the index. create_owned_workspace atomically provisions an organization or uses one the caller administers, then creates the named template, profile and admin membership. | Only confirmed accounts. An empty account opens the creation form. Repeating the submission returns the same workspace. Invalid or duplicate templates show errors. Studio selection uses a server-set organization cookie and membership checks under RLS. |
+| /workspace/websites?workspace=UUID | Read website_assets, add a normalized hostname, show a TXT challenge and invoke the server action for POST /websites/verify. | Members can view assigned sites. Only workspace admins register and verify. Pending, duplicate, expired, missing DNS, cooldown, unavailable and success states are explicit. A successful read after redirect reflects database state. |
+| Workspace Tools | Existing site workflows select a verified asset ID. The API resolves its hostname under the workspace and the hosted crawler checks ownership again before network activity. | Consent remains required. With no valid site, website actions are unavailable. Other workspace actions remain separate. |
+
+The implementation uses existing route loading and retry states. See [Phase 1 setup](phase-1.md) for verification boundaries.
+
+## Current Phase 2 and 3 workflow integration
+
+The public `/` entry page appears to signed-out production visitors and links to the existing Supabase sign-in and sign-up routes. It shows an explicitly illustrative workflow preview; expanding the three process cards does not claim live customer results. After sign-in, the shared account control uses a neutral icon rather than one user's photo.
+
+`/workspace` provisions an organization and one of its existing workspace types. An administrator can register a site and prove exact DNS control at `/workspace/websites?workspace=...`. Only a currently verified site is offered for a crawl. The Python service rechecks the workspace membership and verification before creating a scan, applies same-host and public-address restrictions, checks `robots.txt`, and respects the site's crawl delay and request rate.
+
+The Engineering workspace Tool panel uses a Next.js server action to call the authenticated Python `POST /workspace` API. Actions create and list requests, inspect steps and deliverables, answer human questions, retry a failed step, record external implementation evidence, decide a hash-bound approval, or cancel a request. The Python engine stores state, queue leases, generated outputs and audit events in Postgres. The UI refreshes while the request or its worker queue remains active and shows observed queue and step states; it does not synthesize completion metrics.
+
+SEO remediation is delivered as an approval-bound implementation plan. Approving releases the workflow's next internal step; it does not publish website changes. After approval, the requester can download the plan as JSON for a private repository review. Verification re-crawls the owned site and reports the findings actually checked. External changes still require a separate human process and deployment evidence. The existing Examtice staged-file review continues to use its independent reviewer and approval workflow.
+
+The production Supabase migration `20261213090526_workspace_websites.sql` is applied. The Fly worker image is deployed and its `/health` endpoint responds, but Fly's trial policy terminates its machine after five minutes. Persistent background execution therefore requires an always-on compute allowance; while on trial, the API may auto-start on a request but a durable worker cannot remain available while the user is away. Automatic GitHub publishing remains disabled because publishing credentials are not configured.
+
 ## Examtice review and delivery
 
 The [Examtice developer link](seo-ops/examtice-handoff.md) opens `/seo-review?view=report` from Studio Deliverables or a private staff dashboard. Signed-out users return through the fixed seo-report sign-in destination. The server displays the latest imported CLI evidence from seo_audit_reports and current revision results from seo_checks, scoped to the Engineering reviewer’s workspace. Empty reports, missing checks, expiry, failed gates and read errors have distinct states. Open the selected file for review and handoff. Importing a report never approves a revision.

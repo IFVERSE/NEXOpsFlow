@@ -5,6 +5,9 @@ import { openDatabase, ids, asUser } from './database-fixture.mjs';
 test('SEO claims are exclusive and approval is restricted', async () => {
   const db = await openDatabase();
   try {
+    await assert.rejects(asUser(db, ids.member, tx => tx.query(
+      "insert into jobs(organization_id,task_type) values ($1,'robots.txt')", [ids.organization])));
+    await db.query("insert into website_assets(workspace_id,domain,created_by,verified_at,verified_until) values ($1,'www.examtice.com',$2,now(),now()+interval '1 day')",[ids.workspace,ids.admin]);
     const { rows: [job] } = await asUser(db, ids.member, tx => tx.query(
       "insert into jobs(organization_id,task_type) values ($1,'robots.txt') returning id", [ids.organization]));
     const claim = () => db.query('select * from claim_seo($1,true)', [ids.organization]);

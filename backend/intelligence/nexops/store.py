@@ -163,6 +163,11 @@ class Store:
         return True
 
     # ---- job queue: one job per request, held by one worker at a time -------
+    def queue_states(self) -> dict:
+        """Workspace-local queue state, without exposing worker identities."""
+        with self.transaction():
+            return dict(self._q("SELECT request_id,state FROM jobs WHERE org_id=?", (current_org(),)).fetchall())
+
     def enqueue(self, request_id: str) -> None:
         with self.transaction():
             self._q("INSERT INTO jobs(org_id,request_id,state,queued) VALUES(?,?,'queued',?) "

@@ -7,6 +7,7 @@ import 'material-symbols/outlined.css';
 import '@/components/studio/app/globals.css';
 import '@/components/studio/app/app.css';
 import '@/components/studio/app/operations.css';
+import '@/components/studio/app/landing.css';
 
 export const metadata = {
   title: 'Overview | NEXOpsFlow',
