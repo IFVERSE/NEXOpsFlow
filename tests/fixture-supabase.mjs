@@ -3,6 +3,8 @@ import { createServer } from 'node:http';
 import { asUser, ids, openDatabase } from './database-fixture.mjs';
 
 const db = await openDatabase();
+await db.exec('alter table auth.users add email text, add email_confirmed_at timestamptz, add last_sign_in_at timestamptz');
+await db.query("insert into user_roles values ($1,'super_admin')", [ids.admin]);
 const secret = randomBytes(32);
 const accounts = new Map(['member', 'reviewer', 'admin', 'outsider'].map((name) => [
   `${name}@example.test`,
@@ -44,6 +46,10 @@ const server = createServer(async (request, response) => {
       nextWorkspaceWrite = (await body(request)).mode;
       return json(response, null);
     }
+    if (url.pathname === '/auth/v1/signup') {
+      const { email } = await body(request);
+      return json(response, { id: ids.member, email, identities: [] });
+    }
     if (url.pathname === '/auth/v1/token') {
       const credentials = await body(request);
       const account = accounts.get(credentials.email);
@@ -80,6 +86,10 @@ const server = createServer(async (request, response) => {
       const offset = Number(url.searchParams.get('offset') ?? 0);
       const limit = Number(url.searchParams.get('limit') ?? 25);
       switch (url.pathname) {
+        case '/rest/v1/user_roles':
+          return (await tx.query('select role from user_roles where user_id=$1', [user.id])).rows;
+        case '/rest/v1/rpc/admin_directory':
+          return (await tx.query('select admin_directory($1) as directory', [input.tenant])).rows[0].directory;
         case '/rest/v1/organization_memberships':
           return (await tx.query(`select organization_id from public.organization_memberships
             where ($1::text is null or role=$1) and ($2::uuid is null or organization_id=$2) limit $3`,

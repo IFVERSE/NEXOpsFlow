@@ -79,8 +79,9 @@ for (const [, label, value, change, , key] of stats) {
   detailContent[key] = [label, <p>Sample dashboard total <strong>{value}</strong> · {change}</p>];
 }
 
-export default function Dashboard({ children, showSettings, showAdmin, primaryNavigation }: {
+export default function Dashboard({ children, showSettings, showAdmin, signedIn, primaryNavigation }: {
   showAdmin?: boolean;
+  signedIn?: boolean;
   children: ReactNode;
   showSettings: boolean;
   primaryNavigation: typeof PRIMARY_NAVIGATION;
@@ -268,11 +269,13 @@ export default function Dashboard({ children, showSettings, showAdmin, primaryNa
           <button className="search" aria-haspopup="dialog" aria-keyshortcuts="/ Control+K Meta+K" onClick={() => showView("search")}><Icon name="search" /> Search anything… <kbd>Ctrl + K</kbd></button>
           <div className="top-actions">
             <ThemeToggle />
-            <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>
+            {isHome && <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>}
             {isHome ? <>
               <button className="notifications" onClick={() => showView("activity")} aria-label="Demo notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
               <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas Developer Intern"><Image src="/assets/avatar.jpg" width={46} height={46} alt="" /><span><strong>Ayuk Nicholas</strong>{' '}<small>Developer Intern</small></span><Icon name="chev" /></button>
-            </> : <Link prefetch={false} className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
+            </> : signedIn ? <form method="post" action="/api/v1/session">
+              <button className="text-button" name="action" value="sign-out">Sign out</button>
+            </form> : <Link prefetch={false} className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}
           </div>
         </header>
 

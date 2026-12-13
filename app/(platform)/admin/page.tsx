@@ -1,24 +1,25 @@
-import { notFound, redirect } from 'next/navigation';
+import { redirect } from 'next/navigation';
 import { canReviewSeo, platformSession } from '@/lib/platform-access';
 import Review from './review';
 import Link from 'next/link';
 import Members from './members';
 
+export const metadata = { title: 'Administration | NEXOpsFlow' };
+
 export default async function AdminPage({ searchParams }: {
   searchParams: Promise<{ view?: string; org?: string }>;
 }) {
   const session = await platformSession();
-  if (session.state === 'signed-out') redirect('/sign-in');
-  if (session.state !== 'ready' || !await canReviewSeo()) notFound();
+  if (session.state === 'signed-out') redirect('/sign-in?mode=admin');
+  if (session.state !== 'ready') redirect('/sign-in?status=unavailable');
+  if (!await canReviewSeo()) redirect('/sign-in?status=denied');
   const { view, org } = await searchParams;
   const navigation = <header className="key-heading flex-wrap gap-3">
-    <h1>Administration</h1>
+    <div><p>Super Admin</p><h1>Administration</h1></div>
     <nav className="flex flex-wrap gap-3" aria-label="Administration">
+      <Link className="btn btn-outline" href="/">Overview</Link>
       <Link className={view !== 'seo' ? 'btn' : 'btn btn-outline'} href="/admin">Users & roles</Link>
       <Link className={view === 'seo' ? 'btn' : 'btn btn-outline'} href="/admin?view=seo">SEO review</Link>
-      <form method="post" action="/api/v1/session">
-        <button className="btn btn-outline" name="action" value="sign-out">Sign out</button>
-      </form>
     </nav>
   </header>;
   if (view !== 'seo') {

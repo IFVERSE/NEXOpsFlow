@@ -182,6 +182,9 @@ function Shell({ access }: { access: Access }) {
             <md-icon>help</md-icon>
           </md-icon-button>
           <ThemeToggle />
+          {access.signedIn ? <form action="/api/v1/session" method="post">
+            <button className="session-link" name="action" value="sign-out">Sign out</button>
+          </form> : <a className="session-link" href="/sign-in">Sign in</a>}
           <span className="account">
             <button type="button" id="account-button" className="avatar-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Account menu" aria-haspopup="menu" aria-expanded={menuOpen}>
               <md-ripple />
@@ -208,7 +211,11 @@ function Shell({ access }: { access: Access }) {
                   <div slot="headline">Administration</div>
                 </md-menu-item>
               )}
-              {access.signedIn ? <form action="/api/v1/session" method="post"><input type="hidden" name="action" value="sign-out" /><button className="account-summary" type="submit">Sign out</button></form> : <md-menu-item href="/sign-in">
+              {!access.signedIn && <md-menu-item href="/sign-up">
+                <md-icon slot="start">person_add</md-icon>
+                <div slot="headline">Create account</div>
+              </md-menu-item>}
+              {!access.signedIn && <md-menu-item href="/sign-in">
                 <md-icon slot="start">login</md-icon>
                 <div slot="headline">Workspace sign-in</div>
               </md-menu-item>}

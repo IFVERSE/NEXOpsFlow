@@ -1232,3 +1232,17 @@ md-dialog {
     padding: 48px;
   }
 }
+
+.app-bar .session-link {
+  color: var(--md-sys-color-primary);
+  font: inherit;
+  white-space: nowrap;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 10px 4px;
+}
+@media (max-width: 520px) {
+  .app-bar .session-link { font-size: 13px; }
+  .app-bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+}

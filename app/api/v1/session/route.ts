@@ -30,8 +30,10 @@ export async function POST(request: Request) {
     const email = form.get('email');
     const password = form.get('password');
     const destination = async (userId: string) => {
-      const { data } = await supabase.from('user_roles').select('role')
+      const { data, error } = await supabase.from('user_roles').select('role')
         .eq('user_id', userId).eq('role', 'super_admin').maybeSingle();
+      if (error) return response('role-error');
+      if (!data && form.get('action') === 'admin') return response('denied');
       return redirect(data ? '/admin' : '/#requests');
     };
     const recovery = (status: string) => redirect('/reset-password?status=' + status);
@@ -61,8 +63,23 @@ export async function POST(request: Request) {
     if (typeof email !== 'string' || typeof password !== 'string' || !email.trim() || !password) {
       return response('invalid');
     }
+    if (form.get('action') === 'sign-up') {
+      if (email.length > 254 || password.length < 12 || password.length > 256 || password !== form.get('confirm')) {
+        return redirect('/sign-up?status=mismatch');
+      }
+      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow.vercel.app' : origin;
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(), password, options: { emailRedirectTo: site + '/sign-in' },
+      });
+      if (error && error.code !== 'user_already_exists') {
+        return redirect('/sign-up?status=' + (error.status === 429 ? 'limit' : 'failed'));
+      }
+      if (data.session) return destination(data.session.user.id);
+      return response('verify');
+    }
     const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     if (error) {
+      if (error.code === 'email_not_confirmed') return response('verify');
       return response(error.status && error.status < 500 && error.status !== 429 ? 'invalid' : 'unavailable');
     }
     if (cookieStore.has('nexops-session')) cookieStore.delete('nexops-session');
