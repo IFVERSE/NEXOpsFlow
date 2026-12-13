@@ -13,9 +13,11 @@ export default async function WorkspaceIndex() {
       <ul className="workspace-records">
         {access.memberships.map(({ id, config, organizationId, organizationName, role }) => <li key={id}>
           <h2>{config.name}</h2>
+          {config.key === 'workspace-7' && role !== 'member' && <Link className="btn" href="/seo-review">Review Examtice files</Link>}
           {organizationName && <p>{organizationName}</p>}
           <p>Role · {role}</p>
           <Link prefetch={false} className="btn btn-outline" href={`/workspace/${config.key}?org=${organizationId}`}>Open {config.name}</Link>
+          <Link className="btn" href={`/workspace/${config.key}?org=${organizationId}&area=tools`}>Start workflow</Link>
         </li>)}
       </ul>
     </> : <>

@@ -1,0 +1,42 @@
+name: Examtice SEO review
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        type: choice
+        options: [robots.txt, sitemap.xml]
+        required: true
+      sha256:
+        description: SHA-256 copied from the approved NEXOpsFlow screen
+        required: true
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  propose:
+    if: github.event.repository.private && github.ref_name == github.event.repository.default_branch && github.repository != 'IFVERSE/NEXOpsFlow'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify approved bytes and propose a private pull request
+        env:
+          NAME: ${{ inputs.file }}
+          DIGEST: ${{ inputs.sha256 }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$NAME" == robots.txt || "$NAME" == sitemap.xml ]]
+          [[ "$DIGEST" =~ ^[0-9a-f]{64}$ ]]
+          git fetch origin refs/heads/nexops-inbox
+          git show "FETCH_HEAD:public/$NAME" > "$RUNNER_TEMP/source"
+          echo "$DIGEST  $RUNNER_TEMP/source" | sha256sum -c -
+          [[ ! -L public && ! -L "public/$NAME" ]]
+          mkdir -p public
+          cp "$RUNNER_TEMP/source" "public/$NAME"
+          git switch -c "seo/review-$GITHUB_RUN_ID"
+          git config user.name github-actions
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- "public/$NAME"
+          git commit -m "Review approved Examtice $NAME"
+          git push origin "HEAD:refs/heads/seo/review-$GITHUB_RUN_ID"
+          gh pr create --base "$GITHUB_REF_NAME" --head "seo/review-$GITHUB_RUN_ID" --title "Review $NAME" --body "Verified SHA-256 $DIGEST. Check generated metadata routes, edge policy and preview before merge."

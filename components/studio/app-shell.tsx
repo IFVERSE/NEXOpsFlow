@@ -111,6 +111,7 @@ function Shell({ access }: { access: Access }) {
   else if (route.name === 'deliverables') view = <DeliverablesView />;
   else if (route.name === 'performance') view = <PerformanceView />;
   else if (route.name === 'knowledge') view = <KnowledgeView onTour={() => setTourOpen(true)} />;
+  else if (route.name === 'settings' && access.signedIn) view = <a href={access.admin ? '/admin' : '/settings'}>Open administration</a>;
   else if (route.name === 'settings') view = <SettingsView onTour={() => setTourOpen(true)} />;
   else view = <OverviewView onTour={() => setTourOpen(true)} />;
 
@@ -182,6 +183,7 @@ function Shell({ access }: { access: Access }) {
             <md-icon>help</md-icon>
           </md-icon-button>
           <ThemeToggle />
+          {access.admin && <a className="session-link" href="/admin">Admin</a>}
           {access.signedIn ? <form action="/api/v1/session" method="post">
             <button className="session-link" name="action" value="sign-out">Sign out</button>
           </form> : <a className="session-link" href="/sign-in">Sign in</a>}

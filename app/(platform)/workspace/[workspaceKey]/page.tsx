@@ -12,6 +12,7 @@ import { DeliverableForm, QuickWorkspaceAction, ReviewForm, TaskStatusAction } f
 import { WorkspaceGuide } from '../workspace-guide';
 import { WorkspaceState } from '../workspace-state';
 import { RetryWorkspace } from '../retry-workspace';
+import AgentPanel from '../agent-panel';
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -49,6 +50,8 @@ export default async function WorkspacePage({ params, searchParams }: {
         <NavigationLink key={key} href={href(key)} aria-current={key === area ? 'page' : undefined}>{label}</NavigationLink>
       )}
     </nav>
+    {workspace.config.key === 'workspace-7' && workspace.role !== 'member' && <Link className="btn" href="/seo-review">Review Examtice files</Link>}
+    <AgentPanel key={workspace.id} workspace={workspace.id} role={workspace.role} area={area} />
     <Suspense key={`${workspace.id}:${area}:${page}:${status ?? ''}`} fallback={<WorkspaceAreaLoading area={area} />}>
       <RouteTransition><WorkspaceAreaContent access={access} area={area} page={page} status={status} href={href} areaData={areaData} /></RouteTransition>
     </Suspense>

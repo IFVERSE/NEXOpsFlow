@@ -1,4 +1,6 @@
-# Examtice worker
+# Examtice workers
+
+The Fly entrypoint polls the SEO queue, hosted request briefs and private intelligence jobs independently. Set DATABASE_URL for the restricted nexops_worker login using TLS, and set GROQ_API_KEY through Fly secrets. The role starts with NOLOGIN in migrations and requires a separate credential provisioning step. Check queue availability with `select name, last_seen from nexops.worker_health`. The timestamps reflect successful polls, and can pause during long jobs. The private engine uses nexops.jobs and its own approval states. Running the worker does not expose the standalone admin application.
 
 Apply the Supabase migrations in order. Set SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY in a trusted shell. For a new account only, provide SUPER_ADMIN_PASSWORD via a password manager and run node scripts/seed-super-admin.mjs. Never send the password to Fly. Existing accounts require manual identity verification before granting a role.
 

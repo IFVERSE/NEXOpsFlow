@@ -6,6 +6,8 @@ The [execution architecture](execution-architecture.md) defines the current prod
 
 ## Frontend assessment and integration map
 
+Hosted Request Centre uses the membership-scoped operations API. The Fly brief worker claims request-brief@1 runs for the configured organization and commits tool outcomes, a terminal event and a successful brief atomically. A title starting with AI: opts the normalized description into Groq planning. Model failure leaves the formatted brief with an explicit warning and failed planning step. The Studio view refreshes pending runs every five seconds, stopping on errors or terminal states. The existing empty list, error and retry controls remain available.
+
 The existing admin panel supported members and SEO review but lacked export analysis. The Search analysis tab at `/admin?view=search` reuses the responsive admin shell, cards and form controls. Both the page and the `analyseSearch` server action check the current Supabase session and Super Admin role in `user_roles`. The action posts a UTF-8 Search Console CSV to the Python service at `POST /v1/search-analysis` with a server-only key. It validates the response before showing totals, estimated click opportunities, competing URLs and query groups. The panel distinguishes unconfigured, pending, invalid input, service failure, empty opportunity list and successful results. No export, job, approval or deliverable is persisted. See [service setup](../backend/intelligence/INTEGRATION.md).
 
 The sign-in screen previously lacked registration and a dedicated admin entry. /sign-up posts matching passwords to /api/v1/session and Supabase Auth. Display confirmation instructions, a validation message or a retry prompt. Allowlist https://nexopsflow.vercel.app/sign-in for email confirmation. Users sign in after verification. Registration grants no organization membership or elevated role. /admin sends guests to /sign-in?mode=admin. Verified Super Admin sessions open the directory. Other users see an access notice with workspace and sign-out actions. Studio and live platform headers POST sign-out for the current session.
@@ -45,7 +47,7 @@ Apply the migrations in order to a Supabase project. Provision a confirmed email
 
 Hosted `GET /api/v1/operations` returns `source: "supabase"`. Hosted `POST` returns 202 with the queued request, including on an identical replay. The submit function derives the actor from the Supabase token, checks membership and creates the request, queued run and intake event in one transaction. Members see their own requests. Operators, reviewers and admins can read organization requests. Child records inherit request visibility. [Supabase row-level security](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Supabase database functions](https://supabase.com/docs/guides/database/functions)
 
-Hosted runs stay queued until a Python worker is connected. Local development still executes the workflow synchronously. Hosted secret keys are unnecessary for intake.
+The Fly worker claims queued briefs for the configured organization. Local development still executes the workflow synchronously. Hosted secret keys are unnecessary for intake.
 
 ## Workspace routes and contracts
 
@@ -70,6 +72,12 @@ Deliverable submissions and review decisions update the UI after server confirma
 Apply the workspace migration after the original operations and request-intake migrations. A database administrator provisions a profile tied to an existing Auth user, a workspace attached to an existing organization using one of `workspace-1` through `workspace-7`, and a workspace membership tied to that user's organization membership. The three role keys are `member`, `reviewer`, and `admin`. The migration seeds role definitions and leaves tenant data to provisioning. The new workspace schema has local PostgreSQL test coverage. Deploy it through the target environment's migration process.
 
 The next integration is a durable Python worker for `request-brief@1`. It will claim hosted runs and persist each step’s status, the generated brief, and terminal events behind the existing Request Centre contract. The [first delivery milestone](execution-architecture.md#first-delivery-milestone) defines the acceptance tests and the sequence for adding human actions, approvals, and delivery.
+
+## Examtice review and delivery
+
+The Engineering workspace and Admin link to `/seo-review`. Supabase session claims and workspace-7 reviewer or admin membership authorize reads of seo_candidates, seo_checks and seo_reviews. Empty, signed-out, denied and retry states precede any source display. Refresh while checks are pending. The Python seo_checks worker reads public Examtice endpoints without redirects and stores comparison reports by revision. A managed edge response can differ from the origin file.
+
+The review_candidate RPC records notes and edits, rejects stale writes and requires another reviewer after edits. Robots and sitemap approval require fresh passing checks. GET /seo-review/export rechecks approval and returns a private single-file ZIP with SHA-256. The supervisor installs the template on the private default branch, copies the selected approved file to nexops-inbox and dispatches a PR using the displayed digest. Check for generated metadata routes before merging. A reported commit is user evidence only. Verify the public response after deployment. No Google indexing is inferred.
 
 ## Run the local slice
 

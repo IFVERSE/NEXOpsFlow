@@ -54,6 +54,13 @@ export function RequestCentre() {
     return () => controller.abort();
   }, [reload]);
 
+  useEffect(() => {
+    if (error || data?.source !== 'supabase' ||
+        !data.requests.some(item => ['queued', 'running'].includes(item.run.status))) return;
+    const timer = window.setTimeout(() => setReload(value => value + 1), 5000);
+    return () => window.clearTimeout(timer);
+  }, [data, error]);
+
   function refresh() {
     setError('');
     setLoading(true);
@@ -101,6 +108,10 @@ export function RequestCentre() {
           Describe the outcome you need. Review the recorded steps and results below.
           {data && (hosted ? ' Requests are stored for your organization.' : ' Running in local development mode.')}
         </p>
+        {hosted && <p className="md-typescale-body-medium muted">
+          <a href="/workspace">Open agent workflows and approvals</a>. Start the title with <strong>AI:</strong> to send your description to Groq for a suggested plan.
+          Leave out secrets and sensitive data. Other briefs use local formatting only.
+        </p>}
         <md-outlined-text-field
           label="Request title"
           required

@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import EmailRecovery from './email-recovery';
 import { localExecutionEnabled, serverSupabaseConfig } from '@/utils/supabase/config';
 
 export const metadata = { title: 'Reset password | NEXOpsFlow', referrer: 'strict-origin', robots: { index: false } } as const;
@@ -23,6 +24,7 @@ export default async function ResetPassword({ searchParams }: {
     <Link href="/sign-in" className="sign-brand">NEXOpsFlow</Link>
     <section className="sign-intro"><h1>Get back to <span>your workspace.</span></h1></section>
     <section className="card sign-panel" aria-labelledby="reset-title">
+      <EmailRecovery>
       <h2 id="reset-title">{reset ? 'Set your password' : 'Forgot password?'}</h2>
       <p>{reset ? 'Use at least 12 characters.' : 'Enter your email to create or reset your password. Open the email link in this browser.'}</p>
       {state && Object.hasOwn(messages, state) && <p role="status">{messages[state]}</p>}
@@ -37,6 +39,7 @@ export default async function ResetPassword({ searchParams }: {
           <button className="btn">{reset ? 'Save password' : 'Send reset link'}</button>
         </fieldset>
       </form>
+      </EmailRecovery>
       <Link href="/sign-in">Back to sign in</Link>
     </section>
   </main>;

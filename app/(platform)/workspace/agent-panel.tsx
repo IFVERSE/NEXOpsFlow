@@ -1,0 +1,149 @@
+'use client';
+
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { command } from './agent';
+
+type Run = { id:string; text:string; type:string; status:string };
+type Detail = {
+  id:string; status:string; owner:boolean;
+  tasks:{key:string; title:string; kind:string; status:string; attempts:number}[];
+  questions:{id:string; question:string; options:string[]}[];
+  approvals:{id:string; status:string; hash:string; risk:string}[];
+  deliverables:{id:string; title:string; content:unknown; version:number}[];
+  events:{type:string; ts:number}[];
+};
+const labels: Record<string,string> = {
+  general:'Human task and report', content_brief:'Content brief with Groq',
+  seo_audit:'Examtice SEO audit', monitor:'Examtice site check',
+};
+const pretty = (s:string) => s.replaceAll('_',' ');
+
+export default function AgentPanel({workspace, role, area}:{workspace:string; role:string; area:string}) {
+  const [runs,setRuns] = useState<Run[]>([]);
+  const [detail,setDetail] = useState<Detail>();
+  const [selected,setSelected] = useState('');
+  const [kind,setKind] = useState('general');
+  const [busy,setBusy] = useState(false);
+  const [loading,setLoading] = useState(true);
+  const [error,setError] = useState('');
+  const [reply,setReply] = useState('');
+  const submission = useRef('');
+  const generation = useRef(0);
+  const refresh = useCallback(async () => {
+    const current = ++generation.current;
+    try {
+      const list = await command(workspace,{action:'list'});
+      if (list.error) throw Error(list.error);
+      const rows:Run[] = list.data.runs;
+      const id = rows.find(r=>r.id===selected)?.id ?? rows[0]?.id;
+      const next = id ? await command(workspace,{action:'view',request:id}) : undefined;
+      if (next?.error) throw Error(next.error);
+      if (current === generation.current) { setRuns(rows); setDetail(next?.data); }
+    } catch (err) {
+      if (current === generation.current) { setError((err as Error).message); setDetail(undefined); setRuns([]); }
+    } finally { if (current === generation.current) setLoading(false); }
+  },[workspace,selected]);
+  useEffect(() => {
+    void refresh();
+    return () => { generation.current++; };
+  },[refresh]);
+  useEffect(() => {
+    if (busy || error || !runs.some(r=>['planned','running'].includes(r.status))) return;
+    const timer = setTimeout(refresh,5000);
+    return () => clearTimeout(timer);
+  },[refresh,runs,busy,error]);
+
+  async function act(input:Record<string,string|boolean>) {
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const result = await command(workspace,{request:detail?.id ?? '',...input});
+      if (result.error) throw Error(result.error);
+      if (input.action === 'ask') setReply(result.data.reply);
+      else if (input.action === 'create') {
+        submission.current = '';
+        setReply('');
+        setDetail(undefined);
+        setSelected(result.data.id);
+      } else await refresh();
+    } catch (err) { setError((err as Error).message); }
+    finally { setBusy(false); }
+  }
+
+  const canAct = detail?.owner || role === 'admin';
+  const actionForm = (action:string,target:string,label:string,options:string[]=[]) =>
+    <form key={target} className="key-form" onSubmit={event=>{
+      event.preventDefault();
+      void act({action,target,value:String(new FormData(event.currentTarget).get('value')),consent:action==='ask'});
+    }}>
+      <label>{label}{options.length ? <select name="value">{options.map(o=><option key={o}>{o}</option>)}</select> :
+        <textarea name="value" required maxLength={action==='answer'?64000:2000} />}</label>
+      <button className="btn btn-outline" disabled={busy}>{action==='ask'?'Ask Groq':'Submit'}</button>
+    </form>;
+
+  return <section className="card key-form p-5 min-w-0" aria-label="Agent workflows">
+    <div className="flex flex-wrap items-center justify-between gap-2"><h2>Agent workflows</h2>
+      <button className="btn btn-outline" disabled={busy} onClick={()=>{setError('');void refresh();}}>Refresh workflows</button>
+    </div>
+    {area==='tools' && <form className="key-form" onChange={()=>{submission.current='';}} onSubmit={event=>{
+      event.preventDefault();
+      const form = new FormData(event.currentTarget);
+      submission.current ||= crypto.randomUUID();
+      void act({action:'create',kind,submission:submission.current,value:String(form.get('value')),consent:form.has('consent')});
+    }}>
+      <label>Workflow<select value={kind} onChange={e=>setKind(e.target.value)}>
+        {Object.entries(labels).filter(([k])=>role==='admin'||['general','content_brief'].includes(k))
+          .map(([k,label])=><option key={k} value={k}>{label}</option>)}
+      </select></label>
+      <label>Requested outcome<textarea name="value" minLength={3} maxLength={2000} required /></label>
+      {kind!=='general' && <label key={kind}><input type="checkbox" required name="consent" />
+        {kind==='content_brief'?'Send this topic to Groq for a draft. Exclude sensitive information.'
+          :'I have permission to check www.examtice.com (up to 20 pages).'}</label>}
+      <button className="btn" disabled={busy}>Start workflow</button>
+    </form>}
+    {error && <p role="alert">{error}</p>}
+    {(busy||loading) && <p role="status">Contacting the worker…</p>}
+    {!loading && !error && !runs.length && <p>No workflows yet. Start one from Tools.</p>}
+    {!!runs.length && <label>Recent workflows<select disabled={busy} value={detail?.id ?? selected} onChange={e=>{
+      setDetail(undefined); setSelected(e.target.value); setReply(''); setError('');
+    }}>{runs.map(run=><option key={run.id} value={run.id}>{pretty(run.status)} · {run.text.slice(0,90)}</option>)}</select></label>}
+    {detail && <div key={detail.id} className="grid gap-4 min-w-0">
+      <h3>{labels[runs.find(r=>r.id===detail.id)?.type ?? '']} · {pretty(detail.status)}</h3>
+      {detail.tasks.map(t=><div key={t.key}>
+        <strong>{t.title}</strong> · {pretty(t.status)} · Attempts {t.attempts}
+        {canAct && t.status==='waiting_human' && actionForm('complete',t.key,'Evidence of completed work')}
+        {canAct && t.kind==='agent' && t.status==='failed' &&
+          <button className="btn btn-outline" disabled={busy} onClick={()=>act({action:'retry',target:t.key})}>Retry step</button>}
+      </div>)}
+      {canAct && detail.questions.map(q=>actionForm('answer',q.id,q.question,q.options))}
+      <h3>Workflow deliverables</h3>
+      {!detail.deliverables.length && <p>No recorded output yet.</p>}
+      {detail.deliverables.map(d=><details key={d.id}>
+        <summary>{d.title} · v{d.version}</summary>
+        <pre className="whitespace-pre-wrap break-all max-h-96 overflow-auto">{typeof d.content==='string'?d.content:JSON.stringify(d.content,null,2)}</pre>
+      </details>)}
+      {detail.approvals.map(a=><div key={a.id}>
+        <p>Decision · {a.status} · {a.risk} risk</p>
+        {role!=='member' && a.status==='pending' && <form className="key-form" onSubmit={event=>{
+          event.preventDefault();
+          const submitter=(event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement;
+          void act({action:'decide',target:a.id,digest:a.hash,approval:submitter?.value==='approve',
+            value:String(new FormData(event.currentTarget).get('value'))});
+        }}>
+          <label>Review note<input name="value" required maxLength={2000}/></label>
+          <button className="btn" value="approve" disabled={busy}>Approve reviewed version</button>
+          <button className="btn btn-outline" value="reject" disabled={busy}>Reject</button>
+        </form>}
+      </div>)}
+      <details><summary>Audit history</summary>{detail.events.map((ev,i)=>
+        <p key={i}>{new Date(ev.ts*1000).toLocaleString()} · {ev.type}</p>)}</details>
+      {actionForm('ask','chat','Send a question and this workflow summary to Groq')}
+      {reply && <p role="status" className="whitespace-pre-wrap">{reply}</p>}
+      {canAct && !['completed','cancelled'].includes(detail.status) &&
+        <button className="btn btn-outline" disabled={busy} onClick={()=>{
+          if (window.confirm('Cancel this workflow?')) void act({action:'cancel'});
+        }}>Cancel workflow</button>}
+    </div>}
+  </section>;
+}

@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/utils/supabase/client';
+import { WORKSPACES } from '@/lib/workspaces';
 
 type Member = {
   id: string;
@@ -22,7 +23,8 @@ type Change = {
 
 const roles = ['member', 'operator', 'reviewer', 'admin'];
 
-export default function Members({ tenant, directory }: {
+export default function Members({ tenant, directory, assignments }: {
+  assignments: {subject:string; workspace_key:string; assigned_role:string}[] | null;
   tenant: string; directory: { members: Member[]; changes: Change[] };
 }) {
   const router = useRouter();
@@ -63,6 +65,7 @@ export default function Members({ tenant, directory }: {
       ].map(([label, count]) => <div key={label} className="card p-5">
         <p>{label}</p><strong className="text-3xl">{count}</strong>
       </div>)}
+      {!assignments && <p role="alert">Workspace assignments unavailable.</p>}
     </div>
     <section className="card key-form p-5">
       <h2>Add an existing user</h2>
@@ -99,6 +102,29 @@ export default function Members({ tenant, directory }: {
             <button className="btn btn-outline" type="button" disabled={saving}
               onClick={() => save(member.email ?? '', member.role, null)}>Remove</button>
           </form>}
+        {!member.protected && assignments && <details className="w-full">
+          <summary>Workspace assignments</summary>
+          {WORKSPACES.map(space => {
+            const before = assignments.find(a=>a.workspace_key===space.key && a.subject===member.id)?.assigned_role;
+            return <form key={space.key + before} className="flex flex-wrap items-end gap-2 py-2" onSubmit={async e=>{
+              e.preventDefault();
+              const next = String(new FormData(e.currentTarget).get('role')) || null;
+              if (saving || next === (before ?? null) || !window.confirm('Change access to ' + space.name + ' for ' + member.email + '?')) return;
+              setSaving(true);
+              try {
+                await createClient().rpc('assign_workspace', {tenant, subject: member.id, workspace_key: space.key,
+                  expected_role:before ?? null, next_role:next}).throwOnError();
+                setMessage('Workspace access updated.');
+              } catch { setMessage('Access not changed. Refresh the directory and retry.'); }
+              finally { setSaving(false); router.refresh(); }
+            }}>
+              <label>{space.name}<select name="role" defaultValue={before ?? ''}>
+                <option value="">No access</option><option>member</option><option>reviewer</option><option>admin</option>
+              </select></label>
+              <button disabled={saving} className="btn btn-outline">Save access</button>
+            </form>;
+          })}
+        </details>}
       </div>)}
     </section>
     <section className="card key-form p-5">

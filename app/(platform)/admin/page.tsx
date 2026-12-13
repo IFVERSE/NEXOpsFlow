@@ -19,6 +19,8 @@ export default async function AdminPage({ searchParams }: {
     <div><p>Super Admin</p><h1>Administration</h1></div>
     <nav className="flex flex-wrap gap-3" aria-label="Administration">
       <Link className="btn btn-outline" href="/">Overview</Link>
+      <Link className="btn btn-outline" href="/workspace">Workspaces</Link>
+      <Link className="btn btn-outline" href="/seo-review">Examtice files</Link>
       <Link className={view !== 'seo' && view !== 'search' ? 'btn' : 'btn btn-outline'} href="/admin">Users & roles</Link>
       <Link className={view === 'search' ? 'btn' : 'btn btn-outline'} href="/admin?view=search">Search analysis</Link>
       <Link className={view === 'seo' ? 'btn' : 'btn btn-outline'} href="/admin?view=seo">SEO review</Link>
@@ -37,7 +39,10 @@ export default async function AdminPage({ searchParams }: {
     if (!tenant) return <section className="key-page">{navigation}
       <p role="status">{error ? 'Cannot load organizations.' : 'No administered organizations.'}</p>
     </section>;
-    const directory = await session.supabase.rpc('admin_directory', { tenant: tenant.id });
+    const [directory, assignments] = await Promise.all([
+      session.supabase.rpc('admin_directory', { tenant: tenant.id }),
+      session.supabase.rpc('admin_workspace_access', { tenant: tenant.id }),
+    ]);
     return <section className="key-page">{navigation}
       <nav className="flex flex-wrap gap-3" aria-label="Organizations">
         {organizations.map(item => <Link key={item.id} href={'/admin?org=' + item.id}
@@ -45,7 +50,7 @@ export default async function AdminPage({ searchParams }: {
           className={item.id === tenant.id ? 'btn' : 'btn btn-outline'}>{item.name}</Link>)}
       </nav>
       {directory.error ? <p role="alert">Cannot load members. Refresh to retry.</p>
-        : <Members key={tenant.id} tenant={tenant.id} directory={directory.data} />}
+        : <Members key={tenant.id} tenant={tenant.id} directory={directory.data} assignments={assignments.data} />}
     </section>;
   }
   const { data, error } = await session.supabase.from('jobs')

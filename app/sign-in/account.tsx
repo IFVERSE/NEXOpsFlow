@@ -4,6 +4,7 @@ import { localExecutionEnabled, serverSupabaseConfig } from '../../utils/supabas
 
 
 const messages: Record<string, string> = {
+  changed: 'Password updated. Sign in with your new password.',
   verify: 'Check your inbox for a confirmation link. Once verified, sign in with your password.',
   continue: 'Sign in with your email and password to continue.',
   mismatch: 'Use at least 12 characters and enter the same password twice.',
@@ -52,7 +53,7 @@ export function AccountPage({ mode, status }: { mode: 'admin' | 'sign-up' | 'sig
       </form>
       {!signup && enabled && <Link href="/reset-password">Forgot password?</Link>}
       {!enabled && <p className="key-muted" id="sign-preview">This preview uses sample data. Workspace sign-in requires a connected authentication service.</p>}
-      <Link href="/#tasks" className="btn btn-outline">Open demo workspace</Link>
+      {process.env.NODE_ENV !== 'production' && <Link href="/#tasks" className="btn btn-outline">Open demo workspace</Link>}
       {signup || admin ? <Link href="/sign-in">Back to sign in</Link> : <>
         <Link href="/sign-up">Create account</Link>
         <Link href="/sign-in?mode=admin">Super Admin sign-in</Link>

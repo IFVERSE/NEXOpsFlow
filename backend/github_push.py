@@ -21,6 +21,8 @@ def request(url, headers=None, body=None, method=None):
 
 
 def publish(job, draft):
+    if os.getenv("GITHUB_REPOSITORY", "").strip().lower().removesuffix(".git") == "ifverse/nexopsflow":
+        raise PermissionError("Examtice needs a separate destination")
     name = job["task_type"]
     if job["status"] != "pushing" or not job["approved_by"] or name not in ("robots.txt", "sitemap.xml", "llms.txt"):
         raise PermissionError("Not approved")

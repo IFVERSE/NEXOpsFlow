@@ -1,4 +1,17 @@
 *
 !seo_worker.py
+!seo_checks.py
 !github_push.py
+!engine.py
+!hosted_worker.py
+!workspace_api.py
+!worker-requirements.txt
+!intelligence/
+intelligence/*
+!intelligence/nexops/
+intelligence/nexops/*
+!intelligence/nexops/*.py
+!intelligence/nexops/seo/
+intelligence/nexops/seo/*
+!intelligence/nexops/seo/*.py
 !Dockerfile

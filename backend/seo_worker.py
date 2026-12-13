@@ -78,14 +78,19 @@ def execute(job):
         update("failed", "Execution failed. Ask an operator to review worker logs and repository state.")
 
 
+def poll():
+    publishing = all(os.getenv(key) for key in ("GITHUB_TOKEN", "GITHUB_REPOSITORY", "GITHUB_BRANCH"))
+    jobs = database("rpc/claim_seo", {"tenant": os.environ["EXAMTICE_ORG_ID"], "publishing": publishing})
+    if jobs:
+        execute(jobs[0])
+    return bool(jobs)
+
+
 if __name__ == "__main__":
     print("SEO worker started")
     while True:
         try:
-            publishing = all(os.getenv(key) for key in ("GITHUB_TOKEN", "GITHUB_REPOSITORY", "GITHUB_BRANCH"))
-            jobs = database("rpc/claim_seo", {"tenant": os.environ["EXAMTICE_ORG_ID"], "publishing": publishing})
-            if jobs:
-                execute(jobs[0])
+            if poll():
                 continue
         except Exception:
             traceback.print_exc()
