@@ -3,6 +3,7 @@ import { canReviewSeo, platformSession } from '@/lib/platform-access';
 import Review from './review';
 import Link from 'next/link';
 import Members from './members';
+import SearchAnalysis from './search-analysis';
 
 export const metadata = { title: 'Administration | NEXOpsFlow' };
 
@@ -18,10 +19,14 @@ export default async function AdminPage({ searchParams }: {
     <div><p>Super Admin</p><h1>Administration</h1></div>
     <nav className="flex flex-wrap gap-3" aria-label="Administration">
       <Link className="btn btn-outline" href="/">Overview</Link>
-      <Link className={view !== 'seo' ? 'btn' : 'btn btn-outline'} href="/admin">Users & roles</Link>
+      <Link className={view !== 'seo' && view !== 'search' ? 'btn' : 'btn btn-outline'} href="/admin">Users & roles</Link>
+      <Link className={view === 'search' ? 'btn' : 'btn btn-outline'} href="/admin?view=search">Search analysis</Link>
       <Link className={view === 'seo' ? 'btn' : 'btn btn-outline'} href="/admin?view=seo">SEO review</Link>
     </nav>
   </header>;
+  if (view === 'search') return <section className="key-page">{navigation}
+    <SearchAnalysis enabled={!!process.env.NEXOPS_ANALYSIS_URL && (process.env.NEXOPS_ANALYSIS_KEY?.length ?? 0) >= 32} />
+  </section>;
   if (view !== 'seo') {
     const { data: memberships, error } = await session.supabase.from('organization_memberships')
       .select('organization_id,organizations(name)').eq('user_id', session.userId).eq('role', 'admin');

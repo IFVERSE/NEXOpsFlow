@@ -12,3 +12,6 @@ supabase/.temp/
 __pycache__/
 .env*
 !.env.example
+
+backend/intelligence/*.db*
+backend/intelligence/.pytest_cache/

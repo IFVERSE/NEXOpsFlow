@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXOpsFlow Admin</title><style>
+:root{color-scheme:dark;--bg:#101318;--bg2:#171c24;--card:#1d2430;--text:#f3f4f6;--sub:#a1aab8;--line:#2b3444;--acc:#047857;--warn:#f59e0b;--err:#f87171;--ok:#22c55e}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f6f7f9;--bg2:#fff;--card:#fff;--text:#111827;--sub:#4b5563;--line:#e3e6ec;--warn:#b45309;--err:#b91c1c;--ok:#15803d}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif}
+header{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:12px 16px;background:var(--bg2);border-bottom:1px solid var(--line)}header strong{margin-right:12px}.grow{flex:1}
+main{max-width:1000px;margin:0 auto;padding:16px}
+input,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-width:100%}
+button{cursor:pointer}button.primary,button[aria-current=true]{background:var(--acc);border-color:var(--acc);color:#fff}button.danger{color:var(--err)}
+:focus-visible{outline:2px solid #60a5fa;outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}form.col{display:flex;flex-direction:column;gap:10px;max-width:340px;margin:60px auto}
+.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--sub);font-weight:500}
+.bad{color:var(--err)}.good{color:var(--ok)}small{color:var(--sub)}#msg{color:var(--err);min-height:1.5em}code{font-size:15px;user-select:all;word-break:break-all}
+</style></head><body><header id="top" hidden></header><main><div id="msg" role="alert"></div><div id="once"></div><div id="view"></div></main>
+<script>
+const $=id=>document.getElementById(id);let me=null,tab="Overview";
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith("on")?e[k]=v:v!==null&&v!==false&&e.setAttribute(k,v);for(const c of kids.flat())if(c!=null&&c!==false)e.append(c);return e}
+async function api(path,method="GET",body){const r=await fetch("/api/admin"+path,{method,headers:{"Content-Type":"application/json","X-Admin":"1"},body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401&&me){me=null;signIn()}throw Error(typeof d.detail==="string"?d.detail:"request failed ("+r.status+")")}return d}
+async function run(fn){$("msg").textContent="";try{await fn()}catch(e){$("msg").textContent=e.message}}
+const act=(fn,confirmText)=>()=>{if(confirmText&&!confirm(confirmText))return;run(async()=>{await fn();await show()})};
+const field=(label,type="text",extra={})=>h("input",{type,placeholder:label,"aria-label":label,...extra});
+const table=(heads,rows)=>h("div",{class:"card scroll"},rows.length?h("table",{},h("thead",{},h("tr",{},heads.map(x=>h("th",{},x)))),h("tbody",{},rows.map(r=>h("tr",{},r.map(c=>h("td",{},c)))))):"Nothing here yet.");
+const secret=d=>$("once").replaceChildren(h("div",{class:"card"},h("strong",{},"Temporary password for "+d.email+" (shown once)"),h("div",{},h("code",{},d.temporary_password)),h("button",{onclick:()=>$("once").replaceChildren()},"I have saved it")));
+
+function signIn(){$("top").hidden=true;$("once").replaceChildren();const email=field("Email","email",{autocomplete:"username",required:""}),pw=field("Password","password",{autocomplete:"current-password",required:""});
+ $("view").replaceChildren(h("form",{class:"col card",onsubmit:e=>{e.preventDefault();run(async()=>{me=await api("/login","POST",{email:email.value,password:pw.value});start()})}},h("h2",{},"Admin sign in"),email,pw,h("button",{class:"primary"},"Sign in")))}
+function changePassword(){$("top").hidden=true;const cur=field("Current password","password"),next=field("New password (12+ characters)","password",{autocomplete:"new-password"}),again=field("Repeat new password","password",{autocomplete:"new-password"});
+ $("view").replaceChildren(h("form",{class:"col card",onsubmit:e=>{e.preventDefault();run(async()=>{if(next.value!==again.value)throw Error("The new passwords do not match.");await api("/password","POST",{current:cur.value,new:next.value});me=null;signIn();$("msg").textContent="Password changed. Sign in with the new one."})}},h("h2",{},"Change your password"),cur,next,again,h("button",{class:"primary"},"Save"),me.must_change?null:h("button",{type:"button",onclick:start},"Back")))}
+
+const views={
+ async Overview(){const d=await api("/overview");return[h("div",{class:"card"},`Database: ${d.database} · Queued: ${d.queue.queued||0} · Running: ${d.queue.leased||0} · Model: ${d.model?"connected":"off"} · Admin audit: `,h("span",{class:d.admin_audit_intact?"good":"bad"},d.admin_audit_intact?"intact":"TAMPERED")),
+  table(["Organisation","Requests","By status","Failed tasks","Awaiting approval","Audit"],d.orgs.map(o=>[o.org,o.requests,Object.entries(o.status).map(([k,v])=>k.replaceAll("_"," ")+" "+v).join(", "),h("span",{class:o.failed_tasks?"bad":""},o.failed_tasks),o.pending_approvals,h("span",{class:o.audit_intact?"good":"bad"},o.audit_intact?"intact":"TAMPERED")]))]},
+ async Requests(){const rs=await api("/requests");return[table(["Organisation","Request","Status","Problem","Actions"],rs.map(r=>{const base=`/orgs/${r.org}/requests/${r.id}`;return[r.org,h("div",{},r.text,h("br"),h("small",{},r.owner)),r.status.replaceAll("_"," "),
+  r.failed.map(f=>h("div",{class:"bad"},f.key+": "+f.error)),h("div",{class:"row"},r.failed.filter(f=>f.retryable).map(f=>h("button",{onclick:act(()=>api(`${base}/tasks/${f.key}/retry`,"POST"))},"Retry "+f.key)),
+  ["completed","cancelled"].includes(r.status)?null:h("button",{class:"danger",onclick:act(()=>api(base+"/cancel","POST"),"Cancel this request?")},"Cancel"))]}))]},
+ async Members(){const ms=await api("/members");const org=field("Organisation (e.g. acme)"),uid=field("Supabase user ID"),role=h("select",{"aria-label":"Role"},["requester","approver","admin"].map(x=>h("option",{},x)));
+  return[h("div",{class:"card"},h("div",{class:"row"},org,uid,role,h("button",{class:"primary",onclick:act(()=>api("/members","POST",{org:org.value,user_id:uid.value,role:role.value}))},"Add or change")),h("small",{},"These are Studio users. They cannot open this admin panel.")),
+  table(["Organisation","User","Role",""],ms.map(m=>[m.org,m.user_id,m.role,h("button",{class:"danger",onclick:act(()=>api(`/orgs/${m.org}/members/${encodeURIComponent(m.user_id)}`,"DELETE"),"Remove this member?")},"Remove")]))]},
+ async Settings(){const d=await api("/overview");if(!d.orgs.length)return[h("div",{class:"card"},"No organisations yet. Add a member or create a request first.")];
+  const org=h("select",{"aria-label":"Organisation"},d.orgs.map(o=>h("option",{},o.org))),box=h("div",{});
+  const load=async()=>{const s=await api(`/orgs/${org.value}/settings`);const defaults={critical:10,high:6,medium:3,low:1};const w=Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,field(k,"number",{min:"0.1",max:"100",step:"0.1",value:s.weights[k]??v})]));const brand=field("Brand terms, comma separated","text",{value:s.brand_terms.join(", "),size:"40"});
+   box.replaceChildren(h("h3",{},"Severity weights"),h("div",{class:"row"},Object.entries(w).map(([k,i])=>h("label",{},k+" ",i))),h("h3",{},"Brand searches to exclude from the click curve"),brand,h("p",{},h("button",{class:"primary",onclick:()=>run(async()=>{await api(`/orgs/${org.value}/settings`,"PUT",{weights:Object.fromEntries(Object.entries(w).map(([k,i])=>[k,Number(i.value)])),brand_terms:brand.value.split(",").map(x=>x.trim()).filter(Boolean)});$("msg").textContent="Saved."})},"Save")))};
+  org.onchange=()=>run(load);await load();return[h("div",{class:"card"},org,box)]},
+ async Audit(){const d=await api("/overview");const org=h("select",{"aria-label":"Audit log"},h("option",{value:"_platform"},"Admin actions"),d.orgs.map(o=>h("option",{value:o.org},o.org))),box=h("div",{});
+  const load=async()=>{const a=await api("/audit?org="+org.value);box.replaceChildren(h("p",{class:a.intact?"good":"bad"},a.intact?"Hash chain intact":"Hash chain broken: records were altered"),table(["Time","Who","Action","Details"],a.events.map(e=>[new Date(e.ts*1000).toLocaleString(),e.actor,e.type,Object.entries(e.data).map(([k,v])=>k+": "+JSON.stringify(v)).join(", ")])))};
+  org.onchange=()=>run(load);await load();return[org,box]},
+ async Admins(){const list=await api("/admins");const email=field("Email of the new admin","email");
+  return[h("div",{class:"card row"},email,h("button",{class:"primary",onclick:act(async()=>secret(await api("/admins","POST",{email:email.value})))},"Grant admin access")),
+  table(["Email","Role","State",""],list.map(a=>[a.email,a.role==="super"?"super admin":"admin",a.pending?"must change password":"active",a.role==="super"?"":h("div",{class:"row"},
+   h("button",{onclick:act(async()=>secret(await api(`/admins/${encodeURIComponent(a.email)}/reset`,"POST")),"Reset the password for "+a.email+"?")},"Reset password"),
+   h("button",{class:"danger",onclick:act(()=>api(`/admins/${encodeURIComponent(a.email)}`,"DELETE"),"Revoke admin access for "+a.email+"?")},"Revoke"))]))]}
+};
+async function show(){$("view").replaceChildren(...await views[tab]())}
+function start(){if(me.must_change)return changePassword();const names=Object.keys(views).filter(n=>n!=="Admins"||me.role==="super");if(!names.includes(tab))tab="Overview";
+ $("top").hidden=false;$("top").replaceChildren(h("strong",{},"NEXOpsFlow Admin"),...names.map(n=>h("button",{"aria-current":String(n===tab),onclick:()=>{tab=n;$("once").replaceChildren();start()}},n)),h("span",{class:"grow"}),h("small",{},me.email),h("button",{onclick:changePassword},"Password"),h("button",{onclick:()=>run(async()=>{await api("/logout","POST");me=null;signIn()})},"Sign out"));run(show)}
+(async()=>{try{me=await api("/me");start()}catch{signIn()}})();
+</script></body></html>
