@@ -6,7 +6,6 @@ import {openDatabase,ids,asUser} from './database-fixture.mjs';
 test('confirmed onboarding is atomic and DNS proof is isolated, rate limited and single use',async()=>{
   const db=await openDatabase();
   try {
-    await db.exec('alter table auth.users add email_confirmed_at timestamptz');
     const actor=randomUUID(),request=randomUUID();
     await db.query('insert into auth.users(id) values($1)',[actor]);
     const run=(user,sql,params=[])=>asUser(db,user,tx=>tx.query(sql,params));

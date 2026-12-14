@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { asUser, ids, openDatabase } from './database-fixture.mjs';
 
 const db = await openDatabase();
-await db.exec('alter table auth.users add email text, add email_confirmed_at timestamptz, add last_sign_in_at timestamptz');
+await db.exec('alter table auth.users add email text, add last_sign_in_at timestamptz');
 await db.query("insert into user_roles values ($1,'super_admin')", [ids.admin]);
 const secret = randomBytes(32);
 if (process.env.NEXOPS_TEST_REVIEW === '1') {
@@ -65,8 +65,9 @@ const server = createServer(async (request, response) => {
       return json(response, { ready: nextPkceExchange === 'success' });
     }
     if (url.pathname === '/auth/v1/signup') {
-      const { email } = await body(request);
-      return json(response, { id: ids.member, email, identities: [] });
+      const { email, options } = await body(request);
+      return json(response, { id: ids.member, email, identities: [], confirmation_sent_at: new Date().toISOString(),
+        confirmation_url: options?.emailRedirectTo });
     }
     if (url.pathname === '/auth/v1/token') {
       if (url.searchParams.get('grant_type') === 'pkce') {
@@ -119,6 +120,8 @@ const server = createServer(async (request, response) => {
         case '/rest/v1/rpc/create_owned_workspace':
           return (await tx.query('select create_owned_workspace($1,$2,$3,$4,$5) id',
             [input.submission,input.organization_name,input.workspace_name,input.template,input.tenant])).rows[0].id;
+        case '/rest/v1/rpc/ensure_personal_workspace':
+          return (await tx.query('select ensure_personal_workspace() id')).rows[0].id;
         case '/rest/v1/website_assets':
           if(input){
             await tx.query('insert into website_assets(workspace_id,domain) values($1,$2)',[input.workspace_id,input.domain]);

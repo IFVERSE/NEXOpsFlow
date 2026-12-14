@@ -41,7 +41,7 @@ test('signup requires confirmation and member sessions stay outside administrati
   await expect(page.getByText('You have signed out.')).toBeVisible();
 });
 
-test('email confirmation code exchanges for a session and opens workspace onboarding', async ({ page }) => {
+test('email confirmation code activates the account and provisions its workspace', async ({ page }) => {
   await page.goto('/sign-in');
   await page.getByText('Create account', { exact: true }).click();
   await page.getByLabel('Your name').fill('Confirmed Member');
@@ -56,10 +56,12 @@ test('email confirmation code exchanges for a session and opens workspace onboar
   expect(verifierCookie).toBeTruthy();
   const flowId = verifierCookie.name.match(/-flow-([a-z0-9_-]+)-code-verifier$/)[1];
   await page.request.post('http://127.0.0.1:18781/__fixture/pkce-exchange');
-  await page.goto('/auth/callback?code=fixture-confirmation-code&sb_flow_id=' + flowId, {
+  await page.goto('/auth/callback?activation=1&code=fixture-confirmation-code&sb_flow_id=' + flowId, {
     waitUntil: 'commit',
   });
-  await expect(page).toHaveURL(/\/workspace(?:\?.*)?$/);
-  await expect(page.getByRole('heading', { name: 'My Workspace' })).toBeVisible();
-  await expect(page.getByText('Sign in to access your assigned workspaces.')).toBeVisible();
+  await expect(page).toHaveURL(/\/onboarding\/activate\?state=ready/);
+  await expect(page.getByRole('heading', { name: 'Your account is ready' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Start practicing' })).toHaveAttribute('href', '/workspace');
+  await page.getByRole('link', { name: 'Start practicing' }).click();
+  await expect(page.getByRole('heading', { name: 'My Workspace' })).toBeVisible({ timeout: 15000 });
 });

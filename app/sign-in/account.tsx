@@ -6,6 +6,7 @@ import { localExecutionEnabled, serverSupabaseConfig } from '../../utils/supabas
 const messages: Record<string, string> = {
   changed: 'Password updated. Sign in with your new password.',
   verify: 'Check your inbox for a confirmation link. Once verified, sign in with your password.',
+  'workspace-error': 'Your account is signed in, but workspace setup could not be completed. Retry sign-in in a moment or contact support.',
   continue: 'Sign in with your email and password to continue.',
   mismatch: 'Use at least 12 characters and enter the same password twice.',
   limit: 'Too many attempts. Please wait before trying again.',

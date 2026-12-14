@@ -25,6 +25,27 @@ test('only the assignee can toggle task status, with revision checks, exact reop
   }
 });
 
+test('confirmed users receive one personal workspace and existing workspace admins keep theirs', async () => {
+  const db = await openDatabase();
+  try {
+    const fresh = '20000000-0000-4000-8000-000000000009';
+    await db.query(`insert into auth.users(id,email_confirmed_at,raw_user_meta_data)
+      values($1,now(),'{"display_name":"New User"}'::jsonb)`, [fresh]);
+    const provision = (actor) => asUser(db, actor, (tx) => tx.query('select public.ensure_personal_workspace() id'));
+    const created = (await provision(fresh)).rows[0].id;
+    assert.equal((await provision(fresh)).rows[0].id, created);
+    const rows = await asUser(db, fresh, (tx) => tx.query(`select w.display_name,w.key,m.role_key,o.name organization
+      from workspace_members m join workspaces w on w.id=m.workspace_id
+      join organizations o on o.id=w.organization_id where m.user_id=$1`, [fresh]));
+    assert.deepEqual(rows.rows, [{ display_name: 'My Workspace', key: 'workspace-7', role_key: 'admin', organization: 'My Workspace' }]);
+    await db.query('update auth.users set email_confirmed_at=now() where id=$1', [ids.admin]);
+    assert.equal((await provision(ids.admin)).rows[0].id, ids.workspace);
+    await assert.rejects(asUser(db, ids.outsider, (tx) => tx.query('select ensure_personal_workspace()')));
+  } finally {
+    await db.close();
+  }
+});
+
 test('workspace migrations preserve intake, enforce grants and enforce transitions under RLS', async () => {
   const db = await openDatabase();
   const { organization, member, reviewer, admin, outsider, workspace, task, otherTask, deliverable } = ids;

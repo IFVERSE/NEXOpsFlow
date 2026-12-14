@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { workspaceMemberships } from '@/lib/workspace-data';
 import { WORKSPACE_NAMING_NOTE, WORKSPACES } from '@/lib/workspaces';
 import { createWorkspace,switchOrganization } from './onboarding';
@@ -8,6 +9,10 @@ import { WorkspaceState } from './workspace-state';
 export default async function WorkspaceIndex({searchParams}:{searchParams:Promise<{setup?:string}>}) {
   const access = await workspaceMemberships();
   if (access.state !== 'ready') return <WorkspaceState state={access.state} />;
+  if (access.memberships.length === 1 && !(await searchParams).setup) {
+    const workspace = access.memberships[0];
+    redirect(`/workspace/${workspace.config.key}?org=${workspace.organizationId}`);
+  }
   const {setup}=await searchParams;
   const review=await reviewAccess();
   const { data:identity } = await access.supabase.auth.getUser();
@@ -18,10 +23,10 @@ export default async function WorkspaceIndex({searchParams}:{searchParams:Promis
     .select('organization_id,organizations(name)').eq('user_id',access.userId).eq('role','admin');
   return <section className="card workspace-state workspace-index">
     <h1>Welcome{displayName ? ', ' + displayName : ''}</h1>
-    <p>Your account is active. Create an organization and workspace to start using NEXOpsFlow, or open a workspace assigned to you.</p>
+    <p>Your personal workspace is ready. Open it below or create another workspace for a team.</p>
     {setup&&<p role="alert">{setup==='duplicate'?'This organization already has that workspace type.':setup==='invalid'?'Enter a workspace name and an organization.':'Check your confirmed email and organization permissions, then retry.'}</p>}
     <details open={!access.memberships.length||!!setup}>
-      <summary>{access.memberships.length ? 'Create another workspace' : 'Set up your first workspace'}</summary>
+      <summary>{access.memberships.length ? 'Create another workspace' : 'Set up a workspace'}</summary>
       <form className="key-form" action={createWorkspace}>
         <input type="hidden" name="submission" value={crypto.randomUUID()}/>
         <label>Organization<select name="tenant">
@@ -54,7 +59,7 @@ export default async function WorkspaceIndex({searchParams}:{searchParams:Promis
         </li>)}
       </ul>
     </> : <>
-      <p>Create your first workspace above or ask an organization administrator to assign you to an existing workspace.</p>
+      <p>Create a workspace above. To access another organization, ask its administrator to add your account.</p>
       <Link prefetch={false} className="btn btn-outline" href="/knowledge">Open Knowledge Centre</Link>
     </>}
   </section>;
