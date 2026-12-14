@@ -19,6 +19,7 @@ backend/intelligence/nexops/*
 backend/intelligence/nexops/seo/*
 !backend/intelligence/nexops/seo/__init__.py
 !backend/intelligence/nexops/seo/keywords.py
+!backend/intelligence/nexops/seo/gsc_bundle.py
 /supabase/migrations
 docs
 *.tsbuildinfo
