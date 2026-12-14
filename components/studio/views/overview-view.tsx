@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { navigate } from '@/components/studio/lib/route';
 import { dateLabel, isOverdue, useStore } from '@/components/studio/lib/store';
 import { brand, sampleActivity, workspaces } from '@/components/studio/lib/workspace-data';
 import { TaskList } from '../task-list';
 import { EmptyState, ExecutionFlow, SectionTitle, WorkflowProgress } from '../ui';
+import type { Operations } from '@/app/operations-contract';
 
 function greeting() {
   const hour = new Date().getHours();
@@ -14,9 +15,46 @@ function greeting() {
 
 export function OverviewView({ onTour }: { onTour: () => void }) {
   const { tasks, progress, updateProgress, canReview, connected } = useStore();
-  const activity = connected ? tasks.flatMap(task => (task.history ?? []).map(entry => ({
-    title: task.title, when: entry.at ?? '', status: entry.label, id: task.id,
-  }))).sort((left, right) => Date.parse(right.when) - Date.parse(left.when)).slice(0, 5) : [];
+  const [operations, setOperations] = useState<Operations>();
+  const [operationsError, setOperationsError] = useState('');
+  const [refreshing, setRefreshing] = useState(false);
+  const [updatedAt, setUpdatedAt] = useState<string>();
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    if (!connected) return;
+    let active = true;
+    const refresh = async () => {
+      if (active) setRefreshing(true);
+      try {
+        const response = await fetch('/api/v1/operations', { cache: 'no-store' });
+        const result = await response.json();
+        if (!response.ok) throw new Error(typeof result.error === 'string' ? result.error : 'Operational data is unavailable.');
+        if (active) {
+          setOperations(result as Operations);
+          setOperationsError('');
+          setUpdatedAt(new Date().toISOString());
+        }
+      } catch (error) {
+        if (active) setOperationsError(error instanceof Error ? error.message : 'Operational data is unavailable.');
+      } finally {
+        if (active) setRefreshing(false);
+      }
+    };
+    void refresh();
+    const timer = window.setInterval(() => void refresh(), 15000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [connected, refreshKey]);
+
+  const activity = connected ? [
+    ...tasks.flatMap(task => (task.history ?? []).map(entry => ({
+      title: task.title, when: entry.at ?? '', status: entry.label, id: task.id,
+    }))),
+    ...(operations?.requests.flatMap(item => item.events.map(event => ({
+      title: item.title, when: event.at, status: event.type.replace('workflow.', '').replace('request.', ''), id: item.id,
+    }))) ?? []),
+  ].filter(item => Number.isFinite(Date.parse(item.when)))
+    .sort((left, right) => Date.parse(right.when) - Date.parse(left.when)).slice(0, 6) : [];
 
   const { next, awaiting, active, overdue, deadlines, pending, approved } = useMemo(() => {
     const open = tasks.filter(task => task.mine !== false && (task.status === 'To do' || task.status === 'In progress'));
@@ -87,7 +125,47 @@ export function OverviewView({ onTour }: { onTour: () => void }) {
         </section>
       )}
 
-      <section aria-label="Attention summary" className="stat-grid">
+      <section className="card command-pipeline" aria-labelledby="pipeline-heading" data-bento="pipeline">
+        <SectionTitle action={<md-text-button onclick={() => navigate('requests')}>Open Request Centre</md-text-button>}>
+          <span id="pipeline-heading">Live execution pipeline</span>
+        </SectionTitle>
+        <p className="md-typescale-body-small muted">
+          {operations?.source === 'local_execution' ? 'Local development runs · refreshes every 15 seconds' : 'Organization request records · refreshes every 15 seconds'}
+          {operations && ` · latest ${operations.requests.length} records`}
+        </p>
+        {operationsError && <div role="alert" className="pipeline-error"><span>{operationsError}</span>
+          <md-text-button onclick={() => setRefreshKey(value => value + 1)}>Retry</md-text-button></div>}
+        {!operations && !operationsError && <p role="status" className="md-typescale-body-medium muted">{connected ? 'Loading recorded runs…' : 'Connect a workspace to load live operations.'}</p>}
+        {operations && <>
+          <div className="pipeline-statuses" aria-label="Request run status counts">
+            {([
+              ['queued', 'Queued', 'hourglass_empty'], ['running', 'Running', 'autorenew'],
+              ['succeeded', 'Completed', 'task_alt'], ['failed', 'Failed', 'error'],
+            ] as const).map(([status, label, icon]) => {
+              const count = operations.requests.filter(item => item.run.status === status).length;
+              return <div className={'pipeline-status status-' + status} key={status}>
+                <md-icon aria-hidden="true">{icon}</md-icon><strong>{count}</strong><span>{label}</span>
+              </div>;
+            })}
+          </div>
+          {operations.requests.length ? <ul className="pipeline-runs" aria-label="Latest workflow runs">
+            {operations.requests.slice(0, 3).map(item => <li key={item.id}>
+              <span className={'run-indicator run-' + item.run.status} aria-hidden="true" />
+              <span><strong>{item.title}</strong><small>{item.run.steps.length} recorded steps · {new Date(item.createdAt).toLocaleString()}</small></span>
+              <span className="md-typescale-label-medium">{item.run.status}</span>
+            </li>)}
+          </ul> : <EmptyState icon="account_tree" title="No recorded runs yet">Submit a request to see its real queue and execution state here.</EmptyState>}
+          <p className="pipeline-updated md-typescale-body-small muted" aria-live="polite">
+            {refreshing ? 'Refreshing…' : updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for data'}
+          </p>
+        </>}
+        <div className="pipeline-action">
+          <div><strong>What should NEXOpsFlow handle?</strong><p className="md-typescale-body-small muted">Continue in the existing authenticated request flow.</p></div>
+          <md-filled-tonal-button onclick={() => navigate('requests')}><md-icon slot="icon">add_task</md-icon>Start a request</md-filled-tonal-button>
+        </div>
+      </section>
+
+      <section aria-label="Attention summary from loaded workspace tasks" className="stat-grid" data-bento="metrics">
         <a className="stat-card" href="#tasks">
           <md-ripple />
           <md-icon aria-hidden="true">autorenew</md-icon>

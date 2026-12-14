@@ -108,6 +108,28 @@
 .activity li, .task-row { border-color: var(--md-sys-color-outline-variant); }
 .status-badge { border-radius: 999px; }
 .shell-banner { border-radius: 14px; }
+.command-pipeline { display: grid; gap: 13px; align-content: start; }
+.pipeline-statuses { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 3px; }
+.pipeline-status { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 3px 7px; min-width: 0; padding: 11px; border: 1px solid var(--md-sys-color-outline-variant); border-radius: 14px; background: var(--md-sys-color-surface-container-low); }
+.pipeline-status md-icon { grid-row: span 2; color: var(--md-sys-color-primary); }
+.pipeline-status strong { font-size: 1.15rem; line-height: 1.15; }
+.pipeline-status span { color: var(--md-sys-color-on-surface-variant); font-size: .72rem; }
+.pipeline-status.status-failed md-icon { color: #b42318; }
+.pipeline-status.status-succeeded md-icon { color: #14804a; }
+.pipeline-runs { display: grid; gap: 3px; padding: 0; margin: 0; list-style: none; }
+.pipeline-runs li { display: grid; grid-template-columns: 9px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 9px 2px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.pipeline-runs li:last-child { border-bottom: 0; }
+.pipeline-runs strong, .pipeline-runs small { display: block; min-width: 0; overflow-wrap: anywhere; }
+.pipeline-runs small { margin-top: 3px; color: var(--md-sys-color-on-surface-variant); font-size: .72rem; }
+.run-indicator { width: 8px; height: 8px; border-radius: 50%; background: var(--md-sys-color-outline); }
+.run-indicator.run-running { background: #3b82f6; animation: command-pulse 1.8s ease-in-out infinite; }
+.run-indicator.run-succeeded { background: #14804a; }
+.run-indicator.run-failed { background: #b42318; }
+.pipeline-action { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
+.pipeline-action p { margin-top: 3px; }
+.pipeline-error { color: #b42318; overflow-wrap: anywhere; }
+.pipeline-updated { text-align: right; }
+@keyframes command-pulse { 50% { opacity: .4; } }
 .sound-settings .section-title { margin-bottom: 0; }
 .sound-switch, .sound-categories label, .sound-volume {
   display: flex;
@@ -207,10 +229,17 @@
 @media (min-width: 1180px) {
   .overview-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; gap: 18px; }
   .overview-grid > * { grid-column: span 6; }
-  .overview-grid > .hero,
+  .overview-grid > .hero { grid-column: span 8; }
+  .overview-grid > .command-pipeline { grid-column: span 4; }
   .overview-grid > :is(.two-col, .stat-grid, [aria-labelledby="how-it-works"], [aria-labelledby="recent-activity"], [aria-labelledby="getting-started"]) { grid-column: 1 / -1; }
   .overview-grid > .two-col { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
   .overview-grid .card { height: 100%; }
+}
+@media (min-width: 700px) and (max-width: 1179px) {
+  .overview-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 16px; }
+  .overview-grid > * { min-width: 0; }
+  .overview-grid > :is(.hero, .command-pipeline, .stat-grid, .two-col, [aria-labelledby="getting-started"], [aria-labelledby="how-it-works"], [aria-labelledby="recent-activity"]) { grid-column: 1 / -1; }
+  .overview-grid > .two-col { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); }
 }
 @media (max-width: 599px) {
   .main { padding: 14px 14px calc(104px + env(safe-area-inset-bottom)); }
@@ -221,10 +250,15 @@
   .stat-card .md-typescale-display-small { font-size: 1.65rem; }
   .stat-card span:last-child { font-size: .72rem; line-height: 1.2; }
   .card { padding: 17px; }
+  .pipeline-statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pipeline-action { align-items: flex-start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .nav-item, .stat-card, .search-pill, .card {
     transition: background-color 180ms ease, border-color 180ms ease, box-shadow 180ms ease, transform 180ms ease;
   }
   .stat-card:hover, .card:hover { box-shadow: 0 14px 36px color-mix(in srgb, #000 8%, transparent); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .run-indicator.run-running { animation: none; }
 }

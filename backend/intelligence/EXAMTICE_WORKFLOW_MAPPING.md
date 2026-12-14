@@ -1,0 +1,24 @@
+# Examtice content intelligence integration
+
+The supplied `examtice-content-intel` files and automated dashboard are reference implementations. NEXOpsFlow keeps its existing Next.js, authenticated workspace, Python worker, tenant-scoped workflow store, deliverable, approval, and audit contracts. The external SQLite/Postgres tables, second publish webhook, direct SQL editor approvals, separate GitHub schedules, and standalone dashboard are not imported.
+
+| Supplied capability | Existing NEXOpsFlow path | Integration boundary |
+| --- | --- | --- |
+| Competitor collection and structural analysis | `content_gap` and `competitor_watch` agents; robots-aware crawler and transient source content | Operator supplies URLs per request with consent. No continuous crawl or competitor traffic/backlink/social measurements are claimed. |
+| Search Console opportunity analysis | Admin Search Analysis ZIP/CSV analyzer and `seo_optimize` workspace workflow | Uploaded snapshots remain unverified. Query and page tables stay separate. The winning-formula YAML baseline is rank-order evidence only, not current GSC metrics. |
+| Original briefs and drafts | `content_brief`, `content_gap`, and `seo_optimize` agents | Existing configured Groq-compatible provider, original synthesis and workspace deliverables are reused. Source competitor copy is not published. |
+| Human checks and approval | Existing hash-bound deliverable approval and implementation evidence | Editors approve exact versions. Approval does not publish website changes. |
+| Winning-formula technical audit and recheck | `seo_audit`, `monitor`, and `seo_optimize` workflows | Site ownership/verification, authorization, crawler guardrails, and post-deployment verification remain required. The supplied YAML is not automatically trusted as crawl permission. |
+| Strategy planning (`strategy/agent.py`, `planner.py`, `config.json`) | Existing authenticated `content_brief` and `content_gap` workflows | The source's calendar and keyword selection are tied to its separate `sc_items`/`search_queries` store. NEXOpsFlow does not create a second calendar or claim a weekly schedule. Strategy requests should use uploaded GSC evidence and remain workspace-scoped. Seasonal dates and planned formats are suggestions until verified by an editor. |
+| Editorial safety checks (`checks.py`, `producers.py`) | Existing content-gap originality screen, SEO proposal validation and approval-bound deliverables | Useful guardrails are retained conceptually: no fabricated exam questions, statistics, testimonials or exam rules; unsupported facts need review; competitor text is not copied. Source producer output is not imported into a parallel store. |
+| Repurposing (`producers.py`) | Existing approved deliverables and request workflow | The reference only allows derivatives after approval. NEXOpsFlow has no social scheduler or channel publisher; repurposing can be requested as a new human-reviewed brief, not auto-posted. |
+| Lead scoring (`leads.py`, `kpi.py`) | No equivalent operational/SEO entity in NEXOpsFlow | This is a student CRM feature with phone, age, consent and guardian data. It is deliberately not mixed into SEO workflow records or imported; adding it would require a separate product/data-protection design and explicit authorization. |
+| Publishing (`publish.py`) | Existing hash-bound approval and human implementation step | The source's `PUBLISH_WEBHOOK_URL` and independent signing secret are not configured. No external CMS or social publish action is enabled. |
+| Automated schedule | Existing authenticated workflow API and Fly worker | The external GitHub Actions and direct `DATABASE_URL` flow are not installed. A scheduler requires a supported persistent scheduling service and separately authorized provider credentials. |
+| Bento operational dashboard | Existing Studio overview and authenticated `/api/v1/operations` API | Displays loaded task summaries and recorded request/run statuses. Prototype revenue, sample projects, and sample task totals are excluded. |
+
+The attached Examtice export bundle is available for on-demand analysis. The analyzer currently reports the uploaded evidence snapshot without persisting the raw exports. Its generative-search export is filtered to a selected page, and its coverage data cannot be joined to individual sitemap URLs without URL-level rows.
+
+## Configuration and secrets
+
+The supplied service-account JSON, database URL, model key, and publish secret were not copied. Current production needs no additional secrets for imported ZIP analysis or the existing content-gap flow beyond the provider configuration already used by the worker. A live Search Console API connector would require a scoped read-only service account granted access to the property and a server-only credential. No automatic external publication is enabled.
