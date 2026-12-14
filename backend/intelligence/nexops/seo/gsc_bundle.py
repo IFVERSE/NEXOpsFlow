@@ -110,11 +110,14 @@ def analyze_bundle(raw: bytes) -> dict:
         paths.append((name.casefold(), archive.read(item)))
 
     query_rows, page_rows = [], []
+    chart_clicks = chart_impressions = 0.0
+    chart_rows = 0
     issue_counts: Counter[str] = Counter()
-    crawl_totals: Counter[str] = Counter()
+    crawl_distributions: dict[str, dict[str, float]] = {"file_type": {}, "googlebot_type": {}, "purpose": {}, "response": {}}
     cwv_counts: Counter[str] = Counter()
     hosts: Counter[str] = Counter()
     ai_summary = None
+    crawl_summary = None
     sitemap_paths: set[str] = set()
     date_labels: set[str] = set()
     coverage_found = crawl_found = cwv_found = False
@@ -138,12 +141,30 @@ def analyze_bundle(raw: bytes) -> dict:
             if any(token in normalized for token in ("generative", "ai features", "ai overview")):
                 # Preserve selected-page nature of the supplied filtered export; never pool it as property-wide.
                 dims = _col(columns, "Page", "Top pages")
-                clicks, impressions = _col(columns, "Clicks"), _col(columns, "Impressions")
+                clicks = _col(columns, "Last 7 days Clicks", "Clicks")
+                impressions = _col(columns, "Last 7 days Impressions", "Impressions")
+                prev_clicks = _col(columns, "Previous 7 days Clicks")
+                prev_impressions = _col(columns, "Previous 7 days Impressions")
+                ctr = _col(columns, "Last 7 days CTR", "CTR")
                 if dims and clicks and impressions:
-                    ai_summary = {"scope": "filtered export; not property-wide", "rows": len(rows)}
+                    selected = rows[0]
+                    ai_summary = {"scope": "filtered export; not property-wide", "rows": len(rows),
+                                  "page": (selected.get(dims) or "").strip(),
+                                  "last_7_days_clicks": _number(selected[clicks]),
+                                  "last_7_days_impressions": _number(selected[impressions]),
+                                  "last_7_days_ctr": _number(selected[ctr]) if ctr else None,
+                                  "previous_7_days_clicks": _number(selected[prev_clicks]) if prev_clicks else None,
+                                  "previous_7_days_impressions": _number(selected[prev_impressions]) if prev_impressions else None}
             else:
-                query_rows.extend(_metrics(rows, columns, "Query"))
-                page_rows.extend(_metrics(rows, columns, "Page"))
+                if leaf == "chart.csv":
+                    clicks, impressions = _col(columns, "Clicks"), _col(columns, "Impressions")
+                    if clicks and impressions:
+                        chart_clicks += sum(_number(row[clicks]) for row in rows)
+                        chart_impressions += sum(_number(row[impressions]) for row in rows)
+                        chart_rows += len(rows)
+                else:
+                    query_rows.extend(_metrics(rows, columns, "Query"))
+                    page_rows.extend(_metrics(rows, columns, "Page"))
         elif "coverage" in normalized:
             coverage_found = True
             issue = _col(columns, "Issue", "Reason", "Status", "Indexing status", "Page indexing reason")
@@ -155,18 +176,40 @@ def analyze_bundle(raw: bytes) -> dict:
                         issue_counts[label] += _number(row.get(count, "1")) if count else 1
         elif "crawl stats" in normalized or "crawl-stats" in normalized:
             crawl_found = True
+            if "summary crawl stats chart" in normalized:
+                date_col = _col(columns, "Date")
+                requests_col = _col(columns, "Total crawl requests")
+                bytes_col = _col(columns, "Total download size (Bytes)", "Total download size")
+                latency_col = _col(columns, "Average response time (ms)", "Average response time")
+                if date_col and requests_col and rows:
+                    latest = max(rows, key=lambda row: row.get(date_col, ""))
+                    crawl_summary = {"start_date": min(row.get(date_col, "") for row in rows),
+                                     "end_date": max(row.get(date_col, "") for row in rows),
+                                     "daily_rows": len(rows),
+                                     "total_requests": round(sum(_number(row[requests_col]) for row in rows)),
+                                     "latest_date": latest.get(date_col, ""),
+                                     "latest_requests": round(_number(latest[requests_col])),
+                                     "latest_download_bytes": round(_number(latest[bytes_col])) if bytes_col else None,
+                                     "latest_avg_response_ms": _number(latest[latency_col]) if latency_col else None}
+                continue
             for row in rows:
                 # Aggregate known GSC tables without treating the table's label as a metric.
                 label_col = _col(columns, "Response", "Host", "File type", "Googlebot type", "Purpose")
-                metric_col = _col(columns, "Requests", "Request count", "Count", "URLs")
+                metric_col = _col(columns, "Crawl requests", "Requests", "Request count", "Count", "URLs")
+                ratio_col = _col(columns, "Total requests ratio")
                 if label_col:
                     label = (row.get(label_col) or "").strip()
                     if label:
-                        n = _number(row.get(metric_col, "1")) if metric_col else 1
                         if "host" in normalized:
-                            hosts[label] += n
+                            hosts[label] += _number(row.get(metric_col, "0")) if metric_col else 0
+                        elif ratio_col:
+                            category = next((key for token, key in (("file type", "file_type"),
+                                ("googlebot type", "googlebot_type"), ("purpose", "purpose"), ("response", "response"))
+                                if token in normalized), "")
+                            if category:
+                                crawl_distributions[category][label] = _number(row[ratio_col])
                         else:
-                            crawl_totals[label] += n
+                            crawl_distributions.setdefault("other", {})[label] = _number(row.get(metric_col, "0")) if metric_col else 0
         elif "core-web-vitals" in normalized or "core web vitals" in normalized or "web-vitals" in normalized:
             cwv_found = True
             for row in rows:
@@ -189,7 +232,16 @@ def analyze_bundle(raw: bytes) -> dict:
                             key=lambda x: (-x["impressions"], x["position"]))[:100]
     low_ctr_pages = [r for r in striking_pages if r["ctr"] < 0.01]
     top_pages = sorted(pages, key=lambda x: (-x["clicks"], -x["impressions"]))[:20]
-    missing_from_sitemap = [r["value"] for r in striking_pages if _path(r["value"]) not in sitemap_paths][:50] if sitemap_paths else []
+    missing_paths: set[str] = set()
+    missing_from_sitemap = []
+    if sitemap_paths:
+        for row in striking_pages:
+            path = _path(row["value"])
+            if path and path not in sitemap_paths and path not in missing_paths:
+                missing_from_sitemap.append(row["value"])
+                missing_paths.add(path)
+                if len(missing_from_sitemap) == 50:
+                    break
     groups = Counter()
     for row in queries:
         q = row["value"].casefold()
@@ -206,6 +258,9 @@ def analyze_bundle(raw: bytes) -> dict:
         "evidence_label": "Uploaded Search Console exports; not live-verified",
         "performance": {"query_rows": len(queries), "page_rows": len(pages),
                         "query_totals": {"clicks": round(sum(r["clicks"] for r in queries)), "impressions": round(sum(r["impressions"] for r in queries))},
+                        "property_totals": {"clicks": round(chart_clicks), "impressions": round(chart_impressions),
+                                            "ctr": chart_clicks / chart_impressions if chart_impressions else 0,
+                                            "chart_days": chart_rows} if chart_rows else None,
                         "top_pages_by_clicks": top_pages,
                         "striking_distance_queries": striking_queries,
                         "low_ctr_queries_below_1_percent": low_ctr_queries,
@@ -214,8 +269,9 @@ def analyze_bundle(raw: bytes) -> dict:
                         "query_impressions_by_topic_pattern": dict(groups)},
         "sitemap": {"urls": len(sitemap_paths), "striking_distance_pages_missing": missing_from_sitemap,
                     "comparison_note": "Paths normalized across apex and www; sitemap file is an uploaded snapshot."},
-        "technical": {"coverage_issue_counts": dict(issue_counts), "crawl_request_counts": dict(crawl_totals),
+        "technical": {"coverage_issue_counts": dict(issue_counts), "crawl_distributions": crawl_distributions,
                        "crawl_requests_by_host": dict(hosts), "core_web_vitals_counts": dict(cwv_counts),
+                       "crawl_summary": crawl_summary,
                        "coverage_export_found": coverage_found, "crawl_export_found": crawl_found, "cwv_export_found": cwv_found},
         "generative_search": ai_summary,
         "limitations": ["Separate GSC query and page exports do not establish query-to-page attribution.",

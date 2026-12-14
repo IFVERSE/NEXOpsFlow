@@ -19,6 +19,7 @@ const bundleReport = z.object({
   performance: z.object({
     query_rows: z.number(), page_rows: z.number(),
     query_totals: z.object({ clicks: z.number(), impressions: z.number() }),
+    property_totals: z.object({ clicks: z.number(), impressions: z.number(), ctr: z.number(), chart_days: z.number() }).nullable(),
     top_pages_by_clicks: z.array(z.object({ value: z.string(), clicks: z.number(), impressions: z.number(), ctr: z.number(), position: z.number() })),
     striking_distance_queries: z.array(z.object({ value: z.string(), clicks: z.number(), impressions: z.number(), ctr: z.number(), position: z.number() })),
     low_ctr_queries_below_1_percent: z.array(z.object({ value: z.string(), clicks: z.number(), impressions: z.number(), ctr: z.number(), position: z.number() })),
@@ -27,10 +28,15 @@ const bundleReport = z.object({
     query_impressions_by_topic_pattern: z.record(z.string(), z.number()),
   }),
   sitemap: z.object({ urls: z.number(), striking_distance_pages_missing: z.array(z.string()), comparison_note: z.string() }),
-  technical: z.object({ coverage_issue_counts: z.record(z.string(), z.number()), crawl_request_counts: z.record(z.string(), z.number()),
+  technical: z.object({ coverage_issue_counts: z.record(z.string(), z.number()), crawl_distributions: z.record(z.string(), z.record(z.string(), z.number())),
     crawl_requests_by_host: z.record(z.string(), z.number()), core_web_vitals_counts: z.record(z.string(), z.number()),
+    crawl_summary: z.object({ start_date: z.string(), end_date: z.string(), daily_rows: z.number(), total_requests: z.number(),
+      latest_date: z.string(), latest_requests: z.number(), latest_download_bytes: z.number().nullable(),
+      latest_avg_response_ms: z.number().nullable() }).nullable(),
     coverage_export_found: z.boolean(), crawl_export_found: z.boolean(), cwv_export_found: z.boolean() }),
-  generative_search: z.object({ scope: z.string(), rows: z.number() }).nullable(),
+  generative_search: z.object({ scope: z.string(), rows: z.number(), page: z.string(),
+    last_7_days_clicks: z.number(), last_7_days_impressions: z.number(), last_7_days_ctr: z.number().nullable(),
+    previous_7_days_clicks: z.number().nullable(), previous_7_days_impressions: z.number().nullable() }).nullable(),
   limitations: z.array(z.string()), source_metadata: z.array(z.string()),
 });
 

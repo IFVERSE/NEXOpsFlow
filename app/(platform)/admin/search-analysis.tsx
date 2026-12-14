@@ -89,7 +89,7 @@ export default function SearchAnalysis({ enabled }: { enabled: boolean }) {
       <section className="card key-form p-5 break-words">
         <h2>Evidence snapshot</h2>
         <p role="status">{data.evidence_label} · {data.performance.query_rows} query rows · {data.performance.page_rows} page rows · {data.sitemap.urls} sitemap URLs</p>
-        <p>{data.performance.query_totals.clicks} query-export clicks · {data.performance.query_totals.impressions.toLocaleString()} query-export impressions</p>
+        <p>{(data.performance.property_totals ?? data.performance.query_totals).clicks} {(data.performance.property_totals ? 'property clicks' : 'query-export clicks')} · {(data.performance.property_totals ?? data.performance.query_totals).impressions.toLocaleString()} {(data.performance.property_totals ? 'property impressions' : 'query-export impressions (export-row sum, not a property total)')}</p>
         <h3>Topic patterns by observed impressions</h3>
         <ul>{Object.entries(data.performance.query_impressions_by_topic_pattern).sort((a, b) => b[1] - a[1]).map(([label, count]) =>
           <li key={label}>{label}: {count.toLocaleString()} impressions</li>)}</ul>
@@ -107,15 +107,23 @@ export default function SearchAnalysis({ enabled }: { enabled: boolean }) {
         {data.technical.cwv_export_found ? <><h3>Core Web Vitals rows (uploaded export)</h3><ul>
           {Object.entries(data.technical.core_web_vitals_counts).map(([label, count]) => <li key={label}>{label}: {count}</li>)}
         </ul></> : <p>Core Web Vitals export not detected.</p>}
-        {data.technical.crawl_export_found ? <><h3>Crawl request counts</h3><ul>
-          {Object.entries(data.technical.crawl_request_counts).map(([label, count]) => <li key={label}>{label}: {count}</li>)}
-        </ul><h3>Requests by host</h3><ul>{Object.entries(data.technical.crawl_requests_by_host).map(([label, count]) =>
+        {data.technical.crawl_export_found ? <>
+          {data.technical.crawl_summary&&<><h3>Crawl summary</h3><p>{data.technical.crawl_summary.start_date} to {data.technical.crawl_summary.end_date} · {data.technical.crawl_summary.total_requests.toLocaleString()} requests across {data.technical.crawl_summary.daily_rows} days</p>
+            <p>Latest day {data.technical.crawl_summary.latest_date}: {data.technical.crawl_summary.latest_requests.toLocaleString()} requests · {data.technical.crawl_summary.latest_download_bytes?.toLocaleString() ?? 'n/a'} bytes · {data.technical.crawl_summary.latest_avg_response_ms ?? 'n/a'} ms average response</p></>}
+          <h3>Crawl request distribution</h3>{Object.entries(data.technical.crawl_distributions).map(([category, values])=><section key={category}>
+            <h4>{category.replaceAll('_',' ')}</h4><ul>{Object.entries(values).map(([label, ratio])=><li key={label}>{label}: {percent(ratio)}</li>)}</ul>
+          </section>)}
+          <h3>Crawl requests by host</h3><ul>{Object.entries(data.technical.crawl_requests_by_host).map(([label, count])=>
           <li key={label}>{label}: {count}</li>)}</ul></> : <p>Crawl statistics export not detected.</p>}
         <h3>Striking-distance pages absent from uploaded sitemap paths</h3>
         {data.sitemap.striking_distance_pages_missing.length ? <ul>{data.sitemap.striking_distance_pages_missing.map(url => <li className="break-all" key={url}>{url}</li>)}</ul>
           : <p>None identified (or the bundle did not include sitemap XML).</p>}
         <p>{data.sitemap.comparison_note}</p>
-        {data.generative_search && <p>Generative-search export detected: {data.generative_search.scope} ({data.generative_search.rows} rows).</p>}
+        {data.generative_search && <><h3>Generative-search export</h3>
+          <p>{data.generative_search.scope} · {data.generative_search.rows} rows{data.generative_search.page ? ` · selected page ${data.generative_search.page}` : ''}</p>
+          <p>{data.generative_search.last_7_days_clicks} clicks · {data.generative_search.last_7_days_impressions.toLocaleString()} impressions · {data.generative_search.last_7_days_ctr===null?'CTR n/a':percent(data.generative_search.last_7_days_ctr)} in the last 7 days</p>
+          {data.generative_search.previous_7_days_clicks!==null&&data.generative_search.previous_7_days_impressions!==null&&<p>Previous 7 days: {data.generative_search.previous_7_days_clicks} clicks · {data.generative_search.previous_7_days_impressions.toLocaleString()} impressions</p>}
+        </>}
       </section>
       <section className="card key-form p-5">
         <h2>Evidence limitations</h2>
