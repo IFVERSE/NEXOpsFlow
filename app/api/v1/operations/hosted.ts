@@ -52,7 +52,7 @@ export async function hostedOperations(body?: string) {
     }
     if (!identity?.claims.sub) return upstreamError(401);
 
-    const configuredOrganization = process.env.NEXOPS_ORGANIZATION_ID;
+    const configuredOrganization = (await cookies()).get('nexops-org')?.value || process.env.NEXOPS_ORGANIZATION_ID;
     let membershipQuery = supabase.from('organization_memberships').select('organization_id').limit(2);
     if (configuredOrganization) membershipQuery = membershipQuery.eq('organization_id', configuredOrganization);
     const membership = await membershipQuery;
@@ -84,6 +84,9 @@ export async function hostedOperations(body?: string) {
         p_title: title, p_description: description, p_priority: input.priority,
       });
       if (created.error) return upstreamError(created.status);
+      await fetch('https://nexopsflow-worker.fly.dev/health', {
+        cache:'no-store', signal:AbortSignal.timeout(5000),
+      }).catch(() => undefined);
       query = query.eq('id', created.data);
     }
 
@@ -91,7 +94,11 @@ export async function hostedOperations(body?: string) {
     if (result.error) return upstreamError(result.status);
     const requests = result.data.map(operation);
     if (body !== undefined) return requests[0] ? response(requests[0], 202) : upstreamError(403);
-    return response({ source: 'supabase', tools: [], requests } satisfies Operations);
+    return response({ source: 'supabase', tools: [
+      { id: 'normalize-request@1', title: 'Normalize request text' },
+      { id: 'format-brief@1', title: 'Format request brief' },
+      { id: 'groq-plan@1', title: 'Suggest a plan with Groq' },
+    ], requests } satisfies Operations);
   } catch {
     return upstreamError(503);
   }

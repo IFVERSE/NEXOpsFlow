@@ -1,5 +1,5 @@
-import { DemoSection } from '../../demo-section';
+import WorkspaceOverview from '../workspace/overview';
 
-export default function TasksPage() {
-  return <DemoSection section="tasks" />;
+export default function Page() {
+  return <WorkspaceOverview section="tasks" />;
 }

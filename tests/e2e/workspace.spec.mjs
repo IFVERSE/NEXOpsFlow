@@ -5,6 +5,21 @@ import { signIn } from './session-fixture.mjs';
 const workspace = '/workspace/workspace-1';
 const fixture = 'http://127.0.0.1:18781';
 
+test('content gap tool requests source consent and the brand inputs before starting', async ({ page }) => {
+  await signIn(page, 'member');
+  await page.goto(workspace + '?area=tools');
+  const panel=page.getByRole('region', { name: 'Agent workflows' });
+  await panel.locator('select').first().selectOption('content_gap');
+  await expect(panel.getByLabel(/Competitor article URLs/)).toBeVisible();
+  await expect(panel.getByLabel('Brand voice')).toBeVisible();
+  await expect(panel.getByLabel('First-party evidence and unique value')).toBeVisible();
+  await expect(panel.getByLabel(/Search Console/)).toHaveCount(0);
+  await panel.getByText('Include an optional Search Console query export').click();
+  await expect(panel.getByLabel('CSV with Query, Clicks, Impressions and Position columns')).toBeVisible();
+  await expect(panel.getByRole('checkbox', { name: /configured AI provider/ })).toHaveAttribute('required', '');
+  await expect(panel.getByRole('button', { name: 'Start workflow' })).toBeVisible();
+});
+
 test('sign in, complete assigned work, submit a deliverable, and approve as a reviewer', async ({ page, browser, request }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto('/sign-in');
@@ -53,13 +68,40 @@ test('sign in, complete assigned work, submit a deliverable, and approve as a re
   const item = review.getByRole('listitem').filter({ hasText: 'Inventory handover' });
   await item.getByRole('button', { name: 'Start review' }).click();
   await expect(item.getByText('In Review', { exact: true })).toBeVisible();
-  await item.getByText('Review deliverable', { exact: true }).click();
+  await item.getByRole('button', { name: 'Review deliverable', exact: true }).click();
   await item.getByLabel('Review decision').selectOption('approved');
   await item.getByLabel('Review feedback').fill('Inventory checked.');
+  await request.post(fixture + '/__fixture/workspace-write', { data: { mode: 'delay' } });
   await item.getByRole('button', { name: 'Save review decision' }).click();
+  await expect(item.getByRole('button', { name: 'Saving…' })).toBeDisabled();
+  await expect(item.getByText('In Review', { exact: true })).toBeVisible();
   await expect(item.getByText('Approved', { exact: true })).toBeVisible();
   await expect(item.getByText(/Inventory checked/)).toBeVisible();
   await review.close();
+});
+
+test('optimistic task completion rolls back on error, then supports retry and reopen', async ({ page, request }) => {
+  await signIn(page, 'member');
+  await page.goto(workspace + '?area=my-tasks');
+  const task = page.getByRole('listitem').filter({ hasText: 'Prepare inventory summary' });
+  const reopen = task.getByRole('button', { name: 'Reopen task' });
+  const complete = task.getByRole('button', { name: 'Mark complete' });
+  await expect(task.getByRole('heading', { name: 'Prepare inventory summary', exact: true })).toBeVisible();
+  if (await reopen.isVisible()) {
+    await reopen.click();
+    await expect(task.getByRole('status')).toHaveText('Task reopened.');
+  }
+  await request.post(fixture + '/__fixture/workspace-write', { data: { mode: 'error' } });
+  await complete.click();
+  await expect(task.getByText('Completed', { exact: true })).toBeVisible();
+  await expect(task.getByRole('alert')).toHaveText('Could not save the task. Try again.');
+  await expect(task.getByText('Open', { exact: true })).toBeVisible();
+  await complete.click();
+  await expect(task.getByRole('status')).toHaveText('Task completed.');
+  await reopen.click();
+  await expect(task.getByRole('status')).toHaveText('Task reopened.');
+  await page.reload();
+  await expect(complete).toBeVisible();
 });
 
 test('workspace loading and recoverable error states', async ({ page, request }) => {

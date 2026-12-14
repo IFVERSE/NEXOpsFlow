@@ -1,20 +1,20 @@
 /* Generated from design-tokens.json. Run npm run tokens to update. */
 :root {
-  --nexopsflow-color-brand-primary: #2457D6;
-  --nexopsflow-color-brand-primary-hover: #1D46B3;
-  --nexopsflow-color-brand-accent: #17A6A1;
-  --nexopsflow-color-text-primary: #172033;
-  --nexopsflow-color-text-secondary: #596579;
-  --nexopsflow-color-text-muted: #627084;
+  --nexopsflow-color-brand-primary: #7652D6;
+  --nexopsflow-color-brand-primary-hover: #6941C6;
+  --nexopsflow-color-brand-accent: #10B981;
+  --nexopsflow-color-text-primary: #171923;
+  --nexopsflow-color-text-secondary: #596273;
+  --nexopsflow-color-text-muted: #687183;
   --nexopsflow-color-text-inverse: #FFFFFF;
-  --nexopsflow-color-surface-canvas: #F6F8FC;
+  --nexopsflow-color-surface-canvas: #F5F6FA;
   --nexopsflow-color-surface-panel: #FFFFFF;
-  --nexopsflow-color-surface-subtle: #EEF2F8;
-  --nexopsflow-color-surface-border: #DCE3EE;
+  --nexopsflow-color-surface-subtle: #F0F1F6;
+  --nexopsflow-color-surface-border: #E0E3EB;
   --nexopsflow-color-status-success: #16845B;
   --nexopsflow-color-status-warning: #A96512;
   --nexopsflow-color-status-danger: #C43D4B;
-  --nexopsflow-color-status-info: #2764C5;
+  --nexopsflow-color-status-info: #0284C7;
   --nexopsflow-typography-font-family: Inter, ui-sans-serif, system-ui, sans-serif;
   --nexopsflow-typography-scale-xs: 0.75rem;
   --nexopsflow-typography-scale-sm: 0.875rem;
@@ -31,6 +31,10 @@
   --nexopsflow-spacing-8: 2rem;
   --nexopsflow-spacing-10: 2.5rem;
   --nexopsflow-spacing-12: 3rem;
+  --nexopsflow-fluid-heading: clamp(1.5625rem, 1.2rem + 0.9vi, 2.125rem);
+  --nexopsflow-fluid-gutter: clamp(0.875rem, 0.65rem + 1vi, 1.5rem);
+  --nexopsflow-fluid-card-padding: clamp(0.75rem, 0.55rem + 1.2cqi, 1.25rem);
+  --nexopsflow-fluid-card-gap: clamp(0.5rem, 0.35rem + 1cqi, 1rem);
   --nexopsflow-radius-sm: 0.375rem;
   --nexopsflow-radius-md: 0.625rem;
   --nexopsflow-radius-lg: 0.875rem;
@@ -45,40 +49,40 @@
   --nexopsflow-motion-slow: 260ms;
   --nexopsflow-motion-easing: cubic-bezier(0.2, 0, 0, 1);
   --nexopsflow-accessibility-minimum-target: 44px;
-  --nexopsflow-accessibility-focus-ring: 0 0 0 3px rgba(36,87,214,.28);
-  --obsidian: #050816;
-  --surface: #0E1630;
-  --card-a: #101A3C;
-  --card-b: #0A1129;
-  --cyan: #22E8FF;
-  --blue: #2F7BFF;
-  --violet: #7C5CFF;
-  --magenta: #FF3DDB;
-  --success: #1FD38A;
-  --success-text: #4DFFB0;
-  --warning: #FF8A1F;
-  --amber: #FFC24A;
-  --danger: #FF4D5E;
-  --text: #E8EEFF;
-  --text-soft: #C9D3F5;
-  --muted: #9AA6C8;
-  --brand: linear-gradient(135deg,#22E8FF,#7C5CFF 55%,#FF3DDB);
+  --nexopsflow-accessibility-focus-ring: 0 0 0 3px rgba(118,82,214,.28);
+  --obsidian: #0B0D12;
+  --surface: #10131A;
+  --card-a: #151923;
+  --card-b: #1B2130;
+  --cyan: #38BDF8;
+  --blue: #8B5CF6;
+  --violet: #8B5CF6;
+  --magenta: #A78BFA;
+  --success: #10B981;
+  --success-text: #6EE7B7;
+  --warning: #F59E0B;
+  --amber: #FBBF24;
+  --danger: #F87171;
+  --text: #F8FAFC;
+  --text-soft: #CBD5E1;
+  --muted: #94A3B8;
+  --brand: linear-gradient(135deg,#8B5CF6,#38BDF8);
   --btn: var(--nexopsflow-action-background);
   --r-input: 12px;
   --r-card: 16px;
   --r-panel: 20px;
   --sidebar: 240px;
   --gap: 19px;
-  --nexopsflow-action-background: #2457D6;
+  --nexopsflow-action-background: #7652D6;
 }
 :root[data-theme="light"] {
   color-scheme: light;
   --obsidian: var(--nexopsflow-color-surface-canvas);
   --surface: var(--nexopsflow-color-surface-panel);
   --card-a: var(--surface);
-  --card-b: #F8FAFE;
-  --cyan: #2457D6;
-  --blue: #2457D6;
+  --card-b: #F7F8FC;
+  --cyan: #0284C7;
+  --blue: #7652D6;
   --text: var(--nexopsflow-color-text-primary);
   --text-soft: var(--nexopsflow-color-text-secondary);
   --muted: var(--nexopsflow-color-text-muted);
@@ -89,21 +93,21 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --nexopsflow-color-brand-primary: #82A5FF;
-  --nexopsflow-color-brand-primary-hover: #A2BCFF;
-  --nexopsflow-color-brand-accent: #55D2CA;
-  --nexopsflow-color-text-primary: #EDF2FA;
-  --nexopsflow-color-text-secondary: #C9D3F5;
-  --nexopsflow-color-text-muted: #9AA6C8;
-  --nexopsflow-color-text-inverse: #101827;
-  --nexopsflow-color-surface-canvas: #050816;
-  --nexopsflow-color-surface-panel: #0E1630;
-  --nexopsflow-color-surface-subtle: #101A3C;
-  --nexopsflow-color-surface-border: #344258;
-  --nexopsflow-color-status-success: #4DFFB0;
-  --nexopsflow-color-status-warning: #FFC24A;
-  --nexopsflow-color-status-danger: #FF8992;
-  --nexopsflow-color-status-info: #82A5FF;
+  --nexopsflow-color-brand-primary: #A78BFA;
+  --nexopsflow-color-brand-primary-hover: #C4B5FD;
+  --nexopsflow-color-brand-accent: #10B981;
+  --nexopsflow-color-text-primary: #F8FAFC;
+  --nexopsflow-color-text-secondary: #CBD5E1;
+  --nexopsflow-color-text-muted: #94A3B8;
+  --nexopsflow-color-text-inverse: #0B0D12;
+  --nexopsflow-color-surface-canvas: #0B0D12;
+  --nexopsflow-color-surface-panel: #10131A;
+  --nexopsflow-color-surface-subtle: #151923;
+  --nexopsflow-color-surface-border: #293140;
+  --nexopsflow-color-status-success: #10B981;
+  --nexopsflow-color-status-warning: #F59E0B;
+  --nexopsflow-color-status-danger: #F87171;
+  --nexopsflow-color-status-info: #38BDF8;
 }
 @theme {
   --breakpoint-sm: 40rem;
@@ -119,4 +123,6 @@
   --color-secondary: var(--nexopsflow-color-text-secondary);
   --color-divider: var(--nexopsflow-color-surface-border);
   --color-action: var(--nexopsflow-color-brand-primary);
+  --text-fluid-heading: var(--nexopsflow-fluid-heading);
+  --spacing-gutter: var(--nexopsflow-fluid-gutter);
 }

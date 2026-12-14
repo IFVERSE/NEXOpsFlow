@@ -1,5 +1,7 @@
 # NEXOpsFlow Architecture
 
+This document records the design kit’s workspace and UI foundation. The [execution architecture](../execution-architecture.md) governs the operational lifecycle, service boundaries, and delivery order.
+
 ## High-level model
 
 ```text

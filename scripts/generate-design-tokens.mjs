@@ -13,7 +13,7 @@ function declarations(values, prefix) {
   });
 }
 
-const light = { color: tokens.color, typography: tokens.typography, spacing: tokens.spacing,
+const light = { color: tokens.color, typography: tokens.typography, spacing: tokens.spacing, fluid: tokens.fluid,
   radius: tokens.radius, breakpoint: tokens.breakpoints, motion: tokens.motion, accessibility: tokens.accessibility };
 const output = [
   '/* Generated from design-tokens.json. Run npm run tokens to update. */',
@@ -39,6 +39,8 @@ const output = [
   '  --color-secondary: var(--nexopsflow-color-text-secondary);',
   '  --color-divider: var(--nexopsflow-color-surface-border);',
   '  --color-action: var(--nexopsflow-color-brand-primary);',
+  '  --text-fluid-heading: var(--nexopsflow-fluid-heading);',
+  '  --spacing-gutter: var(--nexopsflow-fluid-gutter);',
   '}',
   '',
 ].join('\n');

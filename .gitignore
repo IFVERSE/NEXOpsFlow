@@ -1,4 +1,6 @@
 node_modules/
+.sprite
+.vercel/
 .browser-check/
 .next/
 next-env.d.ts
@@ -10,3 +12,8 @@ supabase/.temp/
 __pycache__/
 .env*
 !.env.example
+
+backend/intelligence/*.db*
+backend/intelligence/.pytest_cache/
+*.egg-info/
+backend/intelligence/build/

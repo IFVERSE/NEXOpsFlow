@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { Overlay } from '@/components/ui/overlay';
 
 type GuideContext = {
   name: string;
@@ -11,7 +12,7 @@ type GuideContext = {
 };
 
 export function WorkspaceGuide({ workspace }: { workspace?: GuideContext }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
   const trigger = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const [step, setStep] = useState(0);
@@ -28,14 +29,12 @@ export function WorkspaceGuide({ workspace }: { workspace?: GuideContext }) {
   function start() {
     setStep(0);
     setOpen(true);
-    dialog.current?.showModal();
   }
 
   function finish() {
     try { localStorage.setItem('nexopsflow-workspace-guide', 'seen'); } catch {}
     setReviewed(true);
     setOpen(false);
-    trigger.current?.focus();
   }
 
   const steps = [
@@ -46,9 +45,9 @@ export function WorkspaceGuide({ workspace }: { workspace?: GuideContext }) {
     { title: 'Choose your first task', content: <p>{workspace?.firstTask
       ? <>Start with <strong>{workspace.firstTask}</strong>, your highest-priority open task. </>
       : <>For example, read an inventory assignment and check its due date. </>}
-      <a href={workspace?.tasksHref ?? '/workspace'} onClick={() => dialog.current?.close()}>Open your tasks</a>.
+      <a href={workspace?.tasksHref ?? '/workspace'} onClick={finish}>Open your tasks</a>.
     </p> },
-    { title: 'Submit work and check feedback', content: <p><a href={workspace?.deliverablesHref ?? '/workspace'} onClick={() => dialog.current?.close()}>Open Deliverables</a> to save a draft or submit your work. Review feedback appears beside the deliverable status.</p> },
+    { title: 'Submit work and check feedback', content: <p><a href={workspace?.deliverablesHref ?? '/workspace'} onClick={finish}>Open Deliverables</a> to save a draft or submit your work. Review feedback appears beside the deliverable status.</p> },
     { title: 'Revisit the guide anytime', content: <p>Open Help or Knowledge Centre to replay the guide. You can return to your workspace at any time.</p> },
   ];
   const current = steps[step];
@@ -57,17 +56,17 @@ export function WorkspaceGuide({ workspace }: { workspace?: GuideContext }) {
     <button type="button" ref={trigger} className="btn btn-outline" onClick={start}>
       {reviewed ? 'Replay workspace guide' : 'Start workspace guide'}
     </button>
-    <dialog ref={dialog} aria-labelledby="workspace-guide-title" onClose={finish}>
+    <Overlay open={open} initialFocus={heading} aria-labelledby={titleId} onDismiss={finish}>
       <p className="key-muted">Step {step + 1} of {steps.length}</p>
-      <h2 id="workspace-guide-title" ref={heading} tabIndex={-1}>{current.title}</h2>
+      <h2 id={titleId} ref={heading} tabIndex={-1}>{current.title}</h2>
       {current.content}
       <div className="key-actions">
         {step > 0 && <button type="button" className="btn btn-outline" onClick={() => setStep(step - 1)}>Back</button>}
-        <button type="button" className="btn" onClick={() => step === steps.length - 1 ? dialog.current?.close() : setStep(step + 1)}>
+        <button type="button" className="btn" onClick={() => step === steps.length - 1 ? finish() : setStep(step + 1)}>
           {step === steps.length - 1 ? 'Done' : 'Next'}
         </button>
-        {step < steps.length - 1 && <button type="button" className="btn btn-outline" onClick={() => dialog.current?.close()}>Skip intro</button>}
+        {step < steps.length - 1 && <button type="button" className="btn btn-outline" onClick={finish}>Skip intro</button>}
       </div>
-    </dialog>
+    </Overlay>
   </div>;
 }

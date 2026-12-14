@@ -5,6 +5,12 @@
 
 :root{--soft:var(--text-soft);--green:var(--success-text);--line:#ffffff1a;--panel:linear-gradient(135deg,var(--card-a),var(--card-b));--button-gradient:var(--btn);--promo-gradient:linear-gradient(135deg,#2a1a6b,#0e1a52);--emerald:linear-gradient(135deg,#0e4a38,#082a24);--sidebar:240px}
 *{box-sizing:border-box}
+.platform-shell{min-height:100svh;background:var(--obsidian);color:var(--text)}
+.platform-topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;min-height:72px;padding:12px clamp(16px,4vw,56px);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--obsidian) 92%,transparent);backdrop-filter:blur(14px)}
+.platform-brand,.platform-topbar nav,.platform-account{display:flex;align-items:center;gap:14px}
+.platform-brand{font-size:17px}.platform-topbar nav{flex:1;justify-content:center;flex-wrap:wrap}.platform-topbar nav a,.platform-account>a{color:var(--soft);font-size:13px}.platform-topbar nav a[aria-current]{color:var(--text)}
+.platform-account{margin-left:auto}.platform-content{width:min(100%,1440px);margin-inline:auto;padding:clamp(16px,3vw,40px)}
+@media(max-width:980px){.platform-topbar{flex-wrap:wrap;gap:12px}.platform-topbar nav{order:3;justify-content:flex-start;width:100%;overflow-x:auto;flex-wrap:nowrap}.platform-account{gap:10px}}
 body{margin:0;color:var(--text);background:var(--obsidian);font:400 15px var(--font-nexopsflow),system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -15,7 +21,7 @@ h1,h2,h3,p,ol,ul,dl,dd{margin:0}
 [data-icon]{display:inline-block;flex:none;width:24px;height:24px;background:currentColor;mask:var(--icon) center/contain no-repeat}
 .skip{position:fixed;top:10px;left:10px;z-index:2;transform:translateY(-160%);background:var(--surface);padding:12px}
 .skip:focus{transform:none}
-.shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);grid-template-rows:86px 1fr auto;min-height:100vh;background:radial-gradient(ellipse 680px 285px at 60% 5%,#22e8ff24,transparent),radial-gradient(ellipse 790px 270px at 37% 100%,#7c5cff30,transparent)}
+.shell{display:grid;grid-template-columns:var(--sidebar) minmax(0,1fr);grid-template-rows:86px 1fr auto;min-height:100svh;background:radial-gradient(ellipse 680px 285px at 60% 5%,#22e8ff24,transparent),radial-gradient(ellipse 790px 270px at 37% 100%,#7c5cff30,transparent)}
 .sidebar{grid-row:1/3;background:linear-gradient(#080e24,#050816);border-right:1px solid var(--line);padding:20px 17px 22px}
 .brand{display:flex;align-items:flex-start;gap:10px;margin:0 6px 42px}
 .brand-icon{width:48px;height:48px}
@@ -50,7 +56,7 @@ kbd{font:inherit;white-space:nowrap}
 .notifications [data-icon]{width:28px;height:28px}
 .notifications .count{position:absolute;right:-9px;top:-8px}
 .profile{gap:9px;text-align:left;font-size:14px}
-.profile img{width:46px;height:46px;border-radius:50%;border:2px solid transparent;background:linear-gradient(135deg,#22e8ff,#7c5cff,#ff3ddb) border-box;object-fit:cover}
+.profile-initials{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--text);font-weight:700}
 .profile small,.ai-status small{font-size:12px}
 .profile [data-icon]{width:17px;height:17px}
 .hero{position:relative;isolation:isolate;min-height:118px;display:flex;align-items:center;justify-content:space-between;gap:16px}
@@ -142,7 +148,7 @@ footer small,footer>div:first-child span{color:var(--soft)}
 footer small{border-left:1px solid #ffffff33;padding-left:14px}
 .production{white-space:nowrap;color:#8fffcb}
 .production i{width:8px;height:8px;margin-right:4px}
-dialog{background:var(--panel);color:var(--text);border:1px solid #7c5cff80;border-radius:20px;width:min(530px,calc(100% - 32px));padding:22px;max-height:80vh;overflow:auto}
+dialog{background:var(--panel);color:var(--text);border:1px solid #7c5cff80;border-radius:20px;width:min(530px,calc(100% - 32px));padding:22px;max-height:85dvh;overflow:auto}
 dialog::backdrop{background:#020413bb}
 .dialog-header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px}
 .dialog-header h2{font-size:21px}

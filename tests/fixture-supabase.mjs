@@ -3,13 +3,25 @@ import { createServer } from 'node:http';
 import { asUser, ids, openDatabase } from './database-fixture.mjs';
 
 const db = await openDatabase();
+await db.exec('alter table auth.users add email text, add last_sign_in_at timestamptz');
+await db.query("insert into user_roles values ($1,'super_admin')", [ids.admin]);
 const secret = randomBytes(32);
+if (process.env.NEXOPS_TEST_REVIEW === '1') {
+  await db.query("update organizations set name='Examtice' where id=$1",[ids.organization]);
+  const ws=(await db.query("insert into workspaces(organization_id,key) values($1,'workspace-7') returning id",[ids.organization])).rows[0].id;
+  await db.query("insert into workspace_members values($1,$2,$3,'reviewer')",[ws,ids.organization,ids.reviewer]);
+  await db.query("insert into seo_candidates(workspace_id,path,original,content) values ($1,'public/robots.txt','fixture','corrected fixture'),($1,'public/sitemap.xml','fixture','fixture')",[ws]);
+  await db.query(`insert into seo_checks(candidate,revision,live_content,report) select id,1,'fixture',jsonb_build_object('ready',path='public/robots.txt','issues',jsonb_build_array(),'pages',jsonb_build_array()) from seo_candidates`);
+}
 const accounts = new Map(['member', 'reviewer', 'admin', 'outsider'].map((name) => [
   `${name}@example.test`,
   { id: ids[name], email: `${name}@example.test`, role: 'authenticated', aud: 'authenticated',
     created_at: new Date().toISOString(), user_metadata: {}, app_metadata: {} },
 ]));
 const sessions = new Map();
+const starter='20000000-0000-4000-8000-000000000009';
+await db.query('insert into auth.users(id,email_confirmed_at) values($1,now())',[starter]);
+accounts.set('starter@example.test',{...accounts.get('member@example.test'),id:starter,email:'starter@example.test'});
 const json = (response, value, status = 200) => {
   response.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(value));
 };
@@ -30,6 +42,8 @@ function tokenFor(user) {
 }
 
 let nextWorkspaceRead;
+let nextWorkspaceWrite;
+let nextPkceExchange;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
   const user = sessions.get(request.headers.authorization?.replace(/^Bearer /, ''));
@@ -39,7 +53,33 @@ const server = createServer(async (request, response) => {
       nextWorkspaceRead = (await body(request)).mode;
       return json(response, null);
     }
+    if (url.pathname === '/__fixture/workspace-write' && request.method === 'POST') {
+      nextWorkspaceWrite = (await body(request)).mode;
+      return json(response, null);
+    }
+    if (url.pathname === '/__fixture/pkce-exchange' && request.method === 'POST') {
+      nextPkceExchange = 'success';
+      return json(response, null);
+    }
+    if (url.pathname === '/__fixture/pkce-status') {
+      return json(response, { ready: nextPkceExchange === 'success' });
+    }
+    if (url.pathname === '/auth/v1/signup') {
+      const { email, options } = await body(request);
+      return json(response, { id: ids.member, email, identities: [], confirmation_sent_at: new Date().toISOString(),
+        confirmation_url: options?.emailRedirectTo });
+    }
     if (url.pathname === '/auth/v1/token') {
+      if (url.searchParams.get('grant_type') === 'pkce') {
+        await body(request);
+        if (!nextPkceExchange) return json(response, { code: 'bad_code_verifier', message: 'Invalid confirmation exchange' }, 400);
+        nextPkceExchange = undefined;
+        const account = accounts.get('starter@example.test');
+        const token = tokenFor(account);
+        sessions.set(token, account);
+        return json(response, { access_token: token, refresh_token: 'test-refresh-token', expires_in: 3600,
+          token_type: 'bearer', user: account });
+      }
       const credentials = await body(request);
       const account = accounts.get(credentials.email);
       if (!account || credentials.password !== 'workspace-fixture') {
@@ -64,17 +104,59 @@ const server = createServer(async (request, response) => {
     }
 
     const input = request.method === 'POST' ? await body(request) : null;
+    if(url.pathname==='/websites/verify') return json(response,{verified:false},422);
+    if(url.pathname==='/workspace') return json(response,{runs:[]});
+    if (url.pathname.startsWith('/rest/v1/rpc/') && nextWorkspaceWrite) {
+      const mode = nextWorkspaceWrite;
+      nextWorkspaceWrite = undefined;
+      await new Promise((resolve) => setTimeout(resolve, 850));
+      if (mode === 'error') return json(response, { code: 'fixture_error', message: 'Test write failure' }, 500);
+    }
     const output = await asUser(db, user.id, async (tx) => {
       const workspace = eq(url, 'workspace_id');
       const offset = Number(url.searchParams.get('offset') ?? 0);
       const limit = Number(url.searchParams.get('limit') ?? 25);
       switch (url.pathname) {
+        case '/rest/v1/rpc/create_owned_workspace':
+          return (await tx.query('select create_owned_workspace($1,$2,$3,$4,$5) id',
+            [input.submission,input.organization_name,input.workspace_name,input.template,input.tenant])).rows[0].id;
+        case '/rest/v1/rpc/ensure_personal_workspace':
+          return (await tx.query('select ensure_personal_workspace() id')).rows[0].id;
+        case '/rest/v1/website_assets':
+          if(input){
+            await tx.query('insert into website_assets(workspace_id,domain) values($1,$2)',[input.workspace_id,input.domain]);
+            return [];
+          }
+          return (await tx.query('select * from website_assets where workspace_id=$1 and ($2::boolean=false or verified_until>now())',
+            [workspace,url.searchParams.has('verified_until')])).rows;
+        case '/rest/v1/seo_audit_reports':
+          return [{captured_at:new Date().toISOString(),digest:'fixture',report:{target:'Fixture',groups:['metadata'],checked:['/'],exit_code:1,findings:[{code:'h1',severity:'medium',urls:['/']}]}}];
+        case '/rest/v1/seo_candidates': {
+          if(url.searchParams.get('select')==='workspace_id') return (await tx.query('select workspace_id from seo_candidates limit 1')).rows;
+          const rows=(await tx.query('select * from seo_candidates where workspace_id=$1',[workspace])).rows;
+          return eq(url,'id') ? rows.find(row=>row.id===eq(url,'id') &&
+            (!eq(url,'state')||row.state===eq(url,'state')) &&
+            (!eq(url,'revision')||row.revision===Number(eq(url,'revision'))))??null : rows;
+        }
+        case '/rest/v1/seo_checks': {
+          const rows=(await tx.query('select * from seo_checks where candidate=$1 and ($2::int is null or revision=$2)',[eq(url,'candidate'),eq(url,'revision')])).rows;
+          return request.headers.accept?.includes('vnd.pgrst.object') ? rows[0]??null : rows;
+        }
+        case '/rest/v1/seo_reviews':
+          return (await tx.query('select * from seo_reviews where candidate=$1',[eq(url,'candidate')])).rows;
+        case '/rest/v1/rpc/review_candidate':
+          await tx.query('select review_candidate($1,$2,$3,$4,$5)',[input.file_id,input.expected,input.decision,input.reason,input.replacement]);
+          return true;
+        case '/rest/v1/user_roles':
+          return (await tx.query('select role from user_roles where user_id=$1', [user.id])).rows;
+        case '/rest/v1/rpc/admin_directory':
+          return (await tx.query('select admin_directory($1) as directory', [input.tenant])).rows[0].directory;
         case '/rest/v1/organization_memberships':
           return (await tx.query(`select organization_id from public.organization_memberships
             where ($1::text is null or role=$1) and ($2::uuid is null or organization_id=$2) limit $3`,
           [eq(url,'role'),eq(url,'organization_id'),limit])).rows;
         case '/rest/v1/workspace_members':
-          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'organization',jsonb_build_object('name',o.name)) workspace,
+          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'display_name',w.display_name,'organization',jsonb_build_object('name',o.name)) workspace,
               jsonb_build_object('key',r.key) role
             from public.workspace_members m join public.workspaces w on w.id=m.workspace_id
             join public.organizations o on o.id=w.organization_id
@@ -85,7 +167,7 @@ const server = createServer(async (request, response) => {
           const rawStatus = url.searchParams.get('status');
           const statuses = rawStatus?.startsWith('in.') ? ['open','in_progress'] :
             rawStatus?.startsWith('eq.') ? [eq(url,'status')] : null;
-          return (await tx.query(`select id,title,description,status,due_at from public.tasks
+          return (await tx.query(`select id,title,description,status,status_revision,status_before_completion,due_at from public.tasks
             where workspace_id=$1 and assigned_to=$2 and ($3::text[] is null or status=any($3))
             order by priority desc,due_at,id limit $4 offset $5`,
           [workspace,eq(url,'assigned_to'),statuses,limit,offset])).rows;
@@ -103,6 +185,9 @@ const server = createServer(async (request, response) => {
               input.p_body ?? null, input.p_decision ?? null]);
           return result.rows[0].id;
         }
+        case '/rest/v1/rpc/toggle_workspace_task':
+          return (await tx.query('select public.toggle_workspace_task($1,$2,$3,$4) as result',
+            [input.p_workspace_id, input.p_record_id, input.p_expected_revision, input.p_mutation_id])).rows[0].result;
         case '/rest/v1/operational_requests':
           return [];
         default:

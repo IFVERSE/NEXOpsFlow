@@ -292,3 +292,4 @@ body:has(.menu-drawer[open]) { overflow: hidden; }
   .stats { gap: 12px; }
   .performance-panel .panel-header h2 { font-size: 14px; }
 }
+ .top-actions form .text-button { width: auto; white-space: nowrap; }

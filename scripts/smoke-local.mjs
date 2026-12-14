@@ -51,10 +51,14 @@ try {
     await page.getByRole('button', { name: 'Submit and generate brief' }).click();
     await page.locator('.request-brief').waitFor({ state: 'visible' });
     assert.match(await page.locator('.request-brief').textContent(), /Confirm the inventory count\./);
+    const gallery = await page.goto(`http://127.0.0.1:${nextPort}/dev/responsive`);
+    assert.equal(gallery.status(), 200);
+    assert.deepEqual(await page.locator('.responsive-sample > h2').allTextContents(),
+      ['280 px', '360 px', '768 px', '1024 px', '1440 px']);
   } finally {
     await browser.close();
   }
-  console.log('Local Request Centre smoke test passed through the browser, Next.js and the Python executor.');
+  console.log('Local Request Centre passed through the browser, Next.js and the Python executor. The development gallery loaded at all configured widths.');
 } finally {
   for (const child of [app,python]) {
     if (child.exitCode === null && child.pid) {

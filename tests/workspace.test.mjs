@@ -18,7 +18,7 @@ test('kit spec validates project paths and exact navigation/workspace/area rules
   }
   assert.equal(tokens.accessibility.respectReducedMotion, true);
   assert.equal(tokens.accessibility.minimumTarget, '44px');
-  assert.equal(tokens.accessibility.focusRing, '0 0 0 3px rgba(36,87,214,.28)');
+  assert.equal(tokens.accessibility.focusRing, '0 0 0 3px rgba(118,82,214,.28)');
 });
 
 test('review requires a different author and a reviewer role with the proper transition', () => {

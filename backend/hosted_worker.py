@@ -1,0 +1,104 @@
+"""Fly entrypoint. Independent queue loops with persisted health and bounded leases."""
+import asyncio
+import logging
+import os
+import socket
+import time
+from uuid import uuid4
+
+import psycopg
+from psycopg.types.json import Jsonb
+
+import seo_worker
+from website_ownership import owned_crawl, verified_host
+from engine import BRIEF_WORKFLOW, engine
+from intelligence.nexops import worker
+from intelligence.nexops.engine import Engine
+from intelligence.nexops.llm import LLM
+
+
+async def brief_result(title, description, model):
+    steps, output = engine.run(BRIEF_WORKFLOW, {"description": description})
+    brief = output.get("brief")
+    if brief and title.strip().lower().startswith("ai:"):
+        suggestion = await model.complete(
+            "Suggest a concise work plan, acceptance criteria and open questions. "
+            "Do not claim to have performed any work.", {"scope": output["normalized"]})
+        steps.append({"toolId": "groq-plan@1", "status": "succeeded" if suggestion else "failed"})
+        if suggestion:
+            brief += "\n\nGroq suggestion for review\n" + suggestion
+        else:
+            brief += "\n\nAI planning unavailable. Only the submitted scope was formatted."
+    return steps, brief
+
+
+async def run_brief(db, tenant, model):
+    row = db.execute("select * from nexops.claim_brief(%s)", (tenant,)).fetchone()
+    if not row:
+        return False
+    run, token, title, description = row
+    steps, brief = await brief_result(title, description, model)
+    saved = db.execute("select nexops.finish_brief(%s,%s,%s,%s)",
+                       (run, token, brief, Jsonb(steps))).fetchone()[0]
+    logging.info("Brief completed, claim accepted=%s", saved)
+    return True
+
+
+async def supervise(name, delay):
+    while True:
+        try:
+            with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as db:
+                advanced = Engine(os.environ["DATABASE_URL"], tools={"crawl": owned_crawl}) if name == "intelligence" else None
+                model = LLM()
+                identity = f"{socket.gethostname()}-{uuid4()}"
+                last = 0
+                try:
+                    while True:
+                        if advanced:
+                            busy = await worker.run_one(advanced, identity)
+                        elif name == "seo":
+                            busy = await asyncio.to_thread(seo_worker.poll)
+                        else:
+                            busy = await run_brief(db, os.environ["EXAMTICE_ORG_ID"], model)
+                        if time.monotonic() - last >= 45 or not last:
+                            db.execute("insert into nexops.worker_health(name) values(%s) "
+                                       "on conflict(name) do update set last_seen=now()", (name,))
+                            logging.info("%s queue healthy", name)
+                            last = time.monotonic()
+                        await asyncio.sleep(0 if busy else delay)
+                finally:
+                    if advanced:
+                        advanced.store.db.close()
+        except Exception as exc:
+            logging.error("%s queue unavailable (%s, %s)", name, type(exc).__name__,
+                          getattr(exc, "sqlstate", None))
+            await asyncio.sleep(15)
+
+
+async def preflight():
+    import seo_checks
+    while True:
+        try:
+            from urllib.parse import urlsplit
+            space = os.getenv("SEO_REVIEW_WORKSPACE_ID")
+            if space:
+                await verified_host(space, domain=urlsplit(seo_checks.ROOT).hostname)
+                await asyncio.to_thread(seo_checks.run, seo_worker.database, space)
+        except Exception as exc:
+            logging.error("Examtice check failed (%s)", type(exc).__name__)
+        await asyncio.sleep(120)
+
+
+async def main():
+    logging.basicConfig(level=logging.INFO)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
+    loops = [supervise("intelligence", 8)]
+    if os.getenv("EXAMTICE_ORG_ID"):
+        loops.extend([supervise("seo", 10), supervise("brief", 5)])
+    if os.getenv("SEO_REVIEW_WORKSPACE_ID"):
+        loops.append(preflight())
+    await asyncio.gather(*loops)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())
