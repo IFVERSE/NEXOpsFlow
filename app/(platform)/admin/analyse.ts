@@ -79,11 +79,20 @@ async function analyseAndSave<T>(fileValue: FormDataEntryValue | null, options: 
   }
   if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) return { error: 'The uploaded file exceeds the 512 KiB limit.' };
 
+  const encoding = options.contentType === 'application/zip' ? 'base64' as const : 'utf-8' as const;
+  let content: string;
+  try {
+    // Strict decoding keeps the saved CSV byte-for-byte; Postgres text cannot hold NUL.
+    content = encoding === 'base64' ? bytes.toString('base64')
+      : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(bytes);
+    if (content.includes('\u0000')) throw new Error('NUL byte');
+  } catch {
+    return { error: 'Save the CSV with UTF-8 encoding and upload it again.' };
+  }
+
   const created = await createAnalysisRun(TARGET_URL, ANALYZER_VERSION);
   if (created.error || !created.id) return { error: 'Analysis history is not available. The export was not processed.' };
   const runId = created.id;
-  const encoding = options.contentType === 'application/zip' ? 'base64' as const : 'utf-8' as const;
-  const content = encoding === 'base64' ? bytes.toString('base64') : bytes.toString('utf8');
   const savedExport = await saveAnalysisExport({
     run_id: runId,
     format: options.contentType,

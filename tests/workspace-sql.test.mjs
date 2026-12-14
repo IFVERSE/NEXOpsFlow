@@ -48,6 +48,7 @@ test('confirmed users receive one personal workspace and existing workspace admi
 
 test('search analysis persistence is owner scoped, Super Admin writable and duplicate exports are idempotent', async () => {
   const db = await openDatabase();
+  await db.query("insert into public.user_roles values ($1,'super_admin')", [ids.admin]);
   const runId = '80000000-0000-4000-8000-000000000001';
   const exportId = '90000000-0000-4000-8000-000000000001';
   const digest = 'a'.repeat(64);
