@@ -16,6 +16,8 @@ Sign in as a Super Admin and open Administration → Search analysis. For a full
 
 The report explicitly labels the input as an uploaded, unverified snapshot. Query exports and page exports remain separate; no query-to-page relation is inferred. The AI/generative-search export stays labeled as filtered data, not property-wide visibility. The sitemap comparison detects pages absent from the uploaded sitemap path set, not current index state. Coverage summary files without URL-level rows cannot be joined to individual pages. No trend velocity, competition-ease, universal weighted score, live index status, or click-gain promise is manufactured.
 
+The NEXOpsFlow admin now persists each attempted analysis and its exact source file in `public.analysis_runs` and `public.analysis_exports`. The authenticated Next.js server uses the existing publishable-key Supabase session; forced RLS binds rows to their owner, and insert/update policies additionally require the existing `super_admin` role. The app records a run before calling the analyzer, keeps failed attempts visible, and only marks valid reports successful. Uploads are limited to 512 KiB, stored as CSV UTF-8 or ZIP base64 with SHA-256 and byte-size checks, and can be downloaded through an authenticated owner-checked route. No service-role credential is used in the browser or this flow. Apply `supabase/migrations/20261214133000_search_analysis_persistence.sql` to the project before enabling the persistence UI.
+
 The same deterministic analyzer is available locally. From the repository root:
 
 ```powershell

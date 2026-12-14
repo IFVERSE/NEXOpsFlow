@@ -33,6 +33,7 @@ export async function openDatabase() {
 
     const { organization, otherOrganization, member, reviewer, admin, outsider, workspace, otherWorkspace, task, otherTask } = ids;
     await db.query('insert into auth.users values ($1),($2),($3),($4)', [member, reviewer, admin, outsider]);
+    await db.query("insert into public.user_roles values ($1,'super_admin')", [admin]);
     await db.query('insert into public.profiles (id,display_name) values ($1,$5),($2,$6),($3,$7),($4,$8)',
       [member, reviewer, admin, outsider, 'Member Fixture', 'Reviewer Fixture', 'Admin Fixture', 'Outside Fixture']);
     await db.query("insert into public.organizations values ($1,'Test organization'),($2,'Other tenant')", [organization, otherOrganization]);
