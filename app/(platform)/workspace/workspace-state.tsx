@@ -11,8 +11,8 @@ export function WorkspaceState({ state }: { state: 'signed-out' | 'unavailable' 
       <p role="alert">Workspaces could not be loaded. Try again.</p>
       <RetryWorkspace />
     </> : <>
-      <p>{state === 'denied' ? 'You need a workspace assignment to open this page.' : 'Choose an assigned workspace from the workspace list.'}</p>
-      <Link prefetch={false} className="btn btn-outline" href="/workspace">View My Workspace</Link>
+      <p>{state === 'denied' ? 'You need a workspace assignment to open this page. Create your first workspace or ask an organization administrator to add you.' : 'Choose an assigned workspace from the workspace list.'}</p>
+      <Link prefetch={false} className="btn" href="/workspace">Open My Workspace and get started</Link>
     </>}
   </section>;
 }

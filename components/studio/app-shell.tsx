@@ -33,7 +33,7 @@ function NavLink({ href, icon, label, active, onNavigate, title }: { href: strin
   );
 }
 
-type Access = { admin: boolean; settings: boolean; signedIn: boolean; reviews?: boolean; initial?: TaskList | null };
+type Access = { admin: boolean; settings: boolean; signedIn: boolean; reviews?: boolean; initial?: TaskList | null; profileName?: string; setupHref?: string };
 
 function Shell({ access }: { access: Access }) {
   const route = useRoute();
@@ -244,11 +244,11 @@ function Shell({ access }: { access: Access }) {
             <button type="button" id="account-button" className="avatar-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Account menu" aria-haspopup="menu" aria-expanded={menuOpen}>
               <md-ripple />
               <md-focus-ring />
-              <md-icon aria-hidden="true">account_circle</md-icon>
+              <span className="account-initials" aria-hidden="true">{access.profileName ? access.profileName.trim().slice(0, 1).toUpperCase() : access.signedIn ? 'U' : 'G'}</span>
             </button>
             <md-menu anchor="account-button" open={menuOpen} onclosed={() => setMenuOpen(false)} positioning="popover">
               <div className="account-summary">
-                <p className="md-typescale-title-small">{access.signedIn ? 'Your account' : 'Guest'}</p>
+                <p className="md-typescale-title-small">{access.profileName ?? (access.signedIn ? 'Your account' : 'Guest')}</p>
                 <p className="md-typescale-body-small">{access.admin ? 'Super Admin' : access.settings ? 'Organization admin' : 'NEXOpsFlow'}</p>
               </div>
               <md-divider />
@@ -285,8 +285,8 @@ function Shell({ access }: { access: Access }) {
           {ready && !(route.name === 'tasks' && route.tab === 'requests') && (
             <div className="shell-banner">
               <Banner icon="info">
-                {access.signedIn ? (access.initial ? 'Organization tasks · latest 200.' : 'Tasks unavailable. Check organization access and refresh.') : 'Sample workspace · changes stay on this device.'}{' '}
-                <a href={access.signedIn ? '/workspace' : '/sign-in'}>{access.signedIn ? 'Open live workspace' : 'Sign in'}</a>
+                {access.signedIn ? access.setupHref ? 'Finish setting up your account to open live workspace tools.' : (access.initial ? 'Organization tasks · latest 200.' : 'Tasks unavailable. Check organization access and refresh.') : 'Sample workspace · changes stay on this device.'}{' '}
+                <a href={access.signedIn ? access.setupHref ?? '/workspace' : '/sign-in'}>{access.signedIn ? access.setupHref ? 'Set up workspace' : 'Open live workspace' : 'Sign in'}</a>
                 {' · '}<a href="#requests">Request Centre</a>
               </Banner>
             </div>

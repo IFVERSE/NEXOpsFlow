@@ -32,6 +32,11 @@ export async function POST(request: Request) {
     }
     const email = form.get('email');
     const password = form.get('password');
+    const submittedName = form.get('display_name');
+    if (form.get('action') === 'sign-up' &&
+      (typeof submittedName !== 'string' || !submittedName.trim() || submittedName.trim().length > 80)) {
+      return redirect('/sign-up?status=mismatch');
+    }
     const destination = async (userId: string) => {
       cookieStore.delete('nexops-org');
       const { data, error } = await supabase.from('user_roles').select('role')
@@ -40,8 +45,9 @@ export async function POST(request: Request) {
       if (!data && form.get('action') === 'admin') return response('denied');
       if (report) return redirect('/seo-review?view=report');
       if (!data) {
-        const assigned=await supabase.from('workspace_members').select('workspace_id').eq('user_id',userId).limit(1);
-        if(!assigned.error&&!assigned.data?.length) return redirect('/workspace');
+        const assigned = await supabase.from('workspace_members').select('workspace_id')
+          .eq('user_id', userId).limit(1);
+        if (!assigned.error && !assigned.data?.length) return redirect('/workspace');
       }
       return redirect(data ? '/admin' : '/#requests');
     };
@@ -78,7 +84,10 @@ export async function POST(request: Request) {
       }
       const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow.vercel.app' : origin;
       const { data, error } = await supabase.auth.signUp({
-        email: email.trim(), password, options: { emailRedirectTo: site + '/sign-in' },
+        email: email.trim(), password, options: {
+          emailRedirectTo: site + '/sign-in?callback=1',
+          data: { display_name: String(submittedName).trim().slice(0, 80) },
+        },
       });
       if (error && error.code !== 'user_already_exists') {
         return redirect('/sign-up?status=' + (error.status === 429 ? 'limit' : 'failed'));

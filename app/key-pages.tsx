@@ -1,7 +1,6 @@
 ﻿'use client';
 
 import { useEffect, useState } from 'react';
-import Image from 'next/image';
 import type { CSSProperties, FormEvent, ReactNode } from 'react';
 import { researchTask, stages, workspaces } from './dashboard-data';
 
@@ -40,14 +39,10 @@ const initialTasks: Task[] = [
   { id: 'social', title: 'Social calendar for December', workspace: 2, status: 'Approved', due: '2026-12-05', completed: '2026-12-05' },
 ];
 const initialOrganization = { id: 'demo', name: 'Examtice', template: 'Examtice' };
-const demoMembers: Member[] = [{ name: 'Ayuk Nicholas', role: 'Admin', photo: true }, { name: 'Team member', role: 'Supervisor' }, { name: 'Team member', role: 'Contributor' }];
+const demoMembers: Member[] = [{ name: 'Super Admin', role: 'Admin' }, { name: 'Team member', role: 'Supervisor' }, { name: 'Team member', role: 'Contributor' }];
 
 export function Icon({ name, className }: { name: string; className?: string }) {
   return <span aria-hidden="true" className={className} data-icon={name} style={{ '--icon': "url('/assets/icons/" + name + ".svg')" } as CSSProperties} />;
-}
-
-function Avatar({ className = '' }: { className?: string }) {
-  return <Image className={'key-avatar ' + className} src="/assets/avatar.jpg" width={48} height={48} alt="" />;
 }
 
 function dateLabel(value: string, full = false) {
@@ -66,7 +61,7 @@ function TaskCard({ task }: { task: Task }) {
   return <a className="task-card" href={'/#task/' + task.id}>
     <span className="key-category"><i style={{ backgroundColor: workspaces[task.workspace][3] }} />{categories[task.workspace]}</span>
     <strong>{task.title}</strong>
-    <span className="task-card-meta"><span><Icon name="cal" /> {task.completed ? 'Done ' : task.due ? 'Due ' : ''}{dateLabel(task.completed || task.due)}</span><Avatar /></span>
+    <span className="task-card-meta"><span><Icon name="cal" /> {task.completed ? 'Done ' : task.due ? 'Due ' : ''}{dateLabel(task.completed || task.due)}</span><span className="key-initials" aria-label="Task owner">TN</span></span>
   </a>;
 }
 
@@ -178,7 +173,7 @@ function TaskDetail({ task, onSave }: { task: Task; onSave: (task: Task) => void
       <div className="key-stack">
         <section className="card">
           <h2 className="key-kicker">Details</h2>
-          <div className="key-person"><Avatar /><span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span></div>
+          <div className="key-person"><span className="key-initials" aria-hidden="true">SA</span><span><strong>Super Admin</strong><small>Administrator profile</small></span></div>
           <dl className="key-details"><div><dt>Workspace</dt><dd>{workspaces[task.workspace][1]}</dd></div><div><dt>Due</dt><dd>{dateLabel(task.due, true)}</dd></div><div><dt>Version</dt><dd>{version ? 'v' + version : '—'}</dd></div></dl>
         </section>
         <section className="card">
@@ -269,8 +264,8 @@ function Administration({ organizations, organization, onCreate, onSelect }: { o
       <section className="card">
         <header className="key-row"><h2 className="key-kicker">Members</h2><button className="btn btn-outline" aria-expanded={showInvite} onClick={() => setShowInvite(!showInvite)}>+ Invite</button></header>
         {showInvite && <p className="key-muted">Email invitations require a connected authentication service.</p>}
-        <ul className="key-members">{members.map(({ name, role, photo }) => <li key={role} className="key-person">
-          {photo ? <Avatar /> : <span className="key-initials">TM</span>}
+        <ul className="key-members">{members.map(({ name, role }) => <li key={role} className="key-person">
+          <span className="key-initials" aria-hidden="true">{name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</span>
           <span><strong>{name}</strong><small>{organization.name}</small></span>
           <span className="chip" style={{ color: role === 'Admin' ? 'var(--cyan)' : role === 'Supervisor' ? '#ad8cff' : '#6ba6ff' }}>{role}</span>
         </li>)}</ul>

@@ -3,7 +3,6 @@
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
 import dynamic from 'next/dynamic';
 import { usePathname, useRouter } from 'next/navigation';
 import type { PRIMARY_NAVIGATION } from '@/lib/workspaces';
@@ -66,7 +65,7 @@ const detailContent: Partial<Record<DetailView, [string, ReactNode]>> = {
   deliverables: ['Deliverables', <ul><li>Research brief · Approved</li><li>Editorial draft · Pending review</li></ul>],
   features: ['Explore Features', <ul><li>Organize work in dedicated workspaces.</li><li>Track work from research through promotion.</li><li>Review deliverables and monitor performance.</li></ul>],
   system: ['System Status', <p>Service health checks are pending integration. The Request Centre reports the status of its local execution service.</p>],
-  profile: ['Demo profile', <><p>Ayuk Nicholas · Developer Intern · Examtice workspace</p><p><a href="/sign-in">Workspace sign-in</a></p></>],
+  profile: ['Your account', <><p>Manage your profile, password and workspace access.</p><p><a href="/settings">Open account settings</a></p><p><a href="/sign-in">Sign in with another account</a></p></>],
   help: ['Help', <p>Use Ctrl + K to find a workspace or dashboard section. Press Escape to close a dialog.</p>],
   documentation: ['Knowledge Centre', <p>Use My Workspace to find your assignment and Workflow Progress to check the current stage.</p>],
   support: ['Support', <p>For help with this preview, contact the IRIS Tech and Media LTD project team.</p>],
@@ -182,9 +181,9 @@ export default function Dashboard({ children, showSettings, showAdmin, signedIn,
     title = 'Menu';
     content = <>
       {isHome && <button className="menu-profile profile" onClick={() => showView('profile')}>
-        <Image src="/assets/avatar.jpg" width={46} height={46} alt="" />
-        <span><strong>Ayuk Nicholas</strong><small>Developer Intern</small></span>
-        <span className="menu-online">Demo</span>
+        <span className="profile-initials" aria-hidden="true">N</span>
+        <span><strong>Account</strong><small>NEXOpsFlow user</small></span>
+        <span className="menu-online">Profile</span>
       </button>}
       {navigation(true)}
       {settings}
@@ -272,7 +271,7 @@ export default function Dashboard({ children, showSettings, showAdmin, signedIn,
             {isHome && <button className="system" onClick={() => showView("system")}><i></i> Dashboard Preview</button>}
             {isHome ? <>
               <button className="notifications" onClick={() => showView("activity")} aria-label="Demo notifications, 3 items"><Icon name="bell" /><b className="count">3</b></button>
-              <button className="profile" onClick={() => showView("profile")} aria-label="Ayuk Nicholas Developer Intern"><Image src="/assets/avatar.jpg" width={46} height={46} alt="" /><span><strong>Ayuk Nicholas</strong>{' '}<small>Developer Intern</small></span><Icon name="chev" /></button>
+              <button className="profile" onClick={() => showView("profile")} aria-label="Account profile"><span className="profile-initials" aria-hidden="true">N</span><span><strong>Account</strong>{' '}<small>NEXOpsFlow user</small></span><Icon name="chev" /></button>
             </> : signedIn ? <form method="post" action="/api/v1/session">
               <button className="text-button" name="action" value="sign-out">Sign out</button>
             </form> : <Link prefetch={false} className="account-link" href="/sign-in" aria-label="Account"><Icon name="user" /></Link>}

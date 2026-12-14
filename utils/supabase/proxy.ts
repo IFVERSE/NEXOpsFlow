@@ -26,6 +26,7 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getClaims().catch(() => undefined);
+  // Verify the current identity and refresh expired Supabase cookies.
+  await supabase.auth.getUser().catch(() => undefined);
   return response;
 }

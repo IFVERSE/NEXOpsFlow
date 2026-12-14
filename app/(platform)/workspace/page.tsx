@@ -10,13 +10,18 @@ export default async function WorkspaceIndex({searchParams}:{searchParams:Promis
   if (access.state !== 'ready') return <WorkspaceState state={access.state} />;
   const {setup}=await searchParams;
   const review=await reviewAccess();
+  const { data:identity } = await access.supabase.auth.getUser();
+  const displayName = typeof identity.user?.user_metadata.display_name === 'string'
+    ? identity.user.user_metadata.display_name.trim()
+    : '';
   const {data:organizations}=await access.supabase.from('organization_memberships')
     .select('organization_id,organizations(name)').eq('user_id',access.userId).eq('role','admin');
   return <section className="card workspace-state workspace-index">
-    <h1>My Workspace</h1>
+    <h1>Welcome{displayName ? ', ' + displayName : ''}</h1>
+    <p>Your account is active. Create an organization and workspace to start using NEXOpsFlow, or open a workspace assigned to you.</p>
     {setup&&<p role="alert">{setup==='duplicate'?'This organization already has that workspace type.':setup==='invalid'?'Enter a workspace name and an organization.':'Check your confirmed email and organization permissions, then retry.'}</p>}
     <details open={!access.memberships.length||!!setup}>
-      <summary>Create a workspace</summary>
+      <summary>{access.memberships.length ? 'Create another workspace' : 'Set up your first workspace'}</summary>
       <form className="key-form" action={createWorkspace}>
         <input type="hidden" name="submission" value={crypto.randomUUID()}/>
         <label>Organization<select name="tenant">

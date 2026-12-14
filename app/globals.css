@@ -5,6 +5,12 @@
 
 :root{--soft:var(--text-soft);--green:var(--success-text);--line:#ffffff1a;--panel:linear-gradient(135deg,var(--card-a),var(--card-b));--button-gradient:var(--btn);--promo-gradient:linear-gradient(135deg,#2a1a6b,#0e1a52);--emerald:linear-gradient(135deg,#0e4a38,#082a24);--sidebar:240px}
 *{box-sizing:border-box}
+.platform-shell{min-height:100svh;background:var(--obsidian);color:var(--text)}
+.platform-topbar{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:24px;min-height:72px;padding:12px clamp(16px,4vw,56px);border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--obsidian) 92%,transparent);backdrop-filter:blur(14px)}
+.platform-brand,.platform-topbar nav,.platform-account{display:flex;align-items:center;gap:14px}
+.platform-brand{font-size:17px}.platform-topbar nav{flex:1;justify-content:center;flex-wrap:wrap}.platform-topbar nav a,.platform-account>a{color:var(--soft);font-size:13px}.platform-topbar nav a[aria-current]{color:var(--text)}
+.platform-account{margin-left:auto}.platform-content{width:min(100%,1440px);margin-inline:auto;padding:clamp(16px,3vw,40px)}
+@media(max-width:980px){.platform-topbar{flex-wrap:wrap;gap:12px}.platform-topbar nav{order:3;justify-content:flex-start;width:100%;overflow-x:auto;flex-wrap:nowrap}.platform-account{gap:10px}}
 body{margin:0;color:var(--text);background:var(--obsidian);font:400 15px var(--font-nexopsflow),system-ui,sans-serif}
 button,select,input{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -50,7 +56,7 @@ kbd{font:inherit;white-space:nowrap}
 .notifications [data-icon]{width:28px;height:28px}
 .notifications .count{position:absolute;right:-9px;top:-8px}
 .profile{gap:9px;text-align:left;font-size:14px}
-.profile img{width:46px;height:46px;border-radius:50%;border:2px solid transparent;background:linear-gradient(135deg,#22e8ff,#7c5cff,#ff3ddb) border-box;object-fit:cover}
+.profile-initials{display:grid;place-items:center;width:46px;height:46px;flex:none;border-radius:50%;border:2px solid var(--line);background:var(--panel);color:var(--text);font-weight:700}
 .profile small,.ai-status small{font-size:12px}
 .profile [data-icon]{width:17px;height:17px}
 .hero{position:relative;isolation:isolate;min-height:118px;display:flex;align-items:center;justify-content:space-between;gap:16px}

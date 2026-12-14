@@ -43,6 +43,7 @@ function tokenFor(user) {
 
 let nextWorkspaceRead;
 let nextWorkspaceWrite;
+let nextPkceExchange;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
   const user = sessions.get(request.headers.authorization?.replace(/^Bearer /, ''));
@@ -56,11 +57,28 @@ const server = createServer(async (request, response) => {
       nextWorkspaceWrite = (await body(request)).mode;
       return json(response, null);
     }
+    if (url.pathname === '/__fixture/pkce-exchange' && request.method === 'POST') {
+      nextPkceExchange = 'success';
+      return json(response, null);
+    }
+    if (url.pathname === '/__fixture/pkce-status') {
+      return json(response, { ready: nextPkceExchange === 'success' });
+    }
     if (url.pathname === '/auth/v1/signup') {
       const { email } = await body(request);
       return json(response, { id: ids.member, email, identities: [] });
     }
     if (url.pathname === '/auth/v1/token') {
+      if (url.searchParams.get('grant_type') === 'pkce') {
+        await body(request);
+        if (!nextPkceExchange) return json(response, { code: 'bad_code_verifier', message: 'Invalid confirmation exchange' }, 400);
+        nextPkceExchange = undefined;
+        const account = accounts.get('starter@example.test');
+        const token = tokenFor(account);
+        sessions.set(token, account);
+        return json(response, { access_token: token, refresh_token: 'test-refresh-token', expires_in: 3600,
+          token_type: 'bearer', user: account });
+      }
       const credentials = await body(request);
       const account = accounts.get(credentials.email);
       if (!account || credentials.password !== 'workspace-fixture') {

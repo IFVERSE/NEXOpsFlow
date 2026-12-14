@@ -31,7 +31,7 @@ export function AccountPage({ mode, status, report }: { mode: 'admin' | 'sign-up
     </section>
     <section className="card sign-panel" aria-labelledby="sign-title">
       <h2 id="sign-title" className="md-typescale-headline-small">{signup ? 'Create account' : admin ? 'Super Admin sign-in' : 'Welcome back'}</h2>
-      <p>{signup ? 'Verify your email, then ask your admin to add you to an organization.'
+      <p>{signup ? 'Create your profile, confirm your email, then create a workspace or accept an organization assignment.'
         : admin ? 'Use your Super Admin email and password.' : 'Sign in to your workspace'}</p>
       {message && <p role="status">{message}</p>}
       {status === 'role-error' && <a href="/admin">Retry administration</a>}
@@ -45,6 +45,7 @@ export function AccountPage({ mode, status, report }: { mode: 'admin' | 'sign-up
         <input type="hidden" name="action" value={mode} />
         {report&&<input type="hidden" name="returnTo" value="seo-report"/>}
         <fieldset disabled={!enabled} aria-describedby={enabled ? undefined : 'sign-preview'}>
+          {signup && <label>Your name<input name="display_name" type="text" autoComplete="name" maxLength={80} required /></label>}
           <label>Email<input name="email" type="email" autoComplete="username" placeholder="you@example.com" required maxLength={254} /></label>
           <label>Password<input name="password" type="password" autoComplete={signup ? 'new-password' : 'current-password'} minLength={signup ? 12 : 1} placeholder="Enter your password" required maxLength={256} /></label>
           {signup && <label>Confirm password<input type="password" name="confirm" autoComplete="new-password" required minLength={12} maxLength={256} /></label>}
