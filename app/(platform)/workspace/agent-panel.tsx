@@ -15,6 +15,7 @@ type Detail = {
 const labels: Record<string,string> = {
   general:'Human task and report', content_brief:'Content brief with Groq',
   content_gap:'Competitor content gap and original draft',
+  seo_optimize:'SEO metadata and content optimization (Groq)',
   competitor_watch:'Competitor watch scan',
   seo_audit:'Website SEO audit', monitor:'Website check',
 };
@@ -111,6 +112,17 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
           brand_voice:String(form.get('brand_voice')??''), first_party_insights:String(form.get('first_party_insights')??''),
           performance_observations:String(form.get('performance_observations')??''), gsc_csv:String(form.get('gsc_csv')??''),
         }:{}),
+        ...(kind==='seo_optimize'?{
+          target_url:String(form.get('target_url')??''), primary_query:String(form.get('value')??''),
+          current_title:String(form.get('current_title')??''), current_description:String(form.get('current_description')??''),
+          current_headings:String(form.get('current_headings')??''), audience:String(form.get('audience')??''),
+          brand_voice:String(form.get('brand_voice')??''), first_party_insights:String(form.get('first_party_insights')??''),
+          query_impressions:String(form.get('query_impressions')??''), query_position:String(form.get('query_position')??''),
+          query_ctr:String(form.get('query_ctr')??''), page_impressions:String(form.get('page_impressions')??''),
+          page_position:String(form.get('page_position')??''), page_ctr:String(form.get('page_ctr')??''),
+          opportunity_components:JSON.stringify({search_demand:form.get('search_demand'),trend_velocity:form.get('trend_velocity'),
+            ranking_gap:form.get('ranking_gap'),business_relevance:form.get('business_relevance'),competition_ease:form.get('competition_ease')}),
+        }:{}),
         ...(kind==='competitor_watch'?{
           competitor_urls:String(form.get('competitor_urls')??''),
           performance_observations:String(form.get('performance_observations')??''),
@@ -118,14 +130,47 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
         ...(form.has('asset')?{asset:String(form.get('asset'))}:{})});
     }}>
       <label>Workflow<select value={kind} onChange={e=>setKind(e.target.value)}>
-        {Object.entries(labels).filter(([k])=>(role==='admin'&&sites.length>0)||['general','content_brief','content_gap','competitor_watch'].includes(k))
+        {Object.entries(labels).filter(([k])=>(role==='admin'&&sites.length>0&&['monitor','seo_audit','seo_optimize'].includes(k))||['general','content_brief','content_gap','competitor_watch'].includes(k))
           .map(([k,label])=><option key={k} value={k}>{label}</option>)}
       </select></label>
       {role==='admin'&&!sites.length&&<p>Verify a website to enable site checks.</p>}
-      {['monitor','seo_audit'].includes(kind)&&<label>Verified website<select name="asset" required>
+      {['monitor','seo_audit','seo_optimize'].includes(kind)&&<label>Verified website<select name="asset" required>
         {sites.map(site=><option key={site.id} value={site.id}>{site.domain}</option>)}
       </select></label>}
-      <label>Requested outcome<textarea name="value" minLength={3} maxLength={2000} required /></label>
+      <label>{kind==='seo_optimize'?'Primary search query':'Requested outcome'}<textarea name="value" minLength={3} maxLength={2000} required /></label>
+      {kind==='seo_optimize'&&<>
+        <label>Target URL on the verified website<input name="target_url" type="url" placeholder="https://www.examtice.com/exams/example" required maxLength={2048}/></label>
+        <p>Enter the query row and page row separately from the uploaded Search Console export. The system does not assume the query belongs to this URL.</p>
+        <fieldset className="grid gap-3 rounded-xl border p-4">
+          <legend>Selected query row · operator-entered, unverified</legend>
+          <label>Impressions<input name="query_impressions" type="number" min="30" step="1" required /></label>
+          <label>Average position<input name="query_position" type="number" min="4" max="15" step="0.01" required /></label>
+          <label>CTR (%)<input name="query_ctr" type="number" min="0" max="100" step="0.01" required /></label>
+        </fieldset>
+        <fieldset className="grid gap-3 rounded-xl border p-4">
+          <legend>Selected page row · operator-entered, unverified</legend>
+          <label>Impressions<input name="page_impressions" type="number" min="100" step="1" required /></label>
+          <label>Average position<input name="page_position" type="number" min="4" max="15" step="0.01" required /></label>
+          <label>CTR (%)<input name="page_ctr" type="number" min="0" max="100" step="0.01" required /></label>
+        </fieldset>
+        <fieldset className="grid gap-3 rounded-xl border p-4">
+          <legend>Opportunity score components · operator-entered, unverified</legend>
+          <p>Each score is 0–100 and is clearly marked unverified. All five signals are required. Only a weighted score of at least 70 advances.</p>
+          <label>Search demand<input name="search_demand" type="number" min="0" max="100" step="1" required /></label>
+          <label>Trend velocity<input name="trend_velocity" type="number" min="0" max="100" step="1" required /></label>
+          <label>Ranking gap<input name="ranking_gap" type="number" min="0" max="100" step="1" required /></label>
+          <label>Business relevance<input name="business_relevance" type="number" min="0" max="100" step="1" required /></label>
+          <label>Competition ease<input name="competition_ease" type="number" min="0" max="100" step="1" required /></label>
+          <p>0.35 × Search Demand + 0.25 × Trend Velocity + 0.20 × Ranking Gap + 0.10 × Business Relevance + 0.10 × Competition Ease</p>
+        </fieldset>
+        <label>Current title (if known)<input name="current_title" maxLength={300}/></label>
+        <label>Current meta description (if known)<textarea name="current_description" rows={2} maxLength={500}/></label>
+        <label>Current headings or page summary<textarea name="current_headings" rows={3} maxLength={2500}/></label>
+        <label>Audience and context<textarea name="audience" rows={2} maxLength={800}/></label>
+        <label>Brand voice<textarea name="brand_voice" rows={2} maxLength={2500}/></label>
+        <label>First-party facts and unique value<textarea name="first_party_insights" rows={4} minLength={20} maxLength={5000} required placeholder="Verified exam details, teaching insight, examples or original resources. Do not include secrets or personal data." /></label>
+        <p>Only candidates meeting the query/page filters and a complete 70/100 weighted score proceed. The GSC values and five operator-scored components stay labeled unverified until checked. Groq creates a proposal; a reviewer must approve it, and a person applies it manually.</p>
+      </>}
       {kind==='content_gap'&&<>
         <label>Competitor article URLs <span>(3–5 public HTTPS pages, one per line)</span>
           <textarea name="competitor_urls" rows={4} maxLength={2000} required placeholder={'https://example.com/article-one\nhttps://another-site.com/guide\nhttps://third-site.com/resource'} />
@@ -160,6 +205,7 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
       </>}
       {kind!=='general' && <label key={kind}><input type="checkbox" required name="consent" />
         {kind==='content_gap'?'I consent to sending these public pages and the brand context above to the configured AI provider for pattern analysis and an original draft. Competitor text is not published. An editor must review and publish manually.'
+          :kind==='seo_optimize'?'I consent to sending the target URL, selected Search Console values, operator-scored components, existing page details and brand facts to the configured Groq provider for an original proposal. No site is changed or published.'
           :kind==='content_brief'?'Send this topic to Groq for a draft. Exclude sensitive information.'
           :kind==='competitor_watch'?'I authorize an on-demand scan of these public competitor pages. No text is published.'
           :'I authorize a check of the selected website (up to 20 pages).'}</label>}
@@ -187,7 +233,21 @@ export default function AgentPanel({workspace, role, area,sites=[]}:{workspace:s
       {!detail.deliverables.length && <p>No recorded output yet.</p>}
       {detail.deliverables.map(d=><details key={d.id}>
         <summary>{d.title} · v{d.version}</summary>
-        {d.kind==='content_draft'&&record(d.content)?<article className="grid gap-3">
+        {d.kind==='seo_optimization'&&record(d.content)?<article className="grid gap-3">
+          <p><strong>Target:</strong> <a href={String(record(d.content)?.target_url??'')} target="_blank" rel="noreferrer">{String(record(d.content)?.target_url??'')}</a></p>
+          <p><strong>Primary query:</strong> {String(record(d.content)?.primary_query??'')}</p>
+          <p><strong>Opportunity score:</strong> {String(record(record(d.content)?.gsc_evidence)?.opportunity_score && record(record(record(d.content)?.gsc_evidence)?.opportunity_score)?.score)}/100 · {String(record(record(d.content)?.gsc_evidence)?.verification??'unverified')}</p>
+          <p><strong>Meta title:</strong> {String(record(d.content)?.meta_title??'')}</p>
+          <p><strong>Meta description:</strong> {String(record(d.content)?.meta_description??'')}</p>
+          <p><strong>H1:</strong> {String(record(d.content)?.h1??'')}</p>
+          <p><strong>Answer-first introduction:</strong> {String(record(d.content)?.answer_first_intro??'')}</p>
+          <p><strong>Unique value:</strong> {String(record(d.content)?.unique_value??'')}</p>
+          {(['outline','visible_questions','fact_checks','schema_recommendations'] as const).map(key=>{
+            const items=stringItems(record(d.content)?.[key]);
+            return items.length?<section key={key}><h4>{pretty(key)}</h4><ul>{items.map(item=><li key={item}>{item}</li>)}</ul></section>:null;
+          })}
+          <details><summary>Search Console and scoring provenance</summary><pre className="whitespace-pre-wrap break-all">{JSON.stringify(record(d.content)?.gsc_evidence,null,2)}</pre></details>
+        </article>:d.kind==='content_draft'&&record(d.content)?<article className="grid gap-3">
           <p><strong>Meta title:</strong> {String(record(d.content)?.meta_title??'')}</p>
           <p><strong>Meta description:</strong> {String(record(d.content)?.meta_description??'')}</p>
           <p><strong>Primary query:</strong> {String(record(d.content)?.primary_keyword??'')}</p>

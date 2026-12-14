@@ -9,8 +9,10 @@ from starlette.concurrency import run_in_threadpool
 
 if __package__:
     from .nexops.seo import keywords
+    from .nexops.seo.gsc_bundle import analyze_bundle
 else:
     from nexops.seo import keywords
+    from nexops.seo.gsc_bundle import analyze_bundle
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 MAX_BYTES = 512 * 1024
@@ -44,11 +46,38 @@ async def analyse(request: Request):
         raise HTTPException(503)
     if not compare_digest(request.headers.get("authorization", "").encode(), ("Bearer " + key).encode()):
         raise HTTPException(401)
-    if request.headers.get("content-type") != "text/csv":
+    content_type = request.headers.get("content-type")
+    if content_type not in ("text/csv", "application/zip"):
         raise HTTPException(415)
     raw = bytearray()
     async for chunk in request.stream():
         if len(raw) + len(chunk) > MAX_BYTES:
             raise HTTPException(413)
         raw.extend(chunk)
+    if content_type == "application/zip":
+        try:
+            return await run_in_threadpool(analyze_bundle, bytes(raw))
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from None
     return await run_in_threadpool(report, bytes(raw))
+
+
+@app.post("/api/search-analysis/bundle")
+@app.post("/v1/search-analysis/bundle")
+async def analyse_bundle_endpoint(request: Request):
+    key = os.environ.get("NEXOPS_ANALYSIS_KEY", "")
+    if len(key) < 32 or not key.isascii():
+        raise HTTPException(503)
+    if not compare_digest(request.headers.get("authorization", "").encode(), ("Bearer " + key).encode()):
+        raise HTTPException(401)
+    if request.headers.get("content-type") != "application/zip":
+        raise HTTPException(415)
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(raw) + len(chunk) > MAX_BYTES:
+            raise HTTPException(413)
+        raw.extend(chunk)
+    try:
+        return await run_in_threadpool(analyze_bundle, bytes(raw))
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None

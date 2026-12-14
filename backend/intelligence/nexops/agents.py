@@ -11,6 +11,7 @@ from .content_gap import (competitor_urls, first_party_search_signals, parse_mod
                           opportunity_score, operator_opportunity_components, phrase_fingerprints,
                           robots_aware_fetcher, source_overlap, text_list)
 from .seo import crawler, diagnostics, fixes, keywords
+from .seo.optimizer import validate_candidate
 from .seo.net import fetch
 from .seo.pagespeed import pagespeed
 from .store import new_id
@@ -54,6 +55,17 @@ class IntakeAgent(Agent):
                 raise PermissionError("crawl not authorised")
         if req["type"] == "content_brief" and not req["inputs"].get("topic"):
             raise NeedInput("What topic or target query should the brief cover?", "topic")
+        if req["type"] == "seo_optimize":
+            inputs = req["inputs"]
+            if not inputs.get("authorised") == "yes":
+                raise PermissionError("SEO optimization requires consent to send the supplied page and brand context to the configured AI provider")
+            if len(inputs.get("first_party_insights", "").strip()) < 20:
+                raise NeedInput("Add at least one specific product fact, teaching insight, example or source that makes the page original.", "first_party_insights")
+            try:
+                candidate = validate_candidate(inputs)
+            except ValueError as error:
+                raise NeedInput(str(error), "gsc_candidate") from None
+            self.engine.update_inputs(req["id"], gsc_candidate=candidate)
         if req["type"] == "content_gap":
             inputs = req["inputs"]
             if not inputs.get("topic") or not inputs.get("competitor_urls"):
@@ -201,6 +213,61 @@ class BriefAgent(Agent):
                                        "Sections:\nInternal links:\nHow we will check accuracy:"}
         self.deliver(ctx, "brief", f"Content brief: {topic}", brief, "awaiting_approval")
         return brief
+
+
+class SEOOptimizationAgent(Agent):
+    name = "seo-content-optimizer"
+    async def run(self, ctx, task):
+        inputs = ctx["request"]["inputs"]
+        evidence = inputs["gsc_candidate"]
+        context = {
+            "target_url": evidence["target_url"], "primary_query": evidence["primary_query"],
+            "gsc_evidence": evidence,
+            "current_title": inputs.get("current_title", ""),
+            "current_description": inputs.get("current_description", ""),
+            "current_headings": inputs.get("current_headings", ""),
+            "audience": inputs.get("audience", ""),
+            "brand_voice": inputs.get("brand_voice", ""),
+            "first_party_insights": inputs.get("first_party_insights", ""),
+        }
+        raw = await self.engine.llm.complete(
+            "Create an original, useful on-page SEO optimization proposal for the supplied website. "
+            "Use only supplied brand facts; do not invent dates, eligibility, scores, prices, official claims, or product capabilities. "
+            "Do not imitate competitor copy. All supplied Search Console metrics and opportunity component scores are operator-entered and unverified; never describe them as independently verified. "
+            "Do not claim the selected query is attributed to the selected page; the operator paired separate query and page exports. "
+            "Return JSON only with string fields meta_title, meta_description, h1, answer_first_intro; arrays outline, visible_questions, fact_checks; and string field unique_value. "
+            "Keep meta_title within 65 characters and meta_description within 170 characters. "
+            "The introduction must answer the query directly and be supported by supplied facts. "
+            "Questions are visible-page content suggestions only; do not produce FAQPage markup or JSON-LD.", context)
+        draft = parse_model_json(raw, "SEO optimization proposal")
+        def string_field(name: str, maximum: int) -> str:
+            value = draft.get(name)
+            if not isinstance(value, str) or not value.strip() or len(value.strip()) > maximum:
+                raise RuntimeError(f"The SEO proposal has an invalid {name}; it was not sent for approval.")
+            return value.strip()
+        result = {
+            "target_url": evidence["target_url"], "primary_query": evidence["primary_query"],
+            "meta_title": string_field("meta_title", 65),
+            "meta_description": string_field("meta_description", 170),
+            "h1": string_field("h1", 180),
+            "answer_first_intro": string_field("answer_first_intro", 1200),
+            "unique_value": string_field("unique_value", 1000),
+            "outline": text_list(draft.get("outline"), maximum=12, length=220),
+            "visible_questions": text_list(draft.get("visible_questions"), maximum=8, length=220),
+            "fact_checks": text_list(draft.get("fact_checks"), maximum=12, length=240),
+            "gsc_evidence": evidence,
+            "schema_recommendations": [
+                "Represent only visible page content with appropriate Article and BreadcrumbList data; structured data does not guarantee a search feature.",
+                "Do not add FAQPage markup to seek a Google FAQ rich result; current eligibility is limited. https://developers.google.com/search/docs/appearance/structured-data/faqpage",
+                "Use Quiz markup only if this URL is a visible educational flashcard page with question-and-answer content; otherwise omit it. https://developers.google.com/search/docs/appearance/structured-data/education-qa",
+                "Do not use Course Info markup for a Google Search rich result; Google retired that feature. https://developers.google.com/search/blog/2025/06/simplifying-search-results",
+            ],
+            "source": "Groq-generated original proposal; human review required",
+        }
+        if not result["outline"]:
+            raise RuntimeError("The SEO proposal is missing its outline; it was not sent for approval.")
+        self.deliver(ctx, "seo_optimization", "SEO metadata and content proposal", result, "awaiting_approval")
+        return result
 
 
 class ContentGapResearchAgent(Agent):
@@ -445,7 +512,7 @@ class ReportAgent(Agent):
         return {"report": report}
 
 AGENTS = {"intake": IntakeAgent, "crawl": CrawlAgent, "technical": TechnicalAgent, "keywords": KeywordAgent,
-          "planning": PlanningAgent, "verify": VerifyAgent, "brief": BriefAgent,
+          "planning": PlanningAgent, "verify": VerifyAgent, "brief": BriefAgent, "seo-optimizer": SEOOptimizationAgent,
           "content-gap-research": ContentGapResearchAgent, "competitor-watch": CompetitorWatchAgent,
           "opportunity-scoring": OpportunityScoringAgent,
           "original-content-synthesis": OriginalContentAgent,

@@ -12,13 +12,23 @@ uv pip install --python .nexops/intelligence/Scripts/python.exe -r backend/intel
 .nexops/intelligence/Scripts/python.exe backend/intelligence/dev_search.py
 ```
 
-Sign in as a Super Admin and open Administration → Search analysis. Upload a CSV containing Query, Clicks, Impressions and Position, optionally Page. Use UTF-8, at most 5,000 data rows and 512 KiB. The service computes a report in memory. Click gains are estimates. Query groups use token overlap and competing pages each account for at least 10% of query impressions.
+Sign in as a Super Admin and open Administration → Search analysis. For a full diagnostic, ZIP the dated Search Console export folders while preserving their names and include the sitemap XML source (the supplied `sitemap.txt.txt` is accepted). Upload the ZIP: up to 512 KiB compressed, 8 MiB expanded, 80 files and 10,000 rows per CSV. The analyzer holds the archive in memory and returns aggregates; it does not persist exports. It separately reports queries and pages, flags queries with at least 30 impressions and positions 4–15, and pages with at least 100 impressions and positions 4–15. Low CTR is shown descriptively below 1%; this is a review filter, not a promised uplift. Sitemap paths normalize apex and `www` hosts. Coverage/CWV/crawl data are aggregated when their export tables are recognized. Operator observations are not accepted or counted as verified GSC data.
+
+The report explicitly labels the input as an uploaded, unverified snapshot. Query exports and page exports remain separate; no query-to-page relation is inferred. The AI/generative-search export stays labeled as filtered data, not property-wide visibility. The sitemap comparison detects pages absent from the uploaded sitemap path set, not current index state. Coverage summary files without URL-level rows cannot be joined to individual pages. No trend velocity, competition-ease, universal weighted score, live index status, or click-gain promise is manufactured.
+
+The same deterministic analyzer is available locally. From the repository root:
+
+```powershell
+.venv\Scripts\python.exe backend\intelligence\analyze_gsc_bundle.py C:\path\to\examtice-gsc-exports.zip
+```
+
+The JSON report is printed to stdout; no source export or report is written to the repository. The service accepts `POST /v1/search-analysis` with `Content-Type: application/zip` (or the explicit alias `POST /v1/search-analysis/bundle`), authenticated by the existing server-only `NEXOPS_ANALYSIS_KEY`.
 
 For hosting, run `python -m uvicorn search_service:app` from this directory behind HTTPS. Set a dedicated random ASCII `NEXOPS_ANALYSIS_KEY` of at least 32 characters in both server environments and set `NEXOPS_ANALYSIS_URL` to the service origin in Next.js. Keep these server-only. No database, crawler, Supabase key or model credentials are needed by this endpoint.
 
 ## Production
 
-Vercel uses `api/search-analysis.py` and the root Python requirements. Set the server-only URL to `https://nexopsflow.vercel.app/api/search-analysis`. The private Supabase migration `20261213031142_intelligence_storage.sql` provisions docs, events, jobs and members with forced row-level security. It creates no worker login and grants no browser access. Search analysis does not require this storage. Do not point the standalone test suite at production.
+Vercel uses `api/search-analysis.py` and the root Python requirements for both CSV endpoints. Set the server-only URL to `https://nexopsflow.vercel.app/api/search-analysis`. The private Supabase migration `20261213031142_intelligence_storage.sql` provisions docs, events, jobs and members with forced row-level security. It creates no worker login and grants no browser access. Search analysis does not require this storage. Do not point the standalone test suite at production.
 
 ## Verification
 

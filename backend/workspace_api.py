@@ -1,5 +1,6 @@
 """Authenticated workspace API. No standalone accounts or administrative endpoints."""
 import asyncio
+import json
 import os
 from contextlib import asynccontextmanager
 from typing import Literal
@@ -15,13 +16,14 @@ from hosted_worker import main
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
 from intelligence.nexops.orchestrator import digest
+from intelligence.nexops.seo.optimizer import validate_candidate
 from intelligence.nexops.store import as_org
 
 
 class Command(BaseModel):
     workspace: UUID
     action: Literal["list", "create", "view", "answer", "decide", "complete", "retry", "cancel", "ask", "export"]
-    kind: Literal["general", "content_brief", "content_gap", "competitor_watch", "monitor", "seo_audit"] = "general"
+    kind: Literal["general", "content_brief", "content_gap", "competitor_watch", "monitor", "seo_audit", "seo_optimize"] = "general"
     request: str = Field(default="", max_length=80)
     target: str = Field(default="", max_length=80)
     value: str = Field(default="", max_length=64000)
@@ -36,6 +38,18 @@ class Command(BaseModel):
     first_party_insights: str = Field(default="", max_length=5000)
     performance_observations: str = Field(default="", max_length=3000)
     gsc_csv: str = Field(default="", max_length=30000)
+    target_url: str = Field(default="", max_length=2048)
+    primary_query: str = Field(default="", max_length=256)
+    current_title: str = Field(default="", max_length=300)
+    current_description: str = Field(default="", max_length=500)
+    current_headings: str = Field(default="", max_length=2500)
+    query_impressions: str = Field(default="", max_length=24)
+    query_position: str = Field(default="", max_length=24)
+    query_ctr: str = Field(default="", max_length=24)
+    page_impressions: str = Field(default="", max_length=24)
+    page_position: str = Field(default="", max_length=24)
+    page_ctr: str = Field(default="", max_length=24)
+    opportunity_components: str = Field(default="", max_length=2000)
 
 
 @asynccontextmanager
@@ -114,6 +128,35 @@ def dispatch(e, cmd, uid, role, verified_host=None):
             if not cmd.consent:
                 raise HTTPException(422)
             inputs = {"topic": value}
+        elif cmd.kind == "seo_optimize":
+            if role != "admin" or not cmd.consent or not verified_host:
+                raise HTTPException(403)
+            from urllib.parse import urlsplit
+            try:
+                target_host = (urlsplit(cmd.target_url).hostname or "").lower()
+            except ValueError:
+                raise HTTPException(422, "Enter a valid HTTPS target URL.") from None
+            if target_host != verified_host and not target_host.endswith("." + verified_host):
+                raise HTTPException(403, "The target page must be on the verified website.")
+            inputs = {"topic": value, "authorised": "yes", "target_url": cmd.target_url.strip(),
+                      "primary_query": cmd.primary_query.strip(), "current_title": cmd.current_title.strip(),
+                      "current_description": cmd.current_description.strip(), "current_headings": cmd.current_headings.strip(),
+                      "first_party_insights": cmd.first_party_insights.strip(), "audience": cmd.audience.strip(),
+                      "brand_voice": cmd.brand_voice.strip(), "query_impressions": cmd.query_impressions.strip(),
+                      "query_position": cmd.query_position.strip(), "query_ctr": cmd.query_ctr.strip(),
+                      "page_impressions": cmd.page_impressions.strip(), "page_position": cmd.page_position.strip(),
+                      "page_ctr": cmd.page_ctr.strip()}
+            try:
+                if not cmd.opportunity_components.strip():
+                    raise ValueError("All five operator-scored opportunity components are required.")
+                components = json.loads(cmd.opportunity_components)
+                if not isinstance(components, dict):
+                    raise ValueError("Enter the five opportunity scores as valid JSON values.")
+                inputs["opportunity_components"] = components
+                inputs["gsc_candidate"] = validate_candidate(inputs)
+                inputs["opportunity_components"] = inputs["gsc_candidate"]["opportunity_score"]["components"]
+            except ValueError as error:
+                raise HTTPException(422, str(error)) from None
         elif cmd.kind == "content_gap":
             if not cmd.consent:
                 raise HTTPException(422, "Consent is required before sending source and brand context for AI analysis.")
@@ -140,7 +183,7 @@ def dispatch(e, cmd, uid, role, verified_host=None):
             request = e.create(value, uid, cmd.kind, inputs, str(cmd.submission))
             if (request["type"] != cmd.kind or request["text"] != value or
                     request["inputs"].get("asset") != inputs.get("asset") or
-                    (cmd.kind in ("content_gap", "competitor_watch") and request["inputs"] != inputs)):
+                    (cmd.kind in ("content_gap", "competitor_watch", "seo_optimize") and request["inputs"] != inputs)):
                 raise HTTPException(409)
             if request["status"] == "planned":
                 store.enqueue(request["id"])
@@ -221,7 +264,7 @@ async def workspace(cmd: Command, authorization: str = Header(default="")):
     global engine
     uid, role = await membership(authorization, cmd.workspace)
     host = None
-    if cmd.action == "create" and cmd.kind in ("monitor", "seo_audit"):
+    if cmd.action == "create" and cmd.kind in ("monitor", "seo_audit", "seo_optimize"):
         if role != "admin" or not cmd.consent or not cmd.asset:
             raise HTTPException(403)
         host = await ownership.verified_host(cmd.workspace, asset=cmd.asset)
