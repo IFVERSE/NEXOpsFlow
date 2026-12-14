@@ -1,7 +1,8 @@
 'use client';
 
-import { useState } from 'react';
-import { analyseSearch, analyseSearchBundle } from './analyse';
+import { useState, useTransition } from 'react';
+import { analyseSearch, analyseSearchBundle, getSearchAnalysisHistory } from './analyse';
+import type { AnalysisHistoryItem } from '@/lib/search-analysis-store';
 
 type Result = Awaited<ReturnType<typeof analyseSearchBundle>>;
 type SingleResult = Awaited<ReturnType<typeof analyseSearch>>;
@@ -19,10 +20,20 @@ function Rows({ title, rows }: { title: string; rows: Row[] }) {
   </details>;
 }
 
-export default function SearchAnalysis({ enabled }: { enabled: boolean }) {
+export default function SearchAnalysis({ enabled, initialHistory, historyError }: {
+  enabled: boolean; initialHistory: AnalysisHistoryItem[]; historyError: string | null;
+}) {
   const [result, setResult] = useState<Result>();
   const [singleResult, setSingleResult] = useState<SingleResult>();
   const [pending, setPending] = useState(false);
+  const [history, setHistory] = useState(initialHistory);
+  const [historyMessage, setHistoryMessage] = useState(historyError);
+  const [refreshingHistory, startHistoryRefresh] = useTransition();
+  const refreshHistory = () => startHistoryRefresh(async () => {
+    const updated = await getSearchAnalysisHistory();
+    setHistory(updated.data);
+    setHistoryMessage(updated.error);
+  });
   const data = result && 'data' in result ? result.data : undefined;
   const single = singleResult && 'data' in singleResult ? singleResult.data : undefined;
   return <>
@@ -38,7 +49,7 @@ export default function SearchAnalysis({ enabled }: { enabled: boolean }) {
           setResult(undefined);
           try { setResult(await analyseSearchBundle(form)); }
           catch { setResult({ error: 'Upload failed. Check the ZIP and retry.' }); }
-          finally { setPending(false); }
+          finally { setPending(false); refreshHistory(); }
         }}>
           <label>Export bundle (.zip)<input type="file" name="bundle" accept=".zip,application/zip" required disabled={pending}
             onChange={event => {
@@ -60,7 +71,7 @@ export default function SearchAnalysis({ enabled }: { enabled: boolean }) {
         setSingleResult(undefined);
         try { setSingleResult(await analyseSearch(form)); }
         catch { setSingleResult({ error: 'Upload failed. Check the file size and retry.' }); }
-        finally { setPending(false); }
+        finally { setPending(false); refreshHistory(); }
       }}>
         <label>Search Console CSV<input type="file" name="export" accept=".csv,text/csv" required disabled={pending}
           onChange={event => {
@@ -84,6 +95,34 @@ export default function SearchAnalysis({ enabled }: { enabled: boolean }) {
           {single.clusters.map(group => <p key={group[0]}>{group.join(' · ')}</p>)}
         </details>
       </div>}
+    </section>
+    <section className="card key-form p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div><h2>Saved analysis history</h2><p>Private to your Super Admin account. Original uploads are retained for download.</p></div>
+        <button className="btn btn-outline" type="button" disabled={refreshingHistory} onClick={refreshHistory}>
+          {refreshingHistory ? 'Refreshing…' : 'Refresh history'}
+        </button>
+      </div>
+      {historyMessage && <p role="alert">{historyMessage}</p>}
+      {!historyMessage && history.length === 0 && <p>No saved analysis runs yet.</p>}
+      <ul aria-label="Saved analysis runs" className="mt-4 space-y-3">
+        {history.map(run => <li className="rounded-xl border p-4" key={run.id}>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h3>{run.target_url}</h3>
+              <p>{new Date(run.created_at).toLocaleString()} · {run.analyzer_version} · <span className="capitalize">{run.status}</span></p>
+              {run.error && <p role="status">{run.error}</p>}
+            </div>
+            <ul aria-label="Saved source exports" className="flex flex-wrap gap-3">
+              {run.exports.map(source => <li key={source.id}>
+                <a className="btn btn-outline" href={`/api/admin/search-analysis/${run.id}/exports/${source.id}`}>
+                  Download {source.filename} ({Math.ceil(source.byte_size / 1024)} KiB)
+                </a>
+              </li>)}
+            </ul>
+          </div>
+        </li>)}
+      </ul>
     </section>
     {data && <>
       <section className="card key-form p-5 break-words">

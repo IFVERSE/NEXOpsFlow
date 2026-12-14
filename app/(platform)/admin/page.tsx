@@ -4,6 +4,7 @@ import Review from './review';
 import Link from 'next/link';
 import Members from './members';
 import SearchAnalysis from './search-analysis';
+import { listAnalysisHistory } from '@/lib/search-analysis-store';
 
 export const metadata = { title: 'Administration | NEXOpsFlow' };
 
@@ -26,9 +27,13 @@ export default async function AdminPage({ searchParams }: {
       <Link className={view === 'seo' ? 'btn' : 'btn btn-outline'} href="/admin?view=seo">SEO review</Link>
     </nav>
   </header>;
-  if (view === 'search') return <section className="key-page">{navigation}
-    <SearchAnalysis enabled={!!process.env.NEXOPS_ANALYSIS_URL && (process.env.NEXOPS_ANALYSIS_KEY?.length ?? 0) >= 32} />
-  </section>;
+  if (view === 'search') {
+    const history = await listAnalysisHistory();
+    return <section className="key-page">{navigation}
+      <SearchAnalysis enabled={!!process.env.NEXOPS_ANALYSIS_URL && (process.env.NEXOPS_ANALYSIS_KEY?.length ?? 0) >= 32}
+        initialHistory={history.data} historyError={history.error} />
+    </section>;
+  }
   if (view !== 'seo') {
     const { data: memberships, error } = await session.supabase.from('organization_memberships')
       .select('organization_id,organizations(name)').eq('user_id', session.userId).eq('role', 'admin');

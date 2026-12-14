@@ -46,6 +46,39 @@ test('confirmed users receive one personal workspace and existing workspace admi
   }
 });
 
+test('search analysis persistence is owner scoped, Super Admin writable and duplicate exports are idempotent', async () => {
+  const db = await openDatabase();
+  const runId = '80000000-0000-4000-8000-000000000001';
+  const exportId = '90000000-0000-4000-8000-000000000001';
+  const digest = 'a'.repeat(64);
+  const csv = 'Query,Clicks,Impressions,Position\\nfixture,1,20,5';
+  try {
+    await assert.rejects(asUser(db, ids.reviewer, (tx) => tx.query(`insert into public.analysis_runs
+      (id,owner_id,target_url,status,analyzer_version) values($1,$2,'https://www.examtice.com','running','fixture')`, [runId, ids.reviewer])), { code: '42501' });
+    await asUser(db, ids.admin, (tx) => tx.query(`insert into public.analysis_runs
+      (id,owner_id,target_url,status,analyzer_version) values($1,$2,'https://www.examtice.com','running','fixture')`, [runId, ids.admin]));
+    await asUser(db, ids.member, async (tx) => {
+      assert.equal((await tx.query('select id from public.analysis_runs')).rows.length, 0);
+      assert.equal((await tx.query('select id from public.analysis_exports')).rows.length, 0);
+    });
+    const insertExport = () => asUser(db, ids.admin, (tx) => tx.query(`insert into public.analysis_exports
+      (id,run_id,format,encoding,filename,content,sha256,byte_size)
+      values($1,$2,'text/csv','utf-8','query.csv',$3,$4,$5) on conflict(run_id,format,sha256) do nothing`,
+    [exportId, runId, csv, digest, Buffer.byteLength(csv)]));
+    await insertExport();
+    await insertExport();
+    assert.equal((await db.query('select count(*)::int count from public.analysis_exports')).rows[0].count, 1);
+    const denied = await asUser(db, ids.outsider, (tx) => tx.query(`update public.analysis_runs set status='failed' where id=$1 returning id`, [runId]));
+    assert.equal(denied.rows.length, 0, 'RLS must hide another owner’s run from updates');
+    await asUser(db, ids.admin, (tx) => tx.query(`update public.analysis_runs set status='failed',error='fixture',finished_at=now() where id=$1`, [runId]));
+    await assert.rejects(db.query(`insert into public.analysis_exports
+      (run_id,format,encoding,filename,content,sha256,byte_size)
+      values($1,'text/csv','utf-8','large.csv',$2,$3,524289)`, [runId, 'x'.repeat(524289), 'b'.repeat(64)]));
+  } finally {
+    await db.close();
+  }
+});
+
 test('workspace migrations preserve intake, enforce grants and enforce transitions under RLS', async () => {
   const db = await openDatabase();
   const { organization, member, reviewer, admin, outsider, workspace, task, otherTask, deliverable } = ids;

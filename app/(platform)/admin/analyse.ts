@@ -1,7 +1,10 @@
 'use server';
 
+import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { canReviewSeo } from '@/lib/platform-access';
+import { completeAnalysisRun, createAnalysisRun, failAnalysisRun, listAnalysisHistory,
+  safeExportFilename, saveAnalysisExport } from '@/lib/search-analysis-store';
 
 const report = z.object({
   queries: z.number(),
@@ -40,56 +43,105 @@ const bundleReport = z.object({
   limitations: z.array(z.string()), source_metadata: z.array(z.string()),
 });
 
-export async function analyseSearch(form: FormData) {
+const MAX_UPLOAD_BYTES = 524288;
+const TARGET_URL = 'https://www.examtice.com';
+const ANALYZER_VERSION = 'gsc-analyzer-2026-12-14';
+
+async function analyseAndSave<T>(fileValue: FormDataEntryValue | null, options: {
+  schema: z.ZodType<T>;
+  contentType: 'text/csv' | 'application/zip';
+}) {
   if (!await canReviewSeo()) return { error: 'Sign in as a Super Admin to analyse exports.' };
-  const file = form.get('export');
-  if (!(file instanceof File) || !file.size || file.size > 524288) {
-    return { error: 'Choose a non-empty CSV file up to 512 KiB.' };
+  const file = fileValue;
+  if (!(file instanceof File) || !file.size || file.size > MAX_UPLOAD_BYTES) {
+    return { error: options.contentType === 'text/csv'
+      ? 'Choose a non-empty CSV file up to 512 KiB.'
+      : 'Choose a non-empty ZIP file up to 512 KiB.' };
   }
   const key = process.env.NEXOPS_ANALYSIS_KEY;
   const base = process.env.NEXOPS_ANALYSIS_URL;
   const unavailable = { error: 'Search analysis is unavailable. Check the service connection and retry.' };
   if (!base || !key || key.length < 32) return unavailable;
+  let analyzerUrl: URL;
   try {
-    const url = new URL(base);
-    if (url.pathname === '/') url.pathname = '/v1/search-analysis';
-    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1')) return unavailable;
-    const response = await fetch(url, {
-      method: 'POST', body: file, cache: 'no-store', redirect: 'error',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'text/csv' },
-      signal: AbortSignal.timeout(20000),
-    });
-    if (response.status === 422) return { error: 'Check the CSV headers, row count and numeric values.' };
-    if (!response.ok) return unavailable;
-    return { data: report.parse(await response.json()) };
+    analyzerUrl = new URL(base);
   } catch {
     return unavailable;
+  }
+  if (analyzerUrl.pathname === '/') analyzerUrl.pathname = '/v1/search-analysis';
+  if (analyzerUrl.protocol !== 'https:' && !(analyzerUrl.protocol === 'http:' && analyzerUrl.hostname === '127.0.0.1')) return unavailable;
+
+  let bytes: Buffer;
+  try {
+    bytes = Buffer.from(await file.arrayBuffer());
+  } catch {
+    return { error: 'The uploaded file could not be read. Choose it again and retry.' };
+  }
+  if (!bytes.length || bytes.length > MAX_UPLOAD_BYTES) return { error: 'The uploaded file exceeds the 512 KiB limit.' };
+
+  const created = await createAnalysisRun(TARGET_URL, ANALYZER_VERSION);
+  if (created.error || !created.id) return { error: 'Analysis history is not available. The export was not processed.' };
+  const runId = created.id;
+  const encoding = options.contentType === 'application/zip' ? 'base64' as const : 'utf-8' as const;
+  const content = encoding === 'base64' ? bytes.toString('base64') : bytes.toString('utf8');
+  const savedExport = await saveAnalysisExport({
+    run_id: runId,
+    format: options.contentType,
+    encoding,
+    filename: safeExportFilename(file.name),
+    content,
+    sha256: createHash('sha256').update(bytes).digest('hex'),
+    byte_size: bytes.length,
+  });
+  if (savedExport.error || !savedExport.id) {
+    const failed = await failAnalysisRun(runId, 'The uploaded export could not be saved.');
+    return { error: failed.error
+      ? 'The export could not be saved, and the run status could not be recorded.'
+      : 'The export could not be saved. No analysis result is marked complete.', runId };
+  }
+
+  try {
+    const response = await fetch(analyzerUrl, {
+      method: 'POST', body: new Uint8Array(bytes), cache: 'no-store', redirect: 'error',
+      headers: { Authorization: 'Bearer ' + key, 'Content-Type': options.contentType },
+      signal: AbortSignal.timeout(options.contentType === 'text/csv' ? 20000 : 30000),
+    });
+    if (response.status === 422) {
+      const message = options.contentType === 'text/csv'
+        ? 'Check the CSV headers, row count and numeric values.'
+        : 'The ZIP must preserve export folders, contain valid GSC CSVs and sitemap XML, and stay within the documented limits.';
+      const failed = await failAnalysisRun(runId, message);
+      return { error: failed.error ? 'Analysis failed, and its status could not be recorded.' : message, runId };
+    }
+    if (!response.ok) {
+      const failed = await failAnalysisRun(runId, 'The analysis service did not complete the run.');
+      return { error: failed.error ? 'Analysis failed, and its status could not be recorded.' : unavailable.error, runId };
+    }
+    const parsed = options.schema.safeParse(await response.json());
+    if (!parsed.success) {
+      const failed = await failAnalysisRun(runId, 'The analysis service returned an invalid report.');
+      return { error: failed.error ? 'Analysis failed, and its status could not be recorded.' : unavailable.error, runId };
+    }
+    const completed = await completeAnalysisRun(runId, parsed.data);
+    if (completed.error) {
+      await failAnalysisRun(runId, 'The report could not be saved to analysis history.');
+      return { error: 'The report could not be saved to history, so it is not marked complete.', runId };
+    }
+    return { data: parsed.data, runId, exportId: savedExport.id };
+  } catch {
+    const failed = await failAnalysisRun(runId, 'The analysis service could not be reached.');
+    return { error: failed.error ? 'Analysis failed, and its status could not be recorded.' : unavailable.error, runId };
   }
 }
 
+export async function analyseSearch(form: FormData) {
+  return analyseAndSave(form.get('export'), { schema: report, contentType: 'text/csv' });
+}
+
 export async function analyseSearchBundle(form: FormData) {
-  if (!await canReviewSeo()) return { error: 'Sign in as a Super Admin to analyse exports.' };
-  const file = form.get('bundle');
-  if (!(file instanceof File) || !file.size || file.size > 524288) {
-    return { error: 'Choose a non-empty ZIP file up to 512 KiB.' };
-  }
-  const key = process.env.NEXOPS_ANALYSIS_KEY;
-  const base = process.env.NEXOPS_ANALYSIS_URL;
-  const unavailable = { error: 'Search analysis is unavailable. Check the service connection and retry.' };
-  if (!base || !key || key.length < 32) return unavailable;
-  try {
-    const url = new URL(base);
-    if (url.pathname === '/') url.pathname = '/v1/search-analysis';
-    if (url.protocol !== 'https:' && !(url.protocol === 'http:' && url.hostname === '127.0.0.1')) return unavailable;
-    const response = await fetch(url, {
-      method: 'POST', body: file, cache: 'no-store', redirect: 'error',
-      headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/zip' },
-      signal: AbortSignal.timeout(30000),
-    });
-    if (response.status === 422) return { error: 'The ZIP must preserve export folders, include valid GSC CSVs and sitemap XML, and stay within the documented limits.' };
-    if (!response.ok) return unavailable;
-    return { data: bundleReport.parse(await response.json()) };
-  } catch {
-    return unavailable;
-  }
+  return analyseAndSave(form.get('bundle'), { schema: bundleReport, contentType: 'application/zip' });
+}
+
+export async function getSearchAnalysisHistory() {
+  return listAnalysisHistory();
 }
