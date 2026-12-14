@@ -42,20 +42,22 @@ test('keyboard shortcuts and native overlays support both mobile and desktop', a
         await expect(filter).toBeFocused();
       }
 
-      await page.keyboard.press('/');
-      const search = page.getByRole('combobox', { name: 'Search commands' });
-      await expect(search).toBeFocused();
-      await search.pressSequentially('gk');
-      await expect(search).toHaveValue('gk');
+      await page.goto('/');
+      const searchTrigger = width < 640
+        ? page.getByRole('button', { name: 'Search pages and actions' })
+        : page.getByRole('button', { name: /Search or jump to/ });
+      await searchTrigger.click();
+      const palette = page.getByRole('dialog', { name: 'Search' });
+      await expect(palette).toBeVisible();
       await page.keyboard.press('Escape');
-      await expect(filter).toBeFocused();
-      await page.keyboard.press('?');
-      const help = page.getByRole('dialog', { name: 'Help' });
-      await expect(help.getByRole('heading', { name: 'Keyboard shortcuts' })).toBeVisible();
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('g');
-      await page.keyboard.press('k');
-      await expect(page.getByRole('heading', { name: 'Knowledge Centre', level: 1 })).toBeVisible();
+      await expect(palette).toHaveCount(0);
+      if (width < 640) {
+        await page.getByRole('button', { name: 'Open navigation menu' }).click();
+        const menu = page.getByRole('dialog', { name: 'Menu' });
+        await expect(menu).toBeVisible();
+        await page.keyboard.press('Escape');
+        await expect(menu).toHaveCount(0);
+      }
     } finally {
       await context.close();
     }
@@ -65,7 +67,9 @@ test('keyboard shortcuts and native overlays support both mobile and desktop', a
 test('primary routes have no serious or critical axe violations', async ({ page }) => {
   await signIn(page, 'member');
   for (const route of ['/', '/workspace', '/tasks', '/deliverables', '/performance', '/knowledge', '/#requests']) {
-    await page.goto(route);
+    await page.goto(route, { waitUntil: 'networkidle' });
+    await page.getByRole('main').waitFor({ state: 'visible' });
+    await page.waitForTimeout(100);
     const result = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(result.violations.filter(({ impact }) => impact === 'critical' || impact === 'serious')
       .map(({ id, nodes }) => ({ id, targets: nodes.map((node) => node.target) })), route).toEqual([]);

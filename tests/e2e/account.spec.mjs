@@ -34,9 +34,6 @@ test('signup requires confirmation and member sessions stay outside administrati
   await page.goto('/admin');
   await expect(page.getByText(/does not have Super Admin access/)).toBeVisible();
   await page.goto('/');
-  const skip = page.getByText('Skip tour', { exact: true });
-  if (await skip.isVisible()) await skip.click();
-  else await page.getByRole('button', { name: /Next|Finish/ }).last().click({ force: true }).catch(() => undefined);
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByText('You have signed out.')).toBeVisible();
 });

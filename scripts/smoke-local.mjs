@@ -44,10 +44,17 @@ try {
   assert.ok(requests.some(({id})=>id===request.id));
   const browser = await chromium.launch({ executablePath: process.env.NEXOPS_TEST_CHROMIUM });
   try {
-    const page = await browser.newPage();
+    const context = await browser.newContext({ storageState: {
+      cookies: [],
+      origins: [{ origin: `http://127.0.0.1:${nextPort}`, localStorage: [{
+        name: 'nexopsflow-progress-v1',
+        value: JSON.stringify({ visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false }),
+      }] }],
+    } });
+    const page = await context.newPage();
     await page.goto(`http://127.0.0.1:${nextPort}/#requests`);
-    await page.getByRole('textbox', { name: 'Title', exact: true }).fill('Browser execution check');
-    await page.getByRole('textbox', { name: 'Describe your request' }).fill('Confirm the inventory count.');
+    await page.getByRole('textbox', { name: 'Request title', exact: true }).fill('Browser execution check');
+    await page.getByRole('textbox', { name: 'What do you need?', exact: true }).fill('Confirm the inventory count.');
     await page.getByRole('button', { name: 'Submit and generate brief' }).click();
     await page.locator('.request-brief').waitFor({ state: 'visible' });
     assert.match(await page.locator('.request-brief').textContent(), /Confirm the inventory count\./);

@@ -41,6 +41,7 @@ function Shell({ access }: { access: Access }) {
   const { ready, progress, updateProgress, canAdminister, notify, assignedWorkspace, accessibleWorkspaces, tasks } = useStore();
   const [compact, setCompact] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [drawerClosing, setDrawerClosing] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [tourOpen, setTourOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -49,15 +50,45 @@ function Shell({ access }: { access: Access }) {
   const drawerRef = useRef<HTMLElement>(null);
   const drawerTrigger = useRef<HTMLElement | null>(null);
   const drawerWasOpen = useRef(false);
+  const drawerOpenRef = useRef(false);
+  const drawerClosingTimer = useRef<number | null>(null);
+
+  const closeDrawer = useCallback(() => {
+    if (!drawerOpenRef.current) return;
+    drawerOpenRef.current = false;
+    setDrawerOpen(false);
+    setDrawerClosing(true);
+    if (drawerClosingTimer.current !== null) window.clearTimeout(drawerClosingTimer.current);
+    const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 250;
+    drawerClosingTimer.current = window.setTimeout(() => {
+      setDrawerClosing(false);
+      drawerClosingTimer.current = null;
+    }, delay);
+  }, []);
+
+  const openDrawer = useCallback((trigger: HTMLElement) => {
+    if (drawerClosingTimer.current !== null) window.clearTimeout(drawerClosingTimer.current);
+    drawerClosingTimer.current = null;
+    drawerOpenRef.current = true;
+    setDrawerClosing(false);
+    drawerTrigger.current = trigger;
+    setDrawerOpen(true);
+  }, []);
 
   const active: NavKey = route.name === 'task' ? 'tasks' : route.name === 'tasks' && route.tab === 'requests' ? 'requests' : route.name;
   const label = active === 'settings' ? 'Settings' : navigation.find((item) => item.key === active)?.label ?? 'Overview';
 
   useEffect(() => {
+    return () => {
+      if (drawerClosingTimer.current !== null) window.clearTimeout(drawerClosingTimer.current);
+    };
+  }, []);
+
+  useEffect(() => {
     document.title = label + ' | ' + brand.name;
     window.scrollTo(0, 0);
-    setDrawerOpen(false);
-  }, [hash, label]);
+    closeDrawer();
+  }, [hash, label, closeDrawer]);
 
   useEffect(() => {
     if (!ready || tourChecked.current) return;
@@ -83,7 +114,7 @@ function Shell({ access }: { access: Access }) {
         event.preventDefault();
         setSearchOpen(true);
       }
-      if (event.key === 'Escape') setDrawerOpen(false);
+      if (event.key === 'Escape') closeDrawer();
       if (event.key === 'Tab' && drawerOpen && drawerRef.current) {
         const focusable = Array.from(drawerRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'))
           .filter((element) => element.offsetParent !== null);
@@ -105,7 +136,7 @@ function Shell({ access }: { access: Access }) {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('focusin', keepFocusInside);
     };
-  }, [drawerOpen]);
+  }, [closeDrawer, drawerOpen]);
 
   const finishTour = useCallback(() => {
     setTourOpen(false);
@@ -149,14 +180,8 @@ function Shell({ access }: { access: Access }) {
   else view = <OverviewView onTour={() => setTourOpen(true)} />;
 
   const bottomItems = navigation.filter((item) => ['overview', 'workspace', 'requests', 'deliverables'].includes(item.key));
-  const closeDrawer = () => setDrawerOpen(false);
-  const openDrawer = (trigger: HTMLElement) => {
-    drawerTrigger.current = trigger;
-    setDrawerOpen(true);
-  };
-
   return (
-    <div className="app" data-compact={compact} data-drawer={drawerOpen ? 'open' : 'closed'}>
+    <div className="app" data-compact={compact} data-drawer={drawerOpen ? 'open' : drawerClosing ? 'closing' : 'closed'}>
       <a
         className="skip-link md-typescale-label-large"
         href="#main-content"
@@ -165,7 +190,8 @@ function Shell({ access }: { access: Access }) {
         Skip to content
       </a>
 
-      <aside ref={drawerRef} className="drawer" id="drawer" role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined} aria-label={drawerOpen ? 'Menu' : 'Main navigation'}>
+      <aside ref={drawerRef} className="drawer" id="drawer" role={drawerOpen ? 'dialog' : undefined} aria-modal={drawerOpen || undefined}
+        aria-label={drawerOpen ? 'Menu' : 'Main navigation'} inert={!drawerOpen && drawerClosing ? true : undefined}>
         <a className="brand" href="#overview" onClick={closeDrawer}>
           <img src="/assets/logo.svg" alt="" width="40" height="40" />
           <span>
@@ -217,9 +243,9 @@ function Shell({ access }: { access: Access }) {
           aria-controls="drawer" aria-expanded={!compact} onClick={() => setCompact(!compact)}>
           <md-icon aria-hidden="true">{compact ? 'left_panel_open' : 'left_panel_close'}</md-icon>
         </button>
-        <md-icon-button className="menu-button" onclick={(event: Event) => openDrawer(event.currentTarget as HTMLElement)} aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-controls="drawer">
-          <md-icon>menu</md-icon>
-        </md-icon-button>
+        <button type="button" className="menu-button" onClick={(event) => openDrawer(event.currentTarget)} aria-label="Open navigation menu" aria-expanded={drawerOpen} aria-controls="drawer">
+          <md-icon aria-hidden="true">menu</md-icon>
+        </button>
         <span className="md-typescale-title-large app-bar-title">{label}</span>
         <button type="button" className="search-pill" onClick={() => setSearchOpen(true)} aria-label="Search or jump to… Ctrl K">
           <md-ripple />
@@ -229,9 +255,9 @@ function Shell({ access }: { access: Access }) {
           <kbd className="md-typescale-label-medium">Ctrl K</kbd>
         </button>
         <div className="app-bar-actions">
-          <md-icon-button className="search-icon" onclick={() => setSearchOpen(true)} aria-label="Search pages and actions">
+          <button type="button" className="search-icon" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions">
             <md-icon aria-hidden="true">search</md-icon>
-          </md-icon-button>
+          </button>
           <md-icon-button onclick={() => navigate('knowledge')} aria-label="Help and guides">
             <md-icon aria-hidden="true">help</md-icon>
           </md-icon-button>

@@ -4,11 +4,8 @@ import { signIn } from './session-fixture.mjs';
 test('mobile navigation drawer opens, traps focus and returns focus to its trigger', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 820 });
   await signIn(page, 'member');
-  const skipTour = page.getByRole('button', { name: 'Skip tour' });
-  if (await skipTour.isVisible().catch(() => false)) await skipTour.click();
   await expect(page.getByRole('dialog', { name: 'Guided tour' })).toBeHidden();
   await page.goto('/');
-  if (await skipTour.isVisible().catch(() => false)) await skipTour.click();
   await expect(page.getByRole('dialog', { name: 'Guided tour' })).toBeHidden();
   const trigger = page.getByRole('button', { name: 'More', exact: true });
   await expect(trigger).toBeVisible();
@@ -23,5 +20,6 @@ test('mobile navigation drawer opens, traps focus and returns focus to its trigg
   }
   await page.keyboard.press('Escape');
   await expect(menu).toHaveCount(0);
+  await expect(page.locator('.drawer')).toHaveCSS('visibility', 'hidden');
   await expect(trigger).toBeFocused();
 });

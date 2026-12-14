@@ -14,7 +14,6 @@ test('developer link returns a signed-in reviewer to the private report',async (
 });
 test('reviewer selects a passing revision and exports only after approval',async ({page})=>{
   await signIn(page,'reviewer');
-  await page.getByText('Skip tour',{exact:true}).click();
   await page.goto('/#deliverables');
   await page.getByText('Review files',{exact:true}).first().click();
   await expect(page.getByText('Showing 2 of 2 files')).toBeVisible();

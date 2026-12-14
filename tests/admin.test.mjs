@@ -5,7 +5,7 @@ import { openDatabase, ids, asUser } from './database-fixture.mjs';
 test('only scoped super admins manage confirmed members and changes are audited', async () => {
   const db = await openDatabase();
   try {
-    await db.exec('alter table auth.users add email text, add email_confirmed_at timestamptz, add last_sign_in_at timestamptz');
+    await db.exec('alter table auth.users add email text, add last_sign_in_at timestamptz');
     await db.exec("update auth.users set email=id::text || '@example.test', email_confirmed_at=now()");
     const directory = (user, tenant = ids.organization) => asUser(db, user, tx =>
       tx.query('select admin_directory($1) as result', [tenant]));

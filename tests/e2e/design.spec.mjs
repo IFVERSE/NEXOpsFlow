@@ -56,7 +56,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
           await dismissTour(page);
           await fits(page);
           await expect(page.locator('h1')).toHaveCount(1);
-          if (width < 768) {
+          if (width < 768 && screen === 'dashboard') {
             const trigger = page.getByRole('button', { name: 'More', exact: true });
             await trigger.click();
             const menu = page.getByRole('dialog', { name: 'Menu' });
@@ -68,10 +68,17 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
             await page.keyboard.press('Escape');
             await expect(menu).toHaveCount(0);
             await expect(trigger).toBeFocused();
-          } else {
+          } else if (screen === 'dashboard') {
             const primary = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
             await expect(primary.getByRole('link')).toHaveCount(screen === 'dashboard' ? 7 : 6);
             await expect(primary.locator('[aria-current="page"]')).toHaveCount(1);
+          } else {
+            const primary = page.getByRole('navigation', { name: 'Workspace navigation', exact: true });
+            await expect(primary.getByRole('link')).toHaveCount(6);
+            if (width < 768) {
+              const dimensions = await primary.evaluate((nav) => ({ used: nav.scrollWidth, available: nav.clientWidth }));
+              expect(dimensions.used).toBeGreaterThanOrEqual(dimensions.available);
+            }
           }
           if (screen === 'workspace') await expect(page.getByRole('navigation', { name: 'Workspace areas' }).getByRole('link')).toHaveCount(4);
           await page.screenshot({ path: `${screenshots}/${screen}-${theme}-${width}.jpg`, type: 'jpeg', quality: 62, fullPage: true, animations: 'disabled', caret: 'initial', style: 'nextjs-portal { display: none !important; }' });
@@ -84,7 +91,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
       try {
         await zoom.goto(workspace);
         await fits(zoom);
-        await expect(zoom.getByRole('link', { name: 'Deliverables', exact: true })).toBeVisible();
+        await expect(zoom.getByRole('navigation', { name: 'Workspace areas' }).getByRole('link', { name: 'Deliverables', exact: true })).toBeVisible();
         await zoom.screenshot({ path: `${screenshots}/workspace-${theme}-200-percent-reflow.jpg`, type: 'jpeg', quality: 62, fullPage: true, caret: 'initial', style: 'nextjs-portal { display: none !important; }' });
       } finally { await reflow.close(); }
 
@@ -104,7 +111,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
   }
 });
 
-test('workspace guide shows five steps, supports skipping, and can be replayed from Help', async ({ page }) => {
+test('workspace guide shows five steps, supports skipping, and can be replayed', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, 'member');
   await page.goto('/workspace/workspace-1');
@@ -112,7 +119,7 @@ test('workspace guide shows five steps, supports skipping, and can be replayed f
   await start.focus();
   await page.keyboard.press('Enter');
   const guide = page.getByRole('dialog', { name: 'Confirm your assignment' });
-  await expect(guide.getByText(/Workspace 1 as member/)).toBeVisible();
+  await expect(guide.getByText(/Research & Intelligence as member/)).toBeVisible();
   await expect(guide.getByRole('heading')).toBeFocused();
   await guide.getByRole('button', { name: 'Next' }).click();
   const openGuide = page.getByRole('dialog');
@@ -123,8 +130,6 @@ test('workspace guide shows five steps, supports skipping, and can be replayed f
   await expect(openGuide).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Replay workspace guide' })).toBeFocused();
 
-  await page.getByRole('button', { name: 'Help', exact: true }).click();
-  await page.getByRole('link', { name: 'Open workspace guide' }).click();
   await page.getByRole('button', { name: 'Replay workspace guide' }).click();
   for (let step = 1; step <= 4; step++) {
     await expect(openGuide.getByText(`Step ${step} of 5`)).toBeVisible();

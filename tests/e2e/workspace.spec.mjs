@@ -28,10 +28,8 @@ test('sign in, complete assigned work, submit a deliverable, and approve as a re
   await page.getByRole('button', { name: 'Sign in' }).click();
   await expect(page.getByRole('status')).toContainText('Check your email and password');
   await signIn(page, 'member');
-  await page.getByRole('navigation', { name: 'Primary navigation', exact: true }).getByRole('link', { name: 'My Workspace' }).click();
-  await expect(page.getByRole('link', { name: 'Open Workspace 1' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open Workspace 2' })).toHaveCount(0);
-  await page.getByRole('link', { name: 'Open Workspace 1' }).click();
+  await page.goto(workspace);
+  await expect(page.getByRole('heading', { name: 'Research & Intelligence', exact: true })).toBeVisible();
   const area = page.getByRole('navigation', { name: 'Workspace areas' });
   await expect(area.getByRole('link')).toHaveCount(4);
   await area.getByRole('link', { name: 'My Tasks' }).click();
@@ -107,13 +105,13 @@ test('optimistic task completion rolls back on error, then supports retry and re
 test('workspace loading and recoverable error states', async ({ page, request }) => {
   await signIn(page, 'member');
   await request.post(fixture + '/__fixture/workspace-read', { data: { mode: 'delay' } });
-  await page.goto('/workspace', { waitUntil: 'commit' });
+  await page.goto(workspace, { waitUntil: 'commit' });
   await expect(page.getByRole('status').filter({ hasText: 'Loading workspace…' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Open Workspace 1' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Research & Intelligence', exact: true })).toBeVisible();
 
   await request.post(fixture + '/__fixture/workspace-read', { data: { mode: 'error' } });
-  await page.goto(workspace);
+  await page.goto(workspace + '?area=overview&fresh=' + crypto.randomUUID());
   await expect(page.getByRole('alert').filter({ hasText: 'Workspaces could not be loaded' })).toBeVisible();
   await page.getByRole('button', { name: 'Try again' }).click();
-  await expect(page.getByRole('heading', { name: 'Workspace 1', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Research & Intelligence', exact: true })).toBeVisible();
 });

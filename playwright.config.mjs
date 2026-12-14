@@ -20,6 +20,13 @@ export default defineConfig({
   timeout: 90000,
   use: {
     baseURL,
+    storageState: {
+      cookies: [],
+      origins: [{ origin: target.origin, localStorage: [{
+        name: 'nexopsflow-progress-v1',
+        value: JSON.stringify({ visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false }),
+      }] }],
+    },
     ...(bypassSecret && isRemoteTarget ? { extraHTTPHeaders: {
       'x-vercel-protection-bypass': bypassSecret,
       'x-vercel-set-bypass-cookie': 'true',
