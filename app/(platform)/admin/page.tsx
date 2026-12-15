@@ -30,7 +30,7 @@ export default async function AdminPage({ searchParams }: {
   if (view === 'search') {
     const history = await listAnalysisHistory();
     return <section className="key-page">{navigation}
-      <SearchAnalysis enabled={!!process.env.NEXOPS_ANALYSIS_URL && (process.env.NEXOPS_ANALYSIS_KEY?.length ?? 0) >= 32}
+      <SearchAnalysis enabled={!!(process.env.NEXOPS_INTELLIGENCE_URL || process.env.NEXOPS_ANALYSIS_URL) && (process.env.NEXOPS_ANALYSIS_KEY?.length ?? 0) >= 32}
         initialHistory={history.data} historyError={history.error} />
     </section>;
   }

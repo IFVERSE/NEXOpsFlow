@@ -26,7 +26,7 @@ The same deterministic analyzer is available locally. From the repository root:
 
 The JSON report is printed to stdout; no source export or report is written to the repository. The service accepts `POST /v1/search-analysis` with `Content-Type: application/zip` (or the explicit alias `POST /v1/search-analysis/bundle`), authenticated by the existing server-only `NEXOPS_ANALYSIS_KEY`.
 
-For hosting, run `python -m uvicorn search_service:app` from this directory behind HTTPS. Set a dedicated random ASCII `NEXOPS_ANALYSIS_KEY` of at least 32 characters in both server environments and set `NEXOPS_ANALYSIS_URL` to the service origin in Next.js. Keep these server-only. No database, crawler, Supabase key or model credentials are needed by this endpoint.
+For Vercel, `vercel.json` deploys the Next.js app and this stateless FastAPI analyzer as the `app` and `intelligence` services. The `app` service binds to `intelligence` through the Vercel-injected `NEXOPS_INTELLIGENCE_URL`; do not create that variable manually. The analyzer stays private, and only the app receives public traffic. Configure `NEXOPS_ANALYSIS_KEY` as a server-only secret available to both services; use the same random ASCII value of at least 32 characters for the app's bearer request and the analyzer's check. For local development or a separately hosted analyzer, `NEXOPS_ANALYSIS_URL` remains a supported server-only base URL. The background operations worker remains on its existing hosted worker and is not included in this request/response service. No database, crawler, Supabase key or model credentials are needed by this endpoint.
 
 ## Production
 

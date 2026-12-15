@@ -59,7 +59,7 @@ async function analyseAndSave<T>(fileValue: FormDataEntryValue | null, options: 
       : 'Choose a non-empty ZIP file up to 512 KiB.' };
   }
   const key = process.env.NEXOPS_ANALYSIS_KEY;
-  const base = process.env.NEXOPS_ANALYSIS_URL;
+  const base = process.env.NEXOPS_INTELLIGENCE_URL || process.env.NEXOPS_ANALYSIS_URL;
   const unavailable = { error: 'Search analysis is unavailable. Check the service connection and retry.' };
   if (!base || !key || key.length < 32) return unavailable;
   let analyzerUrl: URL;

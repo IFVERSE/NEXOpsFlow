@@ -1,4 +1,30 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "npm run build"
+  "services": {
+    "app": {
+      "root": ".",
+      "framework": "nextjs",
+      "bindings": [
+        {
+          "type": "service",
+          "service": "intelligence",
+          "format": "url",
+          "env": "NEXOPS_INTELLIGENCE_URL"
+        }
+      ]
+    },
+    "intelligence": {
+      "root": "backend/intelligence",
+      "framework": "fastapi",
+      "entrypoint": "search_service:app"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": {
+        "service": "app"
+      }
+    }
+  ]
 }
