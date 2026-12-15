@@ -14,6 +14,7 @@ import { WorkspaceState } from '../workspace-state';
 import { RetryWorkspace } from '../retry-workspace';
 import AgentPanel from '../agent-panel';
 import {access as reviewAccess} from '../../seo-review/data';
+import { WorkspaceOverviewBento } from './overview-bento';
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -84,6 +85,7 @@ async function WorkspaceAreaContent({ access, area, page, status, href, areaData
   const { workspace } = access;
   const action = applyWorkspaceAction.bind(null, workspace.config.key, workspace.organizationId);
   return <>
+    {area === 'overview' && <WorkspaceOverviewBento access={access} href={(to) => href(to)} />}
     <section className="card workspace-state workspace-area-card" aria-labelledby="area-heading">
       <h2 id="area-heading">{AREA_DETAILS.find((item) => item.key === area)?.label}</h2>
       {(area === 'my-tasks' || area === 'deliverables') && data.state !== 'error' && <OverlayButton title="Filter by status" closeOnLink>
