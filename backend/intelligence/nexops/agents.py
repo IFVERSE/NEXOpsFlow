@@ -122,7 +122,8 @@ class TechnicalAgent(Agent):
         coverage = {"pages": len(crawl["pages"]), "limit_hit": crawl["limit_hit"],
                     "blocked": len(crawl["disallowed"]), "errors": sum(
                         p["status"] == 0 or p["status"] >= 400 for p in crawl["pages"].values())}
-        result = {"findings": found, "pagespeed": speed, "coverage": coverage}
+        result = {"findings": found, "pagespeed": speed, "coverage": coverage,
+                  "ai_crawler_access": crawl.get("ai_crawler_access")}
         self.deliver(ctx, "findings", "Technical findings", result)
         return result
 
