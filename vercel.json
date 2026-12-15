@@ -21,6 +21,18 @@
   },
   "rewrites": [
     {
+      "source": "/api/search-analysis/bundle",
+      "destination": {
+        "service": "intelligence"
+      }
+    },
+    {
+      "source": "/api/search-analysis",
+      "destination": {
+        "service": "intelligence"
+      }
+    },
+    {
       "source": "/(.*)",
       "destination": {
         "service": "app"
