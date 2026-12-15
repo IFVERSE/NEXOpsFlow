@@ -20,10 +20,10 @@ class Agent:
     name, tools = "agent", ()
     def __init__(self, engine):
         self.engine = engine
-    def tool(self, name: str):
+    def tool(self, name: str, ctx):
         if name not in self.tools:
             raise PermissionError(f"{self.name} may not use tool '{name}'")
-        return self.engine.tools[name]
+        return self.engine.agent_tool(name, ctx)
     def deliver(self, ctx, kind: str, title: str, content, status="draft"):
         """One deliverable per (request, kind), versioned."""
         rid = ctx["request"]["id"]
@@ -103,7 +103,7 @@ class CrawlAgent(Agent):
     name, tools = "research", ("crawl",)
     async def run(self, ctx, task):
         url = ctx["request"]["inputs"]["url"]
-        result = await self.tool("crawl")(url, max_pages=int(ctx["request"]["inputs"].get("max_pages", 100)))
+        result = await self.tool("crawl", ctx)(url, max_pages=int(ctx["request"]["inputs"].get("max_pages", 100)))
         if not any(p["status"] == 200 and "title" in p for p in result["pages"].values()):
             raise RuntimeError(f"no readable HTML page at {url} (blocked by robots.txt, offline, or not HTML)")
         self.engine.store.put("crawl", {"id": f"{ctx['request']['id']}:{task['key']}",
@@ -115,8 +115,8 @@ class TechnicalAgent(Agent):
     name, tools = "technical-seo", ("diagnose", "pagespeed")
     async def run(self, ctx, task):
         crawl = self.engine.store.get("crawl", ctx["outputs"]["crawl"]["crawl_id"])
-        found = self.tool("diagnose")(crawl, self.engine.success_rates(), self.engine.impact(), self.engine.weights())
-        speed = await self.tool("pagespeed")(crawl["start"])
+        found = await self.tool("diagnose", ctx)(crawl, self.engine.success_rates(), self.engine.impact(), self.engine.weights())
+        speed = await self.tool("pagespeed", ctx)(crawl["start"])
         if crawl.get("render_error"):
             self.engine.store.log(ctx["request"]["id"], self.name, "crawl.render_unavailable", reason=crawl["render_error"])
         coverage = {"pages": len(crawl["pages"]), "limit_hit": crawl["limit_hit"],
@@ -136,7 +136,7 @@ class KeywordAgent(Agent):
         if inputs["gsc_csv"].strip().lower() == "skip":
             return {"available": False, "reason": "no search data supplied"}
         try:
-            result = self.tool("keywords")(inputs["gsc_csv"], self.engine.fitted_curve(inputs.get("url", "")))
+            result = await self.tool("keywords", ctx)(inputs["gsc_csv"], self.engine.fitted_curve(inputs.get("url", "")))
         except ValueError as e:
             raise NeedInput(f"I couldn't read that CSV ({e}). Paste it again, or type 'skip'.", "gsc_csv")
         self.deliver(ctx, "keywords", "Keyword opportunities", result)
@@ -147,7 +147,7 @@ class PlanningAgent(Agent):
     async def run(self, ctx, task):
         crawl = self.engine.store.get("crawl", ctx["outputs"]["crawl"]["crawl_id"])
         found = ctx["outputs"]["diagnose"]["findings"]
-        proposed = self.tool("fixes")(found, crawl)
+        proposed = await self.tool("fixes", ctx)(found, crawl)
         kw = ctx["outputs"].get("keywords", {})
         plan = {"website": crawl["origin"],
                 "top_findings": [{k: f[k] for k in ("code", "severity", "priority", "effort", "explanation", "recommendation")} | {"affected": len(f["urls"])}
@@ -161,8 +161,8 @@ class VerifyAgent(Agent):
     name, tools = "quality-assurance", ("crawl", "diagnose")
     async def run(self, ctx, task):
         req = ctx["request"]
-        crawl = await self.tool("crawl")(req["inputs"]["url"], max_pages=int(req["inputs"].get("max_pages", 100)))
-        after = self.tool("diagnose")(crawl)
+        crawl = await self.tool("crawl", ctx)(req["inputs"]["url"], max_pages=int(req["inputs"].get("max_pages", 100)))
+        after = await self.tool("diagnose", ctx)(crawl)
         before = ctx["outputs"]["diagnose"]["findings"]
         inspected = {url for url, p in crawl["pages"].items()
                      if p["status"] == 200 and p.get("final") == url and "title" in p}
@@ -279,7 +279,7 @@ class ContentGapResearchAgent(Agent):
         fetcher = robots_aware_fetcher()
         for url in competitor_urls(inputs["competitor_urls"]):
             try:
-                result = await self.tool("competitor_page")(url, fetcher=fetcher)
+                result = await self.tool("competitor_page", ctx)(url, fetcher=fetcher)
             except PermissionError as error:
                 reason = "blocked by robots.txt" if "robots.txt" in str(error) else "public source policy blocked the fetch"
                 source_status.append({"url": url, "status": "not analyzed", "reason": reason})
@@ -344,7 +344,7 @@ class CompetitorWatchAgent(Agent):
         sources, changes = [], []
         for url in competitor_urls(inputs["competitor_urls"]):
             try:
-                result = await self.tool("competitor_page")(url, fetcher=fetcher)
+                result = await self.tool("competitor_page", ctx)(url, fetcher=fetcher)
             except PermissionError as error:
                 sources.append({"url": url, "status": "not analyzed", "reason": "robots.txt or public source policy blocked the scan"})
                 continue

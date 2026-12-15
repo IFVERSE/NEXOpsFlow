@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { command } from './agent';
+import SearchIntelligencePanel from './search-intelligence-panel';
 
 type Run = { id: string; text: string; type: string; status: string; queue?: string };
 type Detail = {
@@ -59,7 +60,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
     return () => clearTimeout(timer);
   }, [refresh, runs, busy, error]);
 
-  async function act(input: Record<string, string | boolean>) {
+  async function act(input: Record<string, string | boolean | string[]>) {
     if (busy) return;
     setBusy(true);
     setError('');
@@ -99,6 +100,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
     </form>;
 
   return <section className="card key-form p-5 min-w-0" aria-label="Agent workflows">
+    {area === 'tools' && <SearchIntelligencePanel workspace={workspace} role={role} />}
     <div className="flex flex-wrap items-center justify-between gap-2"><h2>Agent workflows</h2>
       <button className="btn btn-outline" disabled={busy} onClick={() => { setError(''); void refresh(); }}>Refresh workflows</button>
     </div>

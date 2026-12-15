@@ -10,7 +10,7 @@ import httpx
 import dns.exception
 import website_ownership as ownership
 from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from hosted_worker import main
 from intelligence.nexops.engine import Engine
@@ -22,7 +22,7 @@ from intelligence.nexops.store import as_org
 
 class Command(BaseModel):
     workspace: UUID
-    action: Literal["list", "create", "view", "answer", "decide", "complete", "retry", "cancel", "ask", "export"]
+    action: Literal["list", "create", "view", "answer", "decide", "complete", "retry", "cancel", "ask", "export", "tool_catalog", "tool_history", "ai_visibility_observe", "ai_visibility_list", "crux_query", "tool_workflow_run", "tool_workflow_approve"]
     kind: Literal["general", "content_brief", "content_gap", "competitor_watch", "monitor", "seo_audit", "seo_optimize"] = "general"
     request: str = Field(default="", max_length=80)
     target: str = Field(default="", max_length=80)
@@ -50,6 +50,15 @@ class Command(BaseModel):
     page_position: str = Field(default="", max_length=24)
     page_ctr: str = Field(default="", max_length=24)
     opportunity_components: str = Field(default="", max_length=2000)
+    prompt: str = Field(default="", max_length=1200)
+    brand_names: list[str] = Field(default_factory=list, max_length=10)
+    form_factor: Literal["PHONE", "DESKTOP", "TABLET"] | None = None
+    region: str = Field(default="", max_length=80)
+    language: str = Field(default="", max_length=40)
+    idempotency_key: UUID | None = None
+    workflow_run_id: str = Field(default="", max_length=80)
+    approved_step: str = Field(default="", max_length=80)
+    approval_id: str = Field(default="", max_length=80)
 
 
 @asynccontextmanager
@@ -110,6 +119,22 @@ def dispatch(e, cmd, uid, role, verified_host=None):
     store = e.store
     review = role in ("admin", "reviewer")
     value = cmd.value.strip()
+    if cmd.action == "tool_catalog":
+        from intelligence.nexops.integrations.catalog import category_catalog, provider_catalog
+        return {"tools": e.tool_registry.catalog(), "workflows": e.tool_workflow_registry.catalog(),
+                "categories": category_catalog(), "providers": provider_catalog(),
+                "metrics": {key: int(value) for key, value in e.tool_executor.metrics.items()}}
+    if cmd.action == "tool_history":
+        if role != "admin":
+            raise HTTPException(403)
+        return {"runs": e.tool_executor.history()}
+    if cmd.action == "ai_visibility_list":
+        if role != "admin":
+            raise HTTPException(403)
+        runs = sorted(store.list("ai_visibility_observation"), key=lambda item: item.get("observed_at", ""), reverse=True)
+        return {"observations": runs[:50]}
+    if cmd.action in ("ai_visibility_observe", "crux_query", "tool_workflow_run", "tool_workflow_approve"):
+        raise HTTPException(409, "Provider actions must use the asynchronous execution endpoint.")
     if cmd.action == "list":
         requests = [r for r in store.list("request") if r["owner"] == uid or review]
         queue = store.queue_states()
@@ -259,6 +284,82 @@ def dispatch(e, cmd, uid, role, verified_host=None):
     return {"id": rid}
 
 
+async def dispatch_provider_tool(e, cmd, uid, role):
+    if role != "admin" or (cmd.action != "tool_workflow_approve" and (not cmd.consent or not cmd.idempotency_key)):
+        raise HTTPException(403, "Workspace administrator, explicit provider consent, and an idempotency key are required.")
+    from intelligence.nexops.toolkit import ToolContext
+    from intelligence.nexops.integrations.crux import CruxInput
+    context = ToolContext(actor_id=uid, organization_id=str(cmd.workspace), role=role, consent=cmd.consent)
+    store = e.store
+    try:
+        if cmd.action in ("tool_workflow_run", "tool_workflow_approve"):
+            if cmd.action == "tool_workflow_run":
+                if not cmd.prompt.strip() or not cmd.target_url.strip() or not cmd.idempotency_key:
+                    raise HTTPException(422, "A prompt, public URL, and idempotency key are required.")
+                run_id = "wf_" + cmd.idempotency_key.hex
+                inputs = {"prompt": cmd.prompt, "brand_names": cmd.brand_names, "region": cmd.region,
+                          "language": cmd.language, "url": cmd.target_url, "form_factor": cmd.form_factor}
+                result = await e.tool_workflow_executor.run("search_observation@1.0.0", inputs, context,
+                    run_id=run_id, idempotency_key=str(cmd.idempotency_key))
+                if result["status"] == "waiting_approval":
+                    completed = {item["step"]: item for item in e.tool_workflow_executor.history(run_id)}
+                    observation = completed.get("grok_observation")
+                    if observation and observation.get("output"):
+                        record_ai_observation(store, observation["output"], observation.get("execution_id"))
+                return result
+            if not cmd.workflow_run_id or not cmd.approved_step or not cmd.approval_id:
+                raise HTTPException(422, "Workflow run, step, and approval token are required.")
+            gate = store.get("tool_workflow_step", f"{cmd.workflow_run_id}:{cmd.approved_step}")
+            if not gate or gate.get("status") != "waiting_approval" or gate.get("approval_id") != cmd.approval_id:
+                raise HTTPException(409, "Approval gate is no longer current.")
+            workflow = store.get("tool_workflow", cmd.workflow_run_id)
+            if not workflow or workflow.get("actor_id") != uid:
+                raise HTTPException(404)
+            return await e.tool_workflow_executor.run(workflow["workflow"], workflow["inputs"], context,
+                run_id=cmd.workflow_run_id, approvals={cmd.approved_step: cmd.approval_id}, idempotency_key=cmd.workflow_run_id)
+        if cmd.action == "ai_visibility_observe":
+            if not cmd.prompt.strip():
+                raise HTTPException(422, "Enter a research prompt.")
+            output = await e.tool_executor.execute("grok_visibility_observe@1.0.0",
+                {"prompt": cmd.prompt, "brand_names": cmd.brand_names, "region": cmd.region, "language": cmd.language},
+                context, str(cmd.idempotency_key))
+            if output.cached:
+                return {"observation": record_ai_observation(store, output.output, output.execution_id), "cached": True}
+            observation = record_ai_observation(store, output.output, output.execution_id)
+            return {"observation": observation, "cached": False}
+        if not cmd.target_url.strip():
+            raise HTTPException(422, "Enter the public HTTPS URL to query.")
+        payload = CruxInput(url=cmd.target_url, form_factor=cmd.form_factor).model_dump(exclude_none=True)
+        output = await e.tool_executor.execute("chrome_crux_query@1.0.0", payload, context, str(cmd.idempotency_key))
+        return {"result": output.output, "cached": output.cached}
+    except HTTPException:
+        raise
+    except ValidationError:
+        raise HTTPException(422, "Check the URL and provider query inputs.") from None
+    except PermissionError as error:
+        raise HTTPException(403, str(error)) from None
+    except (httpx.HTTPError, RuntimeError, ValueError, TimeoutError):
+        raise HTTPException(503, "Provider request failed or is not configured. Check status and retry with a new observation key.") from None
+
+
+def record_ai_observation(store, observation, execution_id=None):
+    """Assign repeat numbers atomically and keep execution history consistent with evidence."""
+    with store.transaction(f"ai-observation:{observation['repeat_group']}"):
+        previous = store.get("ai_visibility_observation", observation["id"])
+        if previous:
+            return previous
+        matches = [item for item in store.list("ai_visibility_observation")
+                   if item.get("repeat_group") == observation["repeat_group"]]
+        recorded = {**observation, "observation_number": len(matches) + 1}
+        store.put("ai_visibility_observation", recorded)
+        if execution_id:
+            execution = store.get("tool_execution", execution_id)
+            if execution:
+                execution["output"] = recorded
+                store.put("tool_execution", execution)
+        return recorded
+
+
 @app.post("/workspace")
 async def workspace(cmd: Command, authorization: str = Header(default="")):
     global engine
@@ -274,7 +375,9 @@ async def workspace(cmd: Command, authorization: str = Header(default="")):
         engine = Engine(os.environ["DATABASE_URL"])
     with as_org(str(cmd.workspace)):
         try:
-            if cmd.action in ("view", "list", "ask", "create"):
+            if cmd.action in ("ai_visibility_observe", "crux_query", "tool_workflow_run", "tool_workflow_approve"):
+                result = await dispatch_provider_tool(engine, cmd, uid, role)
+            elif cmd.action in ("view", "list", "ask", "create", "tool_catalog", "tool_history", "ai_visibility_list"):
                 result = dispatch(engine, cmd, uid, role, host)
             else:
                 with engine.store.transaction(cmd.request):
