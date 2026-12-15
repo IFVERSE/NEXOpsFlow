@@ -85,10 +85,10 @@ class Engine:
             name="search_observation", version="1.0.0",
             description="Collect Grok web-search and CrUX evidence concurrently, then pause for a human review record.",
             steps=(
-                WorkflowStep("grok_observation", "grok_visibility_observe", payload={
+                WorkflowStep("grok_observation", "grok_visibility_observe@1.0.0", payload={
                     "prompt": {"$ref": "input.prompt"}, "brand_names": {"$ref": "input.brand_names"},
                     "region": {"$ref": "input.region"}, "language": {"$ref": "input.language"}}),
-                WorkflowStep("crux_observation", "chrome_crux_query", payload={
+                WorkflowStep("crux_observation", "chrome_crux_query@1.0.0", payload={
                     "url": {"$ref": "input.url"}, "form_factor": {"$ref": "input.form_factor"}}),
                 WorkflowStep("review_evidence", None, depends_on=("grok_observation", "crux_observation"), approval_required=True),
             )))
@@ -123,6 +123,11 @@ class Engine:
                 f"{name.title().replace('_', '')}Input", arguments=(dict, ...))
             output_model = create_model(f"{name.title().replace('_', '')}Output", result=(JsonValue, ...))
             async def invoke(_function=function, _name=name, **payload):
+                if _name == "competitor_page" and self.legacy_tools.get(_name) is not TOOLS.get(_name):
+                    value = _function(**payload)
+                    if inspect.isawaitable(value):
+                        value = await value
+                    return {"result": value}
                 if _name not in models:
                     arguments = payload.get("arguments", {})
                     args, kwargs = arguments.get("args", []), dict(arguments.get("kwargs", {}))

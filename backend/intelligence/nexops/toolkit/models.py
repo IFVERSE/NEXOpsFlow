@@ -104,6 +104,7 @@ class ToolWorkflowRecord(BaseModel):
     trace_id: str
     started_at: float
     inputs: dict[str, Any]
+    input_sha256: str
     waiting_for: str | None = None
     finished_at: float | None = None
     error_code: str | None = None

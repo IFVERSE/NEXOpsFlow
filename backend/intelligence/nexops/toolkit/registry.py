@@ -19,6 +19,9 @@ class ToolRegistry:
 
     def get(self, key: str) -> ToolDefinition:
         tool = self._tools.get(key)
+        if tool is None and "@" not in key:
+            matches = [candidate for candidate in self._tools.values() if candidate.name == key]
+            tool = matches[0] if len(matches) == 1 else None
         if tool is None or tool.lifecycle in (ToolLifecycle.DISABLED, ToolLifecycle.INCOMING):
             raise KeyError(key)
         return tool

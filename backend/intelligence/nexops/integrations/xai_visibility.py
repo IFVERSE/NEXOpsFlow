@@ -45,8 +45,8 @@ def _response_text_and_citations(envelope: dict) -> tuple[str, list[dict]]:
                 texts.append(part["text"])
                 for annotation in part.get("annotations", []):
                     if annotation.get("type") == "url_citation" and annotation.get("url", "").startswith("https://"):
-                    citations.append({"url": annotation["url"], "title": annotation.get("title", ""),
-                                      "start_index": annotation.get("start_index"), "end_index": annotation.get("end_index")})
+                        citations.append({"url": annotation["url"], "title": annotation.get("title", ""),
+                                          "start_index": annotation.get("start_index"), "end_index": annotation.get("end_index")})
     for citation in envelope.get("citations", []) if isinstance(envelope.get("citations"), list) else []:
         url = citation if isinstance(citation, str) else citation.get("url", "") if isinstance(citation, dict) else ""
         if isinstance(url, str) and url.startswith("https://"):

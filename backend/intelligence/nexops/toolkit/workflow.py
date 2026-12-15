@@ -133,7 +133,7 @@ class ToolWorkflowExecutor:
             self._put_run(run)
         elif run.get("workflow") != workflow.key or run.get("actor_id") != context.actor_id:
             raise ExecutionDenied("workflow run is unavailable")
-        elif run.get("input_sha256") != digest(inputs):
+        elif run.get("input_sha256") != digest(run.get("inputs", {})) or run.get("input_sha256") != digest(inputs):
             raise ExecutionDenied("workflow run inputs are immutable")
         steps = {step.key: step for step in workflow.steps}
         persisted = {item["step"]: item for item in self.store.list("tool_workflow_step", run_id)}
@@ -155,6 +155,8 @@ class ToolWorkflowExecutor:
                     prior_gate = prior.get("approval_id")
                     proposal = self._resolve(step.payload or {}, inputs, outputs) if step.tool else {}
                     proposal_hash = digest({"tool": step.tool, "payload": proposal})
+                    if step.key in approvals and approvals[step.key] != prior_gate:
+                        raise ExecutionDenied("workflow approval token is invalid")
                     if step.approval_required and (step.key not in approvals or approvals[step.key] != prior_gate):
                         unapproved_gate = step
                         continue
@@ -206,7 +208,8 @@ class ToolWorkflowExecutor:
                         result = await self.executor.execute(step.tool, payload, step_context, prior_key)
                         record = {"id": f"{run_id}:{step.key}", "request_id": run_id, "run_id": run_id,
                                   "step": step.key, "tool": step.tool, "status": "succeeded", "execution_id": result.execution_id,
-                                  "output": result.output, "finished_at": time.time(), "approval_id": gate}
+                                  "output": result.output, "finished_at": time.time(), "approval_id": gate,
+                                  "approval_verified": bool(step.approval_required and step.key in approvals)}
                         self._put_step(record)
                         return step.key, result.output, None
                     except Exception as error:
