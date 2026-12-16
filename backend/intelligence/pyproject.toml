@@ -12,4 +12,7 @@ dependencies = ["click>=8.1,<9", "PyYAML>=6.0.2,<7", "pydantic>=2.7,<3", "httpx>
 nexops-seo = "nexops.seo_cli.cli:main"
 
 [tool.setuptools.packages.find]
-include = ["nexops", "nexops.seo", "nexops.seo_cli"]
+include = ["nexops*"]
+
+[tool.vercel]
+entrypoint = "search_service:app"

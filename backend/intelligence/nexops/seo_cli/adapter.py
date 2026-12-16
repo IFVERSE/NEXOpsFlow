@@ -145,7 +145,7 @@ async def execute(cfg, groups, routes, no_cache):
         item["urls"] = sorted(public(u) for u in item["urls"])
     return {"schema": 1, "target": target, "groups": groups, "routes": [public(r) for r in routes],
             "checked": sorted(public(u) for u in urls), "blocked": sorted(public(u) for u in result["disallowed"]),
-            "findings": findings,
+            "findings": findings, "ai_crawler_access": result.get("ai_crawler_access"),
             "metrics": metrics, "complete": True}
 
 

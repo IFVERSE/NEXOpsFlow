@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import localFont from 'next/font/local';
 import { WebVitals } from '@/components/ui/web-vitals';
+import { AppProviders } from '@/components/providers/app-providers';
 import '../02_design-tokens/tokens.css';
 import './globals.css';
 import './mobile.css';
@@ -24,18 +25,6 @@ const inter = localFont({
   variable: '--font-nexopsflow',
 });
 
-const initializeTheme = `(() => {
-  const preference = matchMedia('(prefers-color-scheme: dark)');
-  const sync = () => {
-    let saved;
-    try { saved = localStorage.getItem('nexopsflow-theme'); } catch {}
-    document.documentElement.dataset.theme = saved === 'light' || saved === 'dark'
-      ? saved : preference.matches ? 'dark' : 'light';
-  };
-  sync();
-  preference.addEventListener('change', sync);
-})();`;
-
 export const metadata: Metadata = {
   title: 'Overview | NEXOpsFlow',
   description: 'NEXOpsFlow operations dashboard',
@@ -46,10 +35,11 @@ export const viewport: Viewport = { viewportFit: 'cover' };
 
 export default function LegacyRoot({ children }: { children: ReactNode }) {
   return <html lang="en" suppressHydrationWarning>
-    <head><script dangerouslySetInnerHTML={{ __html: initializeTheme }} /></head>
     <body className={inter.variable}>
-      {children}
-      {process.env.NEXT_PUBLIC_NEXOPS_WEB_VITALS === '1' && <WebVitals />}
+      <AppProviders>
+        {children}
+        {process.env.NEXT_PUBLIC_NEXOPS_WEB_VITALS === '1' && <WebVitals />}
+      </AppProviders>
     </body>
   </html>;
 }

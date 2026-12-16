@@ -8,6 +8,13 @@ from .agents import AGENTS, TOOLS
 from .llm import LLM
 from .orchestrator import Orchestrator
 from .store import Store, current_org, new_id
+from .toolkit import Permission, ToolCategory, ToolContext, ToolDefinition, ToolExecutor, ToolRegistry
+from .toolkit.workflow import ToolWorkflow, ToolWorkflowExecutor, WorkflowRegistry, WorkflowStep
+from .integrations.crux import CruxInput, CruxOutput, query_crux
+from .integrations.xai_visibility import VisibilityInput, VisibilityOutput, observe_visibility
+import httpx
+import inspect
+from pydantic import BaseModel, Field, JsonValue, create_model
 
 def T(key, agent=None, deps=(), kind="agent", title="", **kw):
     return {"key": key, "agent": agent, "deps": list(deps), "kind": kind, "title": title or key.title(), **kw}
@@ -58,9 +65,112 @@ def classify(text: str) -> tuple[str, float]:
 class Engine:
     def __init__(self, db: str | None = None, tools: dict | None = None, backoff: float = 1.0):
         self.store, self.llm = Store(db or os.getenv("DATABASE_URL") or os.getenv("NEXOPS_DB", "nexops.db")), LLM()
-        self.tools = {**TOOLS, **(tools or {})}
+        self.legacy_tools = {**TOOLS, **(tools or {})}
+        self.tool_registry = ToolRegistry()
+        self._register_legacy_tools()
+        self.tool_registry.register(ToolDefinition(
+            name="chrome_crux_query", version="1.0.0", category=ToolCategory.ANALYTICS,
+            description="Query Chrome UX Report field metrics for a public HTTPS URL.", input_model=CruxInput,
+            output_model=CruxOutput, handler=query_crux, permission=Permission.EXTERNAL_BILLABLE,
+            timeout_seconds=25, max_attempts=2, idempotent=True,
+            retryable_exceptions=(httpx.TimeoutException, httpx.NetworkError)))
+        self.tool_registry.register(ToolDefinition(
+            name="grok_visibility_observe", version="1.0.0", category=ToolCategory.AI_SEARCH,
+            description="Record one cited Grok API web-search observation for a prompt.", input_model=VisibilityInput,
+            output_model=VisibilityOutput, handler=observe_visibility, permission=Permission.EXTERNAL_BILLABLE,
+            timeout_seconds=65, max_attempts=1, idempotent=False))
+        self.tool_executor = ToolExecutor(self.tool_registry, self.store)
+        self.tool_workflow_registry = WorkflowRegistry(self.tool_registry)
+        self.tool_workflow_registry.register(ToolWorkflow(
+            name="search_observation", version="1.0.0",
+            description="Collect Grok web-search and CrUX evidence concurrently, then pause for a human review record.",
+            steps=(
+                WorkflowStep("grok_observation", "grok_visibility_observe@1.0.0", payload={
+                    "prompt": {"$ref": "input.prompt"}, "brand_names": {"$ref": "input.brand_names"},
+                    "region": {"$ref": "input.region"}, "language": {"$ref": "input.language"}}),
+                WorkflowStep("crux_observation", "chrome_crux_query@1.0.0", payload={
+                    "url": {"$ref": "input.url"}, "form_factor": {"$ref": "input.form_factor"}}),
+                WorkflowStep("review_evidence", None, depends_on=("grok_observation", "crux_observation"), approval_required=True),
+            )))
+        self.tool_workflow_executor = ToolWorkflowExecutor(self.tool_workflow_registry, self.tool_executor, self.store)
         self.agents = {k: cls(self) for k, cls in AGENTS.items()}
         self.orch = Orchestrator(self.store, self.agents, backoff=backoff)
+
+    def _register_legacy_tools(self) -> None:
+        """Expose existing agent capabilities through the versioned shared executor."""
+        models = {
+            "crawl": {"url": (str, Field(min_length=8, max_length=2048)), "max_pages": (int, Field(default=100, ge=1, le=500))},
+            "diagnose": {"crawl": (dict, ...), "success_rates": (dict, {}), "impact": (dict, {}), "weights": (dict, {})},
+            "pagespeed": {"url": (str, Field(min_length=8, max_length=2048))},
+            "keywords": {"text": (str, Field(min_length=1, max_length=30000)), "fitted": (JsonValue | None, None)},
+            "fixes": {"findings": (list[dict], ...), "crawl": (dict, ...)},
+            "competitor_page": {"url": (str, Field(min_length=8, max_length=2048))},
+        }
+        positional = {"crawl": ("url",), "diagnose": ("crawl", "success_rates", "impact", "weights"),
+                      "pagespeed": ("url",), "keywords": ("text", "fitted"),
+                      "fixes": ("findings", "crawl"), "competitor_page": ("url",)}
+        categories = {"crawl": ToolCategory.TECHNICAL_SEO, "diagnose": ToolCategory.TECHNICAL_SEO,
+                      "pagespeed": ToolCategory.TECHNICAL_SEO, "keywords": ToolCategory.ANALYTICS,
+                      "fixes": ToolCategory.ENGINEERING, "competitor_page": ToolCategory.CONTENT}
+        descriptions = {"crawl": "Robots-aware, public-address-safe website crawler.",
+                        "diagnose": "Technical SEO diagnostics from a crawl record.",
+                        "pagespeed": "PageSpeed diagnostics for a website origin.",
+                        "keywords": "Analyze a first-party Search Console CSV export.",
+                        "fixes": "Propose reviewable code and content changes from findings.",
+                        "competitor_page": "Fetch one authorized public page while honoring robots policy."}
+        for name, function in self.legacy_tools.items():
+            input_model = create_model(f"{name.title().replace('_', '')}Input", **models[name]) if name in models else create_model(
+                f"{name.title().replace('_', '')}Input", arguments=(dict, ...))
+            output_model = create_model(f"{name.title().replace('_', '')}Output", result=(JsonValue, ...))
+            async def invoke(_function=function, _name=name, **payload):
+                if _name == "competitor_page" and self.legacy_tools.get(_name) is not TOOLS.get(_name):
+                    value = _function(**payload)
+                    if inspect.isawaitable(value):
+                        value = await value
+                    return {"result": value}
+                if _name not in models:
+                    arguments = payload.get("arguments", {})
+                    args, kwargs = arguments.get("args", []), dict(arguments.get("kwargs", {}))
+                else:
+                    order = positional.get(_name, ())
+                    args = [payload[key] for key in order if key in payload]
+                    kwargs = {key: value for key, value in payload.items() if key not in order}
+                if _name == "crawl":
+                    kwargs = {key: value for key, value in kwargs.items() if key != "url"}
+                value = _function(*args, **kwargs)
+                if inspect.isawaitable(value):
+                    value = await value
+                return {"result": value}
+            permission = (Permission.EXTERNAL_CONSENT if name in ("crawl", "pagespeed", "competitor_page") else
+                          Permission.DRAFT_PROPOSAL if name == "fixes" else
+                          Permission.WORKSPACE_READ if name in models else Permission.WORKSPACE_ADMIN)
+            self.tool_registry.register(ToolDefinition(
+                name=f"seo_{name}", version="1.0.0", category=categories.get(name, ToolCategory.TECHNICAL_SEO),
+                description=descriptions.get(name, "Existing registered NEXOpsFlow tool."),
+                input_model=input_model, output_model=output_model, handler=invoke, permission=permission,
+                timeout_seconds=600 if name in ("crawl", "competitor_page") else 65 if name == "pagespeed" else 45,
+                max_attempts=1, idempotent=True))
+
+    def agent_tool(self, name: str, agent_context: dict):
+        request = agent_context["request"]
+        inputs = request.get("inputs", {})
+        role = "admin" if request.get("type") in ("seo_audit", "monitor", "seo_optimize") else "member"
+        context = ToolContext(actor_id=request["owner"], organization_id=current_org(), role=role,
+                              consent=inputs.get("authorised") == "yes")
+        async def invoke(*args, **kwargs):
+            if name == "competitor_page":
+                kwargs.pop("fetcher", None)
+            order = {"crawl": ("url",), "diagnose": ("crawl", "success_rates", "impact", "weights"),
+                     "pagespeed": ("url",), "keywords": ("text", "fitted"),
+                     "fixes": ("findings", "crawl"), "competitor_page": ("url",)}.get(name, ())
+            payload = ({key: value for key, value in zip(order, args)} | kwargs) if order else {
+                "arguments": {"args": args, "kwargs": kwargs}}
+            if name == "crawl":
+                payload.setdefault("max_pages", 100)
+            result = await self.tool_executor.execute(f"seo_{name}@1.0.0",
+                payload, context)
+            return result.output["result"]
+        return invoke
 
     def create(self, text: str, owner: str, type: str | None = None, inputs: dict | None = None,
                idempotency_key: str | None = None) -> dict:

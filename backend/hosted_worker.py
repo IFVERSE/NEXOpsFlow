@@ -89,9 +89,46 @@ async def preflight():
         await asyncio.sleep(120)
 
 
+async def run_once():
+    """Process at most one lease-protected item from each configured queue."""
+    database_url = os.environ["DATABASE_URL"]
+    identity = f"{socket.gethostname()}-{uuid4()}"
+    with psycopg.connect(database_url, autocommit=True) as db:
+        advanced = Engine(database_url, tools={"crawl": owned_crawl})
+        try:
+            if await worker.run_one(advanced, identity):
+                logging.info("intelligence queue processed one claimed job")
+            else:
+                logging.info("intelligence queue idle")
+            db.execute("insert into nexops.worker_health(name) values(%s) "
+                       "on conflict(name) do update set last_seen=now()", ("intelligence",))
+        finally:
+            advanced.store.db.close()
+
+        tenant = os.getenv("EXAMTICE_ORG_ID")
+        if tenant and os.getenv("SUPABASE_URL") and os.getenv("SUPABASE_SERVICE_ROLE_KEY"):
+            if await asyncio.to_thread(seo_worker.poll):
+                logging.info("SEO queue processed one claimed job")
+            else:
+                logging.info("SEO queue idle")
+            db.execute("insert into nexops.worker_health(name) values(%s) "
+                       "on conflict(name) do update set last_seen=now()", ("seo",))
+            if await run_brief(db, tenant, LLM()):
+                logging.info("brief queue processed one claimed job")
+            else:
+                logging.info("brief queue idle")
+            db.execute("insert into nexops.worker_health(name) values(%s) "
+                       "on conflict(name) do update set last_seen=now()", ("brief",))
+        elif tenant:
+            logging.warning("SEO and brief queues skipped: Supabase worker credentials are not configured")
+
+
 async def main():
     logging.basicConfig(level=logging.INFO)
     logging.getLogger("httpx").setLevel(logging.WARNING)
+    if os.getenv("NEXOPS_RUN_ONCE") == "1":
+        await run_once()
+        return
     loops = [supervise("intelligence", 8)]
     if os.getenv("EXAMTICE_ORG_ID"):
         loops.extend([supervise("seo", 10), supervise("brief", 5)])

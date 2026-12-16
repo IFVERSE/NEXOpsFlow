@@ -6,6 +6,7 @@ from urllib.robotparser import RobotFileParser
 from bs4 import BeautifulSoup
 from .net import UA, fetch
 from .render import Renderer
+from .ai_crawler_access import analyze as analyze_ai_crawler_access
 
 def normalise(url: str) -> str:
     url = urldefrag(url)[0]
@@ -64,6 +65,8 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
     robots = await fetcher(origin + "/robots.txt")
     rp = RobotFileParser()
     rp.parse(robots.text.splitlines() if robots.status == 200 else [])
+    ai_crawler_access = analyze_ai_crawler_access(
+        robots.text, origin, ["/"], policy_available=robots.status == 200)
     sitemaps = rp.site_maps() or [origin + "/sitemap.xml"]
     sitemap_urls, queue_maps, seen_maps, sitemap_ok = set(), list(sitemaps), set(), False
     if not discover_maps:
@@ -154,6 +157,7 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
         if renderer:
             await renderer.close()
     return {"origin": origin, "start": start, "pages": pages, "robots_ok": robots.status == 200,
+            "ai_crawler_access": ai_crawler_access,
             "failed_maps": failed_maps, "maps_pending": bool(queue_maps),
             "sitemap_ok": sitemap_ok, "sitemap_urls": sorted(sitemap_urls), "disallowed": sorted(disallowed),
             "limit_hit": bool(frontier), "rendered": rendered_count, "render_error": render_error}

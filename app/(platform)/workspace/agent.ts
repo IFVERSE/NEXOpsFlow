@@ -2,7 +2,7 @@
 import { workspaceMemberships } from '@/lib/workspace-data';
 import {workerUrl} from '@/lib/worker-url';
 
-export async function command(workspace: string, input: Record<string,string|boolean>) {
+export async function command(workspace: string, input: Record<string,string|boolean|string[]>) {
   const access = await workspaceMemberships();
   if (access.state !== 'ready') return { error: 'Sign in again to access workflows.' };
   if (!access.memberships.some(item => item.id === workspace)) return { error: 'Workspace assignment required.' };
@@ -10,7 +10,7 @@ export async function command(workspace: string, input: Record<string,string|boo
   if (!data.session) return { error: 'Session expired. Sign in again.' };
   try {
     const response = await fetch(workerUrl('/workspace'), {
-      method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(45000),
+      method: 'POST', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(120000),
       headers: { Authorization: 'Bearer ' + data.session.access_token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ ...input, workspace }),
     });

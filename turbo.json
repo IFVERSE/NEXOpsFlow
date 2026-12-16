@@ -15,6 +15,7 @@
     },
     "build": {
       "tags": ["ci"],
+      "passThroughEnv": ["NEXOPS_ANALYSIS_KEY", "NEXOPS_ANALYSIS_URL"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**"]
     }
   }

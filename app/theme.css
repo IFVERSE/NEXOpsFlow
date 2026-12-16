@@ -1,4 +1,6 @@
 html { color-scheme: dark; }
+html.light { color-scheme: light; }
+html.dark { color-scheme: dark; }
 :root {
   --nexopsflow-canvas: var(--nexopsflow-color-surface-canvas);
   --nexopsflow-surface: var(--nexopsflow-color-surface-panel);
@@ -16,6 +18,13 @@ html { color-scheme: dark; }
   width: var(--nexopsflow-accessibility-minimum-target); height: var(--nexopsflow-accessibility-minimum-target);
   border: 1px solid var(--line); border-radius: 50%; color: var(--text); font-size: 21px;
 }
+.theme-switcher { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.theme-switcher-option { position: relative; display: inline-flex; min-width: 44px; min-height: 44px; align-items: center; justify-content: center; gap: 6px; padding: 0 9px; border: 0; border-radius: 999px; background: transparent; color: var(--text-soft); cursor: pointer; isolation: isolate; }
+.theme-switcher-option[aria-pressed="true"] { color: var(--text); }
+.theme-switcher-option .material-symbols-outlined { font-size: 18px; }
+.theme-switcher-label { font-size: 12px; }
+.theme-switcher-pill { position: absolute; z-index: -1; inset: 2px; border: 1px solid var(--line); border-radius: inherit; background: var(--surface-raised); }
+@media (max-width: 680px) { .theme-switcher-label { display: none; } .theme-switcher-option { min-width: 44px; padding-inline: 0; } }
 .close, .notifications { min-width: var(--nexopsflow-accessibility-minimum-target); min-height: var(--nexopsflow-accessibility-minimum-target); }
 .notifications { justify-content: center; align-items: center; }
 .close { flex: none; }
