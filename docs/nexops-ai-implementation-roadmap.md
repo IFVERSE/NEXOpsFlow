@@ -1,16 +1,16 @@
 # NEXOps AI implementation roadmap
 
-**Status date:** 2026-12-15  
-**Approach:** Milestones that extend the existing NEXOpsFlow application. No separate dashboard or production changes.
+**Status date:** 2026-12-17
+**Approach:** Milestones that extend the existing NEXOpsFlow application and deploy its existing frontend and Python services separately.
 
 ## Repository assessment
 
 - **Frontend:** Next.js 16 App Router with the existing Studio, authenticated workspace and administration surfaces. Shared visual tokens, responsive navigation, Material Web controls, task/review components, and loading/error/empty states are already present.
 - **Application backend:** Next.js server actions and API routes enforce session/workspace access and call existing services.
-- **Python services:** `backend/intelligence/search_service.py` is the Vercel FastAPI intelligence service. `backend/intelligence/nexops/` contains an authenticated request engine, worker, storage, SEO tooling, knowledge checks, and agent workflows. `backend/hosted_worker.py` processes hosted queues.
+- **Python services:** `backend/workspace_api.py` serves the authenticated FastAPI API and Search Console analyzer. `backend/intelligence/nexops/` contains the request engine, worker, storage, SEO tooling, knowledge checks, and agent workflows. `backend/hosted_worker.py` processes hosted queues.
 - **Data and authorization:** Supabase Auth and Postgres/RLS support the primary app; the intelligence engine also has Postgres/SQLite storage paths. Workspace actions and approval flows are tenant scoped.
 - **AI providers:** `backend/intelligence/nexops/llm.py` supports xAI, Groq, and a generic OpenAI-compatible endpoint selected through server environment variables. A deterministic path remains available when no model is configured. Provider administration, model discovery/health checks, Ollama integration, and Gemini integration are not established by this repository review.
-- **Deployment:** `vercel.json` binds the Next.js app to a FastAPI intelligence service. Background work is assigned to Fly/GitHub Actions, not Vercel request handlers. Worker availability and database connectivity still need separate operational verification.
+- **Deployment:** Vercel serves the Next.js app; Render serves the FastAPI API, analyzer, and database-backed queue supervisors. `render.yaml` describes the service, but production availability, environment values, database grants, and queue heartbeats still need owner-side deployment and verification. GitHub Actions remains a periodic fallback.
 - **Existing AI-adjacent product features:** Request Centre, workflow agents, SEO optimization, content-gap analysis, competitor watch, Search Console export analysis, and knowledge checks exist in some form. Their live-service limits are documented in `docs/frontend-backend-integration.md` and `docs/execution-architecture.md`.
 
 ## Milestones

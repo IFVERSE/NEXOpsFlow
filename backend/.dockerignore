@@ -9,6 +9,7 @@
 !worker-requirements.txt
 !intelligence/
 intelligence/*
+!intelligence/search_service.py
 !intelligence/nexops/
 intelligence/nexops/*
 !intelligence/nexops/*.py

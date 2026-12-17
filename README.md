@@ -2,7 +2,11 @@
 
 NEXOpsFlow is an operational execution platform built by IRIS. It turns requests into workflow runs, records what each step did, and produces deliverables for the people who need them. Workspaces bring together the runs, decisions, and human actions a team is authorized to handle.
 
-The request-brief workflow executes locally through Python or through the [hosted workers](docs/fly-worker.md). Start a hosted request title with `AI:` to send the description to Groq for a suggested plan. Omit sensitive information. See the [execution architecture](docs/execution-architecture.md).
+The request-brief workflow executes locally through Python or through the [hosted workers](docs/worker-queue-operations.md). Start a hosted request title with `AI:` to send the description to Groq for a suggested plan. Omit sensitive information. See the [execution architecture](docs/execution-architecture.md).
+
+## Deployment
+
+The Next.js app deploys from the repository root to Vercel. The existing FastAPI API, analyzer, and persisted queue workers deploy to Render using [`render.yaml`](render.yaml). Configure the server-side environment values and uptime check using the [Render deployment guide](docs/render-worker.md). The root `/` endpoint is a liveness check; verify queue activity separately from worker heartbeats.
 
 ## Standalone SEO CLI
 
@@ -29,7 +33,7 @@ Open [Request Centre](http://127.0.0.1:3000/#requests) to run the request brief 
 
 ## Connect Supabase
 
-Follow the [hosted request intake setup](docs/frontend-backend-integration.md#hosted-request-intake) to apply the migrations, provision an organization member, and configure the environment variables from [.env.example](.env.example). The Fly worker claims queued briefs for the configured organization.
+Follow the [hosted request intake setup](docs/frontend-backend-integration.md#hosted-request-intake) to apply the migrations, provision an organization member, and configure the environment variables from [.env.example](.env.example). The Render worker claims queued briefs for the configured organization.
 
 The [frontend-to-backend integration map](docs/frontend-backend-integration.md) documents the API contracts, permissions, and current status of each screen.
 

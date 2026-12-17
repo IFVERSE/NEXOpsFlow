@@ -1,4 +1,4 @@
-"""Fly entrypoint. Independent queue loops with persisted health and bounded leases."""
+"""Hosted entrypoint. Independent queue loops with persisted health and bounded leases."""
 import asyncio
 import logging
 import os

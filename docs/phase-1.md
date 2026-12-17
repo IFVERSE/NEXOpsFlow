@@ -4,7 +4,7 @@ Use a Supabase project with email confirmation enabled. The workspace and websit
 
 ## Web
 
-Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY for Supabase Auth. Configure the allowed sign-in and password-reset redirect URLs for the web origin in Supabase. Set NEXOPS_WORKER_URL to your trusted FastAPI HTTPS origin, or http://127.0.0.1:8080 for local development. If omitted the existing hosted worker origin remains the fallback. Keep NEXOPS_LOCAL_EXECUTION off for hosted authentication tests. NEXOPS_ORGANIZATION_ID is an optional Studio default. Selecting a workspace organization overrides this preference, and the data queries still enforce the signed-in user's memberships.
+Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY for Supabase Auth. Configure the allowed sign-in and password-reset redirect URLs for the web origin in Supabase. Set server-only NEXOPS_WORKER_URL to the Render FastAPI HTTPS origin, or http://127.0.0.1:8080 for local development. Keep NEXOPS_LOCAL_EXECUTION off for hosted authentication tests. NEXOPS_ORGANIZATION_ID is an optional Studio default. Selecting a workspace organization overrides this preference, and the data queries still enforce the signed-in user's memberships. See [Render worker deployment](render-worker.md) for the full Vercel and Render configuration.
 
 ## Verification service
 
@@ -26,4 +26,4 @@ Omit DATABASE_URL for a verification-only server. The existing workflow worker r
 
 ## Boundaries
 
-The authenticated platform and its existing hosted worker are the protected entry points. The standalone developer CLI and local intelligence sandbox are independent tools and do not consult Supabase ownership. Do not expose them as tenant APIs. Phase 1 does not enable automatic publishing or grant ownership of previously uploaded sites.
+The authenticated platform and its Render hosted worker are the protected entry points. The standalone developer CLI and local intelligence sandbox are independent tools and do not consult Supabase ownership. Do not expose them as tenant APIs. Phase 1 does not enable automatic publishing or grant ownership of previously uploaded sites.

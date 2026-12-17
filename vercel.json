@@ -1,42 +1,4 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "services": {
-    "app": {
-      "root": ".",
-      "framework": "nextjs",
-      "bindings": [
-        {
-          "type": "service",
-          "service": "intelligence",
-          "format": "url",
-          "env": "NEXOPS_INTELLIGENCE_URL"
-        }
-      ]
-    },
-    "intelligence": {
-      "root": "backend/intelligence",
-      "framework": "fastapi",
-      "entrypoint": "search_service:app"
-    }
-  },
-  "rewrites": [
-    {
-      "source": "/api/search-analysis/bundle",
-      "destination": {
-        "service": "intelligence"
-      }
-    },
-    {
-      "source": "/api/search-analysis",
-      "destination": {
-        "service": "intelligence"
-      }
-    },
-    {
-      "source": "/(.*)",
-      "destination": {
-        "service": "app"
-      }
-    }
-  ]
+  "framework": "nextjs"
 }

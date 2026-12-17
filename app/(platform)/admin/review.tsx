@@ -35,7 +35,6 @@ export default function Review({ jobs, tenant }: { jobs: Job[]; tenant?: string 
       await createClient().from('jobs').insert({
         organization_id: tenant, task_type: form.get('task'),
       }).throwOnError();
-      void fetch('https://nexopsflow-worker.fly.dev/health',{ mode: 'no-cors', credentials: 'omit' }).catch(() => undefined);
       setMessage('Queued for the Examtice worker.');
       router.refresh();
     } catch {

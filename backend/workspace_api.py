@@ -18,6 +18,7 @@ from intelligence.nexops.content_gap import competitor_urls as validate_competit
 from intelligence.nexops.orchestrator import digest
 from intelligence.nexops.seo.optimizer import validate_candidate
 from intelligence.nexops.store import as_org
+from intelligence.search_service import app as search_analysis_app
 
 
 class Command(BaseModel):
@@ -76,12 +77,19 @@ async def lifespan(app):
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+app.router.routes.extend(search_analysis_app.routes)
 engine = None
 
 
 @app.get("/health")
 def health():
     return {"status": "online"}
+
+
+@app.get("/")
+def root_health():
+    """Lightweight public liveness endpoint for Render and external uptime checks."""
+    return {"status": "online", "service": "nexopsflow-worker"}
 
 
 async def membership(token, workspace):

@@ -2,6 +2,7 @@ import { cookies } from 'next/headers';
 import { createClient } from '../../../../utils/supabase/server';
 import { priorities } from '../../../operations-contract';
 import type { Operation, Operations } from '../../../operations-contract';
+import { workerUrl } from '@/lib/worker-url';
 
 type RequestRow = {
   id: string;
@@ -84,7 +85,7 @@ export async function hostedOperations(body?: string) {
         p_title: title, p_description: description, p_priority: input.priority,
       });
       if (created.error) return upstreamError(created.status);
-      await fetch('https://nexopsflow-worker.fly.dev/health', {
+      await fetch(workerUrl('/health'), {
         cache:'no-store', signal:AbortSignal.timeout(5000),
       }).catch(() => undefined);
       query = query.eq('id', created.data);
