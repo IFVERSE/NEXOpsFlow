@@ -5,7 +5,7 @@ const baseURL = 'http://127.0.0.1:13780';
 const browser = await chromium.launch({ executablePath: process.env.NEXOPS_TEST_CHROMIUM });
 const workspace = '/workspace/workspace-1';
 const routes = new Map([
-  ['/', /Good morning/], ['/workspace', 'My Workspace'],
+  ['/', /Good (morning|afternoon|evening)/], ['/workspace', 'My Workspace'],
   ...['overview', 'my-tasks', 'tools', 'deliverables'].map((area) => [`${workspace}?area=${area}`, 'Workspace 1']),
   ['/#requests', 'Request Centre'],
   ['/tasks', /Tasks/], ['/deliverables', 'Deliverables'], ['/performance', /Performance|Insights/], ['/knowledge', 'Knowledge Centre'],
