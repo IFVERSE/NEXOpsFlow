@@ -97,7 +97,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
 
       await page.goto('/');
       await dismissTour(page);
-      const toggle = page.getByRole('button', { name: theme === 'light' ? 'Dark theme' : 'Light theme' });
+      const toggle = page.getByRole('button', { name: theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode' });
       await toggle.click();
       const other = theme === 'light' ? 'dark' : 'light';
       await expect(page.locator('html')).toHaveAttribute('data-theme', other);

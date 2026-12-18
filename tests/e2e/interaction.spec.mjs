@@ -98,7 +98,7 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
       });
     });
     await signIn(page, 'member');
-    await page.goto('/workspace/workspace-1', { waitUntil: 'networkidle' });
+    await page.goto('/', { waitUntil: 'networkidle' });
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     async function measure(name, action) {
@@ -113,6 +113,7 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
       await expect(page.getByRole('dialog', { name: 'Menu' })).toBeVisible();
     });
     await page.keyboard.press('Escape');
+    await page.goto('/workspace/workspace-1?area=overview', { waitUntil: 'networkidle' });
     await measure('workspace area', async () => {
       await page.getByRole('link', { name: 'My Tasks', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'My Tasks', exact: true })).toBeVisible();
@@ -125,9 +126,10 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
     });
     await task.getByRole('button', { name: 'Reopen task' }).click();
     await expect(task.getByRole('status')).toHaveText('Task reopened.');
+    await page.goto('/');
     await page.keyboard.press('Control+k');
     await measure('command search', async () => {
-      await page.getByRole('combobox', { name: 'Search commands' }).pressSequentially('know');
+      await page.getByRole('combobox', { name: 'Search tasks, workspaces, tools and actions' }).pressSequentially('know');
       await expect(page.getByRole('dialog').getByText('Knowledge Centre')).toBeVisible();
     });
     await info.attach('interaction-entry-timings', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });

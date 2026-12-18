@@ -1,6 +1,8 @@
 import { test, expect } from '@playwright/test';
+import { signIn } from './session-fixture.mjs';
 
 test('guided tour can be opened and dismissed from the account menu', async ({ page }) => {
+    await signIn(page, 'member');
     await page.goto('/');
     const search = page.getByRole('button', { name: /Search or jump to/ });
     await search.click();
@@ -14,7 +16,8 @@ test('guided tour can be opened and dismissed from the account menu', async ({ p
     await expect(tour).toBeHidden();
 });
 
-test('studio creates a browser-only task and preserves it after reload', async ({ page }) => {
+test('authenticated studio creates a task and preserves it after reload', async ({ page }) => {
+  await signIn(page, 'member');
   await page.goto('/');
   await page.locator('main md-outlined-button').filter({ hasText: 'Create a task' }).first().click();
   await page.getByLabel('Task name').fill('Review example brief');
@@ -23,7 +26,6 @@ test('studio creates a browser-only task and preserves it after reload', async (
   await expect(title).toBeVisible();
   await page.reload();
   await expect(title).toBeVisible();
-  await expect(page.getByText(/Sample workspace/)).toBeVisible();
   await page.setViewportSize({ width: 375, height: 850 });
   for (const hash of ['overview', 'workspace', 'tasks', 'deliverables', 'performance', 'knowledge', 'requests']) {
     await page.goto('/#' + hash);
