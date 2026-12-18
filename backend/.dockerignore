@@ -11,9 +11,4 @@
 intelligence/*
 !intelligence/search_service.py
 !intelligence/nexops/
-intelligence/nexops/*
-!intelligence/nexops/*.py
-!intelligence/nexops/seo/
-intelligence/nexops/seo/*
-!intelligence/nexops/seo/*.py
 !Dockerfile
