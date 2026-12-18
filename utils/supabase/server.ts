@@ -8,7 +8,10 @@ export const serverOptions = {
     fetch: (input: RequestInfo | URL, init?: RequestInit) => fetch(input, {
       ...init,
       cache: 'no-store',
-      signal: init?.signal ?? AbortSignal.timeout(8000),
+      // Supabase free-tier projects may need a cold-start window on the first
+      // Auth/REST request; avoid converting a slow but healthy response into
+      // the generic sign-in unavailable state after only eight seconds.
+      signal: init?.signal ?? AbortSignal.timeout(20_000),
     }),
   },
 };

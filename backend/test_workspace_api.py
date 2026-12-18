@@ -45,3 +45,22 @@ def test_workflow_boundaries(monkeypatch):
         assert engine.store.verify_audit()
     with as_org(str(uuid4())):
         assert call("list", role="admin")["runs"] == []
+
+
+def test_seo_audit_can_start_at_exact_page_on_verified_host():
+    space = uuid4()
+    engine = api.Engine(":memory:")
+    asset = uuid4()
+    alert_url = "https://www.examtice.com/exams/6a03134b46e9a202c00bd473"
+    with as_org(str(space)):
+        cmd = api.Command(workspace=space, action="create", kind="seo_audit", consent=True,
+                          asset=asset, submission=uuid4(), target_url=alert_url,
+                          value="Inspect the reported LCP page")
+        created = api.dispatch(engine, cmd, "admin-user", "admin", "www.examtice.com")
+        request = engine.store.get("request", created["id"])
+        assert request["inputs"]["url"] == alert_url
+
+        mismatched = cmd.model_copy(update={"submission": uuid4(), "target_url": "https://examtice.com/private"})
+        with pytest.raises(HTTPException) as error:
+            api.dispatch(engine, mismatched, "admin-user", "admin", "www.examtice.com")
+        assert error.value.status_code == 422

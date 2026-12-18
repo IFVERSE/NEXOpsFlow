@@ -1,0 +1,16 @@
+import type { MetadataRoute } from 'next';
+import { getPublishedExams } from '../lib/exams-data';
+import { absoluteUrl } from '../lib/site';
+
+// List only verified, canonical routes. Add a real lastModified only when the
+// source data tracks an actual content update; never stamp every URL as today.
+const staticRoutes = ['/', '/exams', '/practice', '/blog', '/faq', '/about', '/contact'];
+
+export default function sitemap(): MetadataRoute.Sitemap {
+  const staticEntries: MetadataRoute.Sitemap = staticRoutes.map((path) => ({ url: absoluteUrl(path) }));
+  const examEntries: MetadataRoute.Sitemap = getPublishedExams().map((exam) => ({
+    url: absoluteUrl(exam.canonicalPath),
+    ...(exam.lastModified ? { lastModified: new Date(exam.lastModified) } : {}),
+  }));
+  return [...staticEntries, ...examEntries];
+}

@@ -1,0 +1,29 @@
+# Examtice technical SEO deployment patch
+
+This is a developer integration pack for the separate Examtice Next.js site. Its `.template` files are intentionally not compiled as part of NEXOpsFlow. This repository does not contain the Examtice application source, so the pack is not a deploy-ready change set; merge each template against the actual routes and types in that repository. The NEXOpsFlow report page and this site pack are separate deliverables.
+
+## Apply in the Examtice site repository
+
+1. Confirm the production app uses the Next.js App Router and locate its existing route registry, metadata and robots/sitemap implementations. Do not copy the illustrative SEO pack's Pages Router files.
+2. Review `lib/site.ts.template`, `lib/json-ld.ts.template`, `components/json-ld.tsx.template`, `app/robots.ts.template`, and `app/sitemap.ts.template`; rename/adapt them into the matching paths. The sitemap template's `../lib/exams-data` is a deliberate integration point and must be replaced with the site's real published exam route source. Do not publish the placeholder route list.
+3. Set `NEXT_PUBLIC_SITE_URL` only after verifying the canonical host redirect. The supplied GSC property and most exported URLs use `www.examtice.com`; one alert/export uses the apex host. Do not merge host metrics or publish conflicting canonicals before checking redirects. The repository's reviewed staging sitemap differs materially from the older production sitemap (105 vs 99 listed URLs in that snapshot); reconcile against live route inventory and Search Console before replacing either. See `docs/seo-ops/examtice-sitemap-review-2026-12-15.md`.
+4. Wire the JSON-LD component and metadata examples only into pages whose rendered visible content supports those claims. Keep any exam records unpublished until a real route returns 200 with original, useful content.
+5. Ensure only one robots and sitemap implementation is served. Remove/merge conflicting `public/robots.txt` or `public/sitemap.xml` files after checking existing deployment behavior.
+6. The attached GSC target-page export shows many internal links to policy/account/support pages. Review navigation templates and link prominently to useful exam hubs without removing required policy links.
+7. Do not apply blanket redirects for the exam IDs or old long slugs. Build a redirect only from a verified old-to-new route map and test every destination.
+
+## LCP remediation action
+
+For the reported mobile alert, run PageSpeed Insights on the exact URL and the homepage. Identify the actual LCP element and bottleneck before changing source. If the LCP element is a hero image, `components/SeoLcpImage.tsx.template` demonstrates Next.js 16's `preload` prop and explicit dimensions. Use it only for an image confirmed to be the LCP element; do not preload every image. Follow with same-URL mobile remeasurement and later field CWV verification.
+
+The quick start is a mobile PSI run for the alert URL:
+
+`https://pagespeed.web.dev/analysis?url=https%3A%2F%2Fexamtice.com%2Fexams%2F6a03134b46e9a202c00bd473`
+
+## Free-tier workflow
+
+These files use built-in Next.js metadata routes and image optimization. No backlink, SERP, CDN, analytics, or paid SEO subscription is introduced. Run the existing site build and route checks, deploy through the site's current free-tier host, then verify robots, sitemap, canonicals, HTTP status, mobile PSI and Search Console. Submit the sitemap and request indexing from the verified owner account. A deployment is not an indexing or ranking guarantee.
+
+## Evidence boundary
+
+The companion report uses supplied Search Console exports dated 2026-12-18. The 7-day device aggregate was 62 clicks and 7,415 impressions. The page export has separate apex/www rows for the alert URL. The report does not establish exact live ranks, indexing status, backlinks, or lead/sales attribution.

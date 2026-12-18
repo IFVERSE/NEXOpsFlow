@@ -17,6 +17,14 @@ from intelligence.nexops.engine import Engine
 from intelligence.nexops.llm import LLM
 
 
+def database_url():
+    """Accept the legacy and current Render/GitHub secret names."""
+    value = os.getenv("DATABASE_URL") or os.getenv("NEXOPS_DATABASE_URL")
+    if not value:
+        raise RuntimeError("worker database is not configured")
+    return value
+
+
 async def brief_result(title, description, model):
     steps, output = engine.run(BRIEF_WORKFLOW, {"description": description})
     brief = output.get("brief")
@@ -47,8 +55,9 @@ async def run_brief(db, tenant, model):
 async def supervise(name, delay):
     while True:
         try:
-            with psycopg.connect(os.environ["DATABASE_URL"], autocommit=True) as db:
-                advanced = Engine(os.environ["DATABASE_URL"], tools={"crawl": owned_crawl}) if name == "intelligence" else None
+            url = database_url()
+            with psycopg.connect(url, autocommit=True) as db:
+                advanced = Engine(url, tools={"crawl": owned_crawl}) if name == "intelligence" else None
                 model = LLM()
                 identity = f"{socket.gethostname()}-{uuid4()}"
                 last = 0
@@ -91,10 +100,10 @@ async def preflight():
 
 async def run_once():
     """Process at most one lease-protected item from each configured queue."""
-    database_url = os.environ["DATABASE_URL"]
+    url = database_url()
     identity = f"{socket.gethostname()}-{uuid4()}"
-    with psycopg.connect(database_url, autocommit=True) as db:
-        advanced = Engine(database_url, tools={"crawl": owned_crawl})
+    with psycopg.connect(url, autocommit=True) as db:
+        advanced = Engine(url, tools={"crawl": owned_crawl})
         try:
             if await worker.run_one(advanced, identity):
                 logging.info("intelligence queue processed one claimed job")

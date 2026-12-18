@@ -185,13 +185,15 @@
   flex: none;
   width: 44px;
   height: 44px;
-  border: 0;
+  border: 1px solid var(--md-sys-color-outline-variant);
   border-radius: 12px;
-  background: transparent;
+  background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
 }
 .theme-toggle:hover { background: var(--md-sys-color-surface-container-high); color: var(--md-sys-color-primary); }
+.theme-toggle-icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.theme-toggle-icon path:only-child { fill: currentColor; stroke: none; }
 .app {
   background:
     radial-gradient(ellipse at 88% 0%, color-mix(in srgb, var(--md-sys-color-primary) 7%, transparent), transparent 34rem),
