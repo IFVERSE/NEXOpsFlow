@@ -80,6 +80,9 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
   test.skip(process.env.NEXOPS_TRACE_INTERACTIONS !== '1', 'Run the production interaction profile explicitly.');
   const context = await browser.newContext({
     baseURL: 'http://127.0.0.1:13780', viewport: { width: 390, height: 820 }, isMobile: true, hasTouch: true,
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:13780', localStorage: [
+      { name: 'nexopsflow-progress-v1', value: JSON.stringify({ visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false }) },
+    ] }] },
   });
   const metrics = {};
   try {
@@ -129,7 +132,7 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
     await page.goto('/');
     await page.keyboard.press('Control+k');
     await measure('command search', async () => {
-      await page.getByRole('combobox', { name: 'Search tasks, workspaces, tools and actions' }).pressSequentially('know');
+      await page.getByRole('textbox', { name: 'Search tasks, workspaces, tools and actions' }).pressSequentially('know');
       await expect(page.getByRole('dialog').getByText('Knowledge Centre')).toBeVisible();
     });
     await info.attach('interaction-entry-timings', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
