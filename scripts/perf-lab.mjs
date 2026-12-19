@@ -7,7 +7,7 @@ const workspace = '/workspace/workspace-1';
 const routes = new Map([
   ['/', /Good (morning|afternoon|evening)/], ['/workspace/workspace-1?area=overview', 'Research & Intelligence'],
   ...['overview', 'my-tasks', 'tools', 'deliverables'].map((area) => [`${workspace}?area=${area}`, 'Research & Intelligence']),
-  ['/#requests', 'Request Centre'],
+  ['/#requests', 'Tasks & Workflow'],
   ['/tasks', /Tasks/], ['/deliverables', 'Deliverables'], ['/performance', /Performance|Insights/], ['/knowledge', 'Knowledge Centre'],
 ]);
 const profiles = {

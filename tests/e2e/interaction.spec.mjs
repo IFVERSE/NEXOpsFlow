@@ -132,8 +132,11 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
     await page.goto('/');
     await page.keyboard.press('Control+k');
     await measure('command search', async () => {
-      await page.getByRole('textbox', { name: 'Search tasks, workspaces, tools and actions' }).pressSequentially('know');
-      await expect(page.getByRole('dialog').getByText('Knowledge Centre')).toBeVisible();
+      const palette = page.getByRole('dialog', { name: 'Search' });
+      await expect(palette).toBeVisible();
+      await palette.locator('md-outlined-text-field').evaluate((field) => field.focus());
+      await page.keyboard.type('know');
+      await expect(palette.getByText('Knowledge Centre')).toBeVisible();
     });
     await info.attach('interaction-entry-timings', { body: JSON.stringify(metrics, null, 2), contentType: 'application/json' });
     const summary = Object.fromEntries(Object.entries(metrics).map(([name, { tasks, interactions }]) => [
