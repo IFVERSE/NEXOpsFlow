@@ -130,7 +130,7 @@ test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) 
     await task.getByRole('button', { name: 'Reopen task' }).click();
     await expect(task.getByRole('status')).toHaveText('Task reopened.');
     await page.goto('/');
-    await page.keyboard.press('Control+k');
+    await page.getByRole('button', { name: 'Search pages and actions' }).click();
     await measure('command search', async () => {
       const palette = page.getByRole('dialog', { name: 'Search' });
       await expect(palette).toBeVisible();

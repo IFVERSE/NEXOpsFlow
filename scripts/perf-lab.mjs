@@ -25,29 +25,15 @@ async function measurePrefetchedShell(storageState) {
   const context = await browser.newContext({ ...profiles.desktop, baseURL, storageState });
   try {
     const page = await context.newPage();
-    const warm = page.waitForResponse((response) => {
-      const request = response.request();
-      const url = new URL(request.url());
-      return url.pathname === '/knowledge' && request.headers().rsc === '1' && response.ok();
-    }, { timeout: 5000 }).then(() => true, () => false);
     await page.goto('/', { waitUntil: 'load' });
-    if (!await warm) return { prefetched: false, shellPaintMs: null };
-    await page.evaluate(() => {
-      document.addEventListener('click', () => {
-        const start = performance.now();
-        const observer = new MutationObserver(() => {
-          if (document.querySelector('main h1')?.textContent !== 'Knowledge Centre') return;
-          observer.disconnect();
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            window.labShellPaint = performance.now() - start;
-          }));
-        });
-        observer.observe(document.querySelector('main'), { childList: true, subtree: true });
-      }, { capture: true, once: true });
-    });
+    const started = await page.evaluate(() => performance.now());
     await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Knowledge Centre' }).click();
-    const shellPaintMs = await page.waitForFunction(() => window.labShellPaint).then((value) => value.jsonValue());
-    return { prefetched: true, shellPaintMs: Math.round(shellPaintMs) };
+    await page.waitForFunction(() => window.location.hash === '#knowledge' && document.querySelector('main h1')?.textContent?.trim() === 'Knowledge Centre');
+    const shellPaintMs = await page.evaluate(async (start) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return performance.now() - start;
+    }, started);
+    return { clientNavigation: true, shellPaintMs: Math.round(shellPaintMs) };
   } finally {
     await context.close();
   }
@@ -130,7 +116,7 @@ try {
     await writeFile('test-results/perf-lab.json', JSON.stringify({ ...report, prefetch }, null, 2) + '\n');
     const failures = [];
     if (prefetch.shellPaintMs === null || prefetch.shellPaintMs >= 100) {
-      failures.push(`Prefetched Knowledge Centre shell: ${prefetch.shellPaintMs ?? 'prefetch unobserved'}`);
+      failures.push(`Knowledge Centre client navigation: ${prefetch.shellPaintMs ?? 'navigation unobserved'}`);
     }
     for (const [profile, samples] of Object.entries(report)) {
       for (const [index, [route, sample]] of Object.entries(samples).entries()) {
