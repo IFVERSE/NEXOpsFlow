@@ -21,10 +21,18 @@ const jsBaseline = {
   desktop: [604529, 604949, 610608, 610608, 610608, 610608, 609272],
 };
 
-async function measurePrefetchedShell(storageState) {
-  const context = await browser.newContext({ ...profiles.desktop, baseURL, storageState });
+async function measurePrefetchedShell() {
+  const context = await browser.newContext({ ...profiles.desktop, baseURL });
   try {
     const page = await context.newPage();
+    await page.addInitScript(() => window.localStorage.setItem('nexopsflow-progress-v1', JSON.stringify({
+      visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false,
+    })));
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill('member@example.test');
+    await page.getByLabel('Password').fill('workspace-fixture');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('heading', { name: 'Tasks & Workflow', exact: true }).waitFor({ timeout: 20000 });
     await page.goto('/', { waitUntil: 'load' });
     const started = await page.evaluate(() => performance.now());
     await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Knowledge Centre' }).click();

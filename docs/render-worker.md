@@ -20,7 +20,32 @@ Create an HTTP monitor for `GET https://<your-service>.onrender.com/` every 10 t
 
 ## Local development
 
-From the repository root, run `python -m uvicorn workspace_api:app --app-dir backend --host 127.0.0.1 --port 8080`. Leave both worker database variables unset for API-only local work, or set one to a disposable database to run the persisted queue supervisors. Configure `NEXOPS_ANALYSIS_KEY` to exercise Search Console analysis locally.
+This remains a monorepo: run both commands from the repository root in separate PowerShell terminals. Do not `cd frontend` (there is no separate frontend package).
+
+**Terminal 1 — Python API and agent queues**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend\worker-requirements.txt
+python -m uvicorn workspace_api:app --app-dir backend --host 127.0.0.1 --port 8080 --reload
+```
+
+Without `NEXOPS_DATABASE_URL` or `DATABASE_URL`, FastAPI serves the authenticated API but the durable PostgreSQL queues do not start. To process local queue jobs, provide a disposable Supabase PostgreSQL connection and the matching Supabase settings through environment variables; never use production owner credentials for local experiments. The worker starts the intelligence queue with the database URL, and starts Examtice SEO/brief loops when `EXAMTICE_ORG_ID` is configured.
+
+**Terminal 2 — Next.js frontend**
+
+```powershell
+npm.cmd run dev
+```
+
+Set the local `.env.local` server-only `NEXOPS_WORKER_URL=http://127.0.0.1:8080` for the frontend to call this API. Keep Supabase service-role and database credentials out of `NEXT_PUBLIC_*` variables and out of browser code. Open `http://localhost:3000`.
+
+**Optional Grok provider**
+
+Set `LLM_PROVIDER=xai`, `XAI_API_KEY`, and (optionally) `XAI_MODEL` in the backend process environment. The intelligence workflows can then use Grok for supported AI steps such as observations and draft suggestions. Grok is not the queue engine: workers, leases, retries, tools, approvals and persistence remain in the existing Python/Supabase architecture. If the key is absent or the API fails, provider-assisted output is unavailable and deterministic behavior remains. xAI API access may incur usage charges, so keep it off for zero-cost runs and check the provider’s current pricing before enabling it.
+
+For an in-memory/local development workflow without Supabase, use the existing repository-level Studio execution mode documented in [frontend/backend integration](frontend-backend-integration.md). It does not exercise the durable hosted PostgreSQL queues. Configure `NEXOPS_ANALYSIS_KEY` separately only when testing the private Search Console analysis endpoint.
 
 ## Current limitations
 
