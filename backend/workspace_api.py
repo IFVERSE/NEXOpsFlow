@@ -12,7 +12,7 @@ import website_ownership as ownership
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
-from hosted_worker import main
+from hosted_worker import database_url, main
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
 from intelligence.nexops.orchestrator import digest
@@ -64,7 +64,9 @@ class Command(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app):
-    if not os.getenv("DATABASE_URL"):
+    try:
+        database_url()
+    except RuntimeError:
         # Domain verification needs only Supabase Auth and its data API.
         yield
         return
@@ -155,7 +157,19 @@ def dispatch(e, cmd, uid, role, verified_host=None):
         if cmd.kind in ("monitor", "seo_audit"):
             if role != "admin" or not cmd.consent or not verified_host:
                 raise HTTPException(403)
-            inputs = {"url": f"https://{verified_host}/", "authorised": "yes", "max_pages": "20",
+            start_url = f"https://{verified_host}/"
+            if cmd.target_url.strip():
+                from urllib.parse import urlsplit
+                try:
+                    candidate = urlsplit(cmd.target_url.strip())
+                    if (candidate.scheme != "https" or (candidate.hostname or "").lower() != verified_host.lower()
+                            or candidate.username or candidate.password or candidate.port not in (None, 443)
+                            or candidate.fragment):
+                        raise ValueError
+                except ValueError:
+                    raise HTTPException(422, "Audit URL must be HTTPS on the exact verified hostname.") from None
+                start_url = cmd.target_url.strip()
+            inputs = {"url": start_url, "authorised": "yes", "max_pages": "20",
                       "asset": str(cmd.asset), "gsc_csv": "skip"}
         elif cmd.kind == "content_brief":
             if not cmd.consent:
@@ -169,8 +183,8 @@ def dispatch(e, cmd, uid, role, verified_host=None):
                 target_host = (urlsplit(cmd.target_url).hostname or "").lower()
             except ValueError:
                 raise HTTPException(422, "Enter a valid HTTPS target URL.") from None
-            if target_host != verified_host and not target_host.endswith("." + verified_host):
-                raise HTTPException(403, "The target page must be on the verified website.")
+            if target_host != verified_host:
+                raise HTTPException(403, "The target page must use the exact verified website hostname.")
             inputs = {"topic": value, "authorised": "yes", "target_url": cmd.target_url.strip(),
                       "primary_query": cmd.primary_query.strip(), "current_title": cmd.current_title.strip(),
                       "current_description": cmd.current_description.strip(), "current_headings": cmd.current_headings.strip(),
@@ -378,9 +392,11 @@ async def workspace(cmd: Command, authorization: str = Header(default="")):
             raise HTTPException(403)
         host = await ownership.verified_host(cmd.workspace, asset=cmd.asset)
     if engine is None:
-        if not os.getenv("DATABASE_URL"):
+        try:
+            url = database_url()
+        except RuntimeError:
             raise HTTPException(503, "Workflow engine is not configured")
-        engine = Engine(os.environ["DATABASE_URL"])
+        engine = Engine(url)
     with as_org(str(cmd.workspace)):
         try:
             if cmd.action in ("ai_visibility_observe", "crux_query", "tool_workflow_run", "tool_workflow_approve"):

@@ -1,0 +1,53 @@
+import { absoluteUrl, ORGANIZATION_ID, SITE_NAME, SITE_TAGLINE, SITE_URL, WEBSITE_ID } from './site';
+
+export function organizationJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'EducationalOrganization',
+    '@id': ORGANIZATION_ID,
+    name: SITE_NAME,
+    slogan: SITE_TAGLINE,
+    url: SITE_URL,
+    description: 'Examtice provides online exam preparation and practice resources.',
+    // Add logo and sameAs only after confirming official asset/profile URLs.
+  };
+}
+
+export function websiteJsonLd() {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebSite',
+    '@id': WEBSITE_ID,
+    url: SITE_URL,
+    name: SITE_NAME,
+    publisher: { '@id': ORGANIZATION_ID },
+    inLanguage: 'en-NG',
+  };
+}
+
+export function breadcrumbJsonLd(items: Array<{ name: string; path: string }>) {
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: items.map((item, index) => ({
+      '@type': 'ListItem', position: index + 1, name: item.name,
+      item: absoluteUrl(item.path),
+    })),
+  };
+}
+
+export function examPageJsonLd(exam: { name: string; title: string; description: string; canonicalPath: string }) {
+  const url = absoluteUrl(exam.canonicalPath);
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'WebPage',
+    '@id': `${url}#webpage`,
+    url,
+    name: exam.title,
+    description: exam.description,
+    isPartOf: { '@id': WEBSITE_ID },
+    breadcrumb: breadcrumbJsonLd([
+      { name: 'Home', path: '/' }, { name: 'Exams', path: '/exams' }, { name: exam.name, path: exam.canonicalPath },
+    ]),
+  };
+}

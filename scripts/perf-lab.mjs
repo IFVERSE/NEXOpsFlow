@@ -5,9 +5,9 @@ const baseURL = 'http://127.0.0.1:13780';
 const browser = await chromium.launch({ executablePath: process.env.NEXOPS_TEST_CHROMIUM });
 const workspace = '/workspace/workspace-1';
 const routes = new Map([
-  ['/', /Good morning/], ['/workspace', 'My Workspace'],
-  ...['overview', 'my-tasks', 'tools', 'deliverables'].map((area) => [`${workspace}?area=${area}`, 'Workspace 1']),
-  ['/#requests', 'Request Centre'],
+  ['/', /Good (morning|afternoon|evening)/], ['/workspace/workspace-1?area=overview', 'Research & Intelligence'],
+  ...['overview', 'my-tasks', 'tools', 'deliverables'].map((area) => [`${workspace}?area=${area}`, 'Research & Intelligence']),
+  ['/#requests', 'Tasks & Workflow'],
   ['/tasks', /Tasks/], ['/deliverables', 'Deliverables'], ['/performance', /Performance|Insights/], ['/knowledge', 'Knowledge Centre'],
 ]);
 const profiles = {
@@ -21,33 +21,27 @@ const jsBaseline = {
   desktop: [604529, 604949, 610608, 610608, 610608, 610608, 609272],
 };
 
-async function measurePrefetchedShell(storageState) {
-  const context = await browser.newContext({ ...profiles.desktop, baseURL, storageState });
+async function measurePrefetchedShell() {
+  const context = await browser.newContext({ ...profiles.desktop, baseURL });
   try {
     const page = await context.newPage();
-    const warm = page.waitForResponse((response) => {
-      const request = response.request();
-      const url = new URL(request.url());
-      return url.pathname === '/knowledge' && request.headers().rsc === '1' && response.ok();
-    }, { timeout: 5000 }).then(() => true, () => false);
+    await page.addInitScript(() => window.localStorage.setItem('nexopsflow-progress-v1', JSON.stringify({
+      visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false,
+    })));
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill('member@example.test');
+    await page.getByLabel('Password').fill('workspace-fixture');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await page.getByRole('heading', { name: 'Tasks & Workflow', exact: true }).waitFor({ timeout: 20000 });
     await page.goto('/', { waitUntil: 'load' });
-    if (!await warm) return { prefetched: false, shellPaintMs: null };
-    await page.evaluate(() => {
-      document.addEventListener('click', () => {
-        const start = performance.now();
-        const observer = new MutationObserver(() => {
-          if (document.querySelector('main h1')?.textContent !== 'Knowledge Centre') return;
-          observer.disconnect();
-          requestAnimationFrame(() => requestAnimationFrame(() => {
-            window.labShellPaint = performance.now() - start;
-          }));
-        });
-        observer.observe(document.querySelector('main'), { childList: true, subtree: true });
-      }, { capture: true, once: true });
-    });
+    const started = await page.evaluate(() => performance.now());
     await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Knowledge Centre' }).click();
-    const shellPaintMs = await page.waitForFunction(() => window.labShellPaint).then((value) => value.jsonValue());
-    return { prefetched: true, shellPaintMs: Math.round(shellPaintMs) };
+    await page.waitForFunction(() => window.location.hash === '#knowledge' && document.querySelector('main h1')?.textContent?.trim() === 'Knowledge Centre');
+    const shellPaintMs = await page.evaluate(async (start) => {
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      return performance.now() - start;
+    }, started);
+    return { clientNavigation: true, shellPaintMs: Math.round(shellPaintMs) };
   } finally {
     await context.close();
   }
@@ -130,7 +124,7 @@ try {
     await writeFile('test-results/perf-lab.json', JSON.stringify({ ...report, prefetch }, null, 2) + '\n');
     const failures = [];
     if (prefetch.shellPaintMs === null || prefetch.shellPaintMs >= 100) {
-      failures.push(`Prefetched Knowledge Centre shell: ${prefetch.shellPaintMs ?? 'prefetch unobserved'}`);
+      failures.push(`Knowledge Centre client navigation: ${prefetch.shellPaintMs ?? 'navigation unobserved'}`);
     }
     for (const [profile, samples] of Object.entries(report)) {
       for (const [index, [route, sample]] of Object.entries(samples).entries()) {

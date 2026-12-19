@@ -38,7 +38,12 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
   test.setTimeout(180000);
   await mkdir(screenshots, { recursive: true });
   for (const theme of ['light', 'dark']) {
-    const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' });
+    const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce', storageState: {
+      cookies: [], origins: [{ origin: 'http://127.0.0.1:13780', localStorage: [
+        { name: 'nexopsflow-theme', value: theme },
+        { name: 'nexopsflow-progress-v1', value: JSON.stringify({ visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false }) },
+      ] }],
+    } });
     const page = await context.newPage();
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -97,7 +102,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
 
       await page.goto('/');
       await dismissTour(page);
-      const toggle = page.getByRole('button', { name: theme === 'light' ? 'Dark theme' : 'Light theme' });
+      const toggle = page.getByRole('button', { name: theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode' });
       await toggle.click();
       const other = theme === 'light' ? 'dark' : 'light';
       await expect(page.locator('html')).toHaveAttribute('data-theme', other);

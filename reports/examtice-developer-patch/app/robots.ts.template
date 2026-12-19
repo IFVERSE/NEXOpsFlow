@@ -1,0 +1,13 @@
+import type { MetadataRoute } from 'next';
+import { absoluteUrl } from '../lib/site';
+
+export default function robots(): MetadataRoute.Robots {
+  return {
+    rules: [{
+      userAgent: '*',
+      allow: '/',
+      disallow: ['/api/', '/admin/', '/dashboard/', '/account/', '/sign-in/', '/sign-up/'],
+    }],
+    sitemap: absoluteUrl('/sitemap.xml'),
+  };
+}

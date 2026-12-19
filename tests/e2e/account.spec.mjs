@@ -10,7 +10,7 @@ test('admin sign-in opens the directory and signing out protects it again', asyn
   await page.goto('/admin');
   await expect(page.getByRole('heading', { name: 'Super Admin sign-in' })).toBeVisible({ timeout: 30000 });
   await login(page, 'admin');
-  await expect(page.getByText('Organization members', { exact: true })).toBeVisible({ timeout: 20000 });
+  await expect(page.locator('#main-content').getByText('Organization members', { exact: true })).toBeVisible({ timeout: 20000 });
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByText('You have signed out.')).toBeVisible();
   await page.goto('/admin');
