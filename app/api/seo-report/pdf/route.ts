@@ -1,21 +1,16 @@
-import { readFile } from 'node:fs/promises';
-import path from 'node:path';
+import { loadExamticeSeoBrief } from '@/lib/examtice-seo-access';
 
 export const runtime = 'nodejs';
 
 export async function GET() {
-  try {
-    const file = path.join(process.cwd(), 'reports', 'Examtice SEO Ranking & Growth Report.pdf');
-    const pdf = await readFile(file);
-    return new Response(new Uint8Array(pdf), {
-      headers: {
-        'Content-Type': 'application/pdf',
-        'Content-Disposition': 'attachment; filename="Examtice SEO Ranking and Growth Report.pdf"',
-        'Cache-Control': 'no-store',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
-  } catch {
-    return new Response('The report PDF is not available. Regenerate it from the current export.', { status: 404 });
-  }
+  const result = await loadExamticeSeoBrief();
+  if (result.state !== 'ready') return new Response('Examtice Engineering reviewer access is required or the brief is unavailable.', { status: result.state === 'signed-out' ? 401 : result.state === 'denied' ? 403 : 404, headers: { 'Cache-Control': 'no-store' } });
+  const encoded = result.brief.report_pdf;
+  const bytes = encoded.startsWith('\\x') ? Buffer.from(encoded.slice(2), 'hex') : Buffer.from(encoded, 'base64');
+  return new Response(new Uint8Array(bytes), { headers: {
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': 'attachment; filename="Examtice SEO Review and Implementation Summary - 2026-12-25.pdf"',
+    'Cache-Control': 'private, no-store',
+    'X-Content-Type-Options': 'nosniff',
+  } });
 }
