@@ -17,9 +17,19 @@ async def pagespeed(url: str) -> dict:
         pick = lambda k: field.get(k, {}).get("percentile")
         cls = pick("CUMULATIVE_LAYOUT_SHIFT_SCORE")
         score = d.get("lighthouseResult", {}).get("categories", {}).get("performance", {}).get("score")
+        lighthouse = d.get("lighthouseResult", {})
+        audits = lighthouse.get("audits", {})
+        rendered_evidence = {}
+        for key in ("largest-contentful-paint", "interactive", "total-blocking-time", "cumulative-layout-shift",
+                    "server-response-time", "render-blocking-resources", "viewport"):
+            audit = audits.get(key)
+            if isinstance(audit, dict):
+                rendered_evidence[key] = {"score": audit.get("score"), "display_value": audit.get("displayValue"),
+                                          "title": audit.get("title")}
         return {"available": True, "source": "Google PageSpeed Insights",
                 "fetched": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
                 "lab_score": None if score is None else round(score * 100),
+                "rendered_audit_evidence": rendered_evidence,
                 "field": {"lcp_ms": pick("LARGEST_CONTENTFUL_PAINT_MS"), "inp_ms": pick("INTERACTION_TO_NEXT_PAINT"),
                           "cls": None if cls is None else cls / 100}}
     except (httpx.HTTPError, ValueError) as e:

@@ -98,6 +98,11 @@ def analyse(rows: list[dict], fitted: dict | None = None, brand_terms: list[str]
         target = pos if pos <= 3 else max(3, pos - 3)
         exp, basis = expected(target)
         confidence = a["impressions"] / (a["impressions"] + 100)
+        if exp is None:
+            # A partial or imported calibration can omit this position. Keep
+            # the query in totals and cannibalisation checks, but do not invent
+            # an opportunity estimate for an unknown expected CTR.
+            continue
         gain = a["impressions"] * max(0, exp - ctr)
         if gain >= 1:
             action = ("improve title and description" if pos <= 5 else

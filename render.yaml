@@ -36,6 +36,10 @@ projects:
                 value: "250"
               - key: PUBLIC_SCAN_DOMAIN_CONCURRENCY
                 value: "1"
+              - key: PAGESPEED_API_KEY
+                sync: false
+              - key: CRUX_API_KEY
+                sync: false
               - key: NEXOPS_TURNSTILE_SECRET_KEY
                 sync: false
               - key: LLM_PROVIDER

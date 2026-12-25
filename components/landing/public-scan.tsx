@@ -33,10 +33,18 @@ type Scan = {
     on_site_content_coverage?: { distinct_headings: number; limitation: string };
   };
   files?: { name: string; content_type: string }[];
+  tools?: { id: string; status: string; reason: string; data?: Record<string, unknown> }[];
+  selected_tools?: string[];
   error?: string;
 };
 
 const examples = ['Audit my site', 'Check speed', 'Fix my SEO files', 'Find content gaps'];
+const toolsByIntent: Record<string, string[]> = {
+  'Audit my site': ['audit', 'speed', 'seo_files', 'ai_access'],
+  'Check speed': ['speed'],
+  'Fix my SEO files': ['seo_files'],
+  'Find content gaps': ['content_gap'],
+};
 const retryDelays = [1_500, 3_000, 6_000, 9_000];
 
 function wait(milliseconds: number) {
@@ -46,6 +54,7 @@ function wait(milliseconds: number) {
 export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
   const [url, setUrl] = useState(defaultUrl);
   const [intent, setIntent] = useState(examples[0]);
+  const [requestText, setRequestText] = useState('');
   const [token, setToken] = useState('');
   const [scan, setScan] = useState<Scan | null>(null);
   const [busy, setBusy] = useState(false);
@@ -103,7 +112,10 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
     setStarting(true);
     setScan({ status: 'starting', steps: [{ id: 'starting', label: 'Starting the scan engine', status: 'running' }] });
     const requestId = crypto.randomUUID();
-    const payload = JSON.stringify({ url, request_id: requestId, intent });
+    const payload = JSON.stringify({ url, request_id: requestId,
+      intent: requestText.trim() ? 'Custom request' : intent,
+      request_text: requestText.trim() || intent,
+      tool_ids: requestText.trim() ? undefined : toolsByIntent[intent] ?? ['audit'] });
     try {
       let response: Response | undefined;
       let lastError: unknown;
@@ -151,7 +163,7 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
       <p>Scan a public website. Get measured findings and files to review. No account needed.</p>
     </div>
     <form onSubmit={submit} className="public-scan-form">
-      <label htmlFor="public-scan-url">Enter a website or tell me what you need</label>
+      <label htmlFor="public-scan-url">Website to check</label>
       <div className="public-scan-input-row">
         <input id="public-scan-url" type="text" inputMode="url" value={url} maxLength={2048} required
           onChange={(event) => setUrl(event.target.value)} placeholder="https://example.com" aria-describedby="public-scan-help" />
@@ -159,10 +171,13 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
           {busy ? (starting ? 'Starting engine…' : 'Working…') : 'Run scan'} <span aria-hidden="true">→</span>
         </button>
       </div>
+      <label htmlFor="public-scan-request" className="public-scan-request-label">What should I check? (optional)</label>
+      <textarea id="public-scan-request" value={requestText} maxLength={2000}
+        onChange={(event) => setRequestText(event.target.value)} placeholder="Describe a task, or choose one of the tools below" />
       <p id="public-scan-help" className="public-scan-help">Read-only · up to 10 pages · public pages only · results expire after 24 hours</p>
       <div className="public-scan-examples" aria-label="Example requests">
         {examples.map((example) => <button type="button" key={example} aria-pressed={intent === example}
-          onClick={() => setIntent(example)}>{example}</button>)}
+          onClick={() => { setIntent(example); setRequestText(''); }}>{example}</button>)}
       </div>
     </form>
     {error && <p className="public-scan-error" role="alert">{error}</p>}
@@ -172,6 +187,9 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
       {starting && <p className="public-scan-waking" role="status">The free scan engine may be waking up. This request retries automatically.</p>}
       {busy && !starting && <p className="public-scan-waking" role="status">The scan is running. Recorded progress will appear here.</p>}
       <ol className="public-scan-steps">{scan.steps?.map((step) => <li key={`${step.id}-${step.label}`} className={`step-${step.status}`}><span aria-hidden="true">{step.status === 'succeeded' ? '✓' : step.status === 'running' ? '◌' : '·'}</span>{step.label}</li>)}</ol>
+      {scan.tools?.length ? <details className="public-scan-detail"><summary>Tool runs ({scan.tools.length})</summary>
+        <ul>{scan.tools.map((tool) => <li key={tool.id}><strong>{tool.id.replaceAll('_', ' ')}</strong> · {tool.status}<p>{tool.reason}</p></li>)}</ul>
+      </details> : null}
       {scan.error && <p role="alert">{scan.error}</p>}
       {scan.result && <>
         <div className="public-scan-summary"><strong>{scan.result.pages_scanned} pages checked</strong>

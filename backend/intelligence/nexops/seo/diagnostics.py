@@ -59,7 +59,7 @@ def diagnose(crawl: dict, success_rates: dict | None = None,
             "missing_canonical": not p["canonical"],
             "canonical_elsewhere": bool(p["canonical"]) and p["canonical"] != url and
                 not (url == crawl["origin"] + "/" and p["canonical"] == crawl["origin"]),
-            "js_shell": p["words"] < 50 and p["has_root_app"],
+            "js_shell": p["words"] < 50 and not p.get("links") and (p.get("scripted") or p["has_root_app"]),
             "js_dependent": p.get("rendered", False) and p.get("raw_words", 99) < 50 <= p["words"],
             "thin_content": p["words"] < 150 and not (p["words"] < 50 and p["has_root_app"]),
             "images_alt": p["images_missing_alt"] > 0, "bad_jsonld": p["bad_jsonld"] > 0,
@@ -97,6 +97,7 @@ def diagnose(crawl: dict, success_rates: dict | None = None,
         out.append({"code": code, "severity": sev, "effort": effort, "urls": sorted(urls), "explanation": why,
                     "recommendation": fix, "confidence": conf,
                     "impact": (impact or {}).get(code, {}).get("multiplier", 1.0),
+                    "verification": "unverified without rendering" if code == "js_shell" else "observed in raw HTML or response",
                     "priority": round(severity[sev] * (0.4 + 0.6 * reach) * conf / effort
                                       * (impact or {}).get(code, {}).get("multiplier", 1.0), 2)})
     return sorted(out, key=lambda f: (f["severity"] != "critical", -f["priority"], f["code"]))

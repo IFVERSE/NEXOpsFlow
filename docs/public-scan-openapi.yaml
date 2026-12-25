@@ -23,7 +23,17 @@ paths:
                 turnstile_token: { type: string, maxLength: 2048, description: Used only when PUBLIC_SCAN_CHALLENGE=1 and Turnstile is configured }
                 pow_challenge: { type: string, maxLength: 512, description: Used only when PUBLIC_SCAN_CHALLENGE=1 and Turnstile is not configured }
                 pow_nonce: { type: integer, minimum: 0, maximum: 2147483647 }
-                intent: { type: string, enum: [Audit my site, Check speed, Fix my SEO files, Find content gaps] }
+                intent: { type: string, maxLength: 80, description: Display label or custom request classification }
+                request_text: { type: string, maxLength: 2000, description: Free-text deterministic tool routing input }
+                tool_ids:
+                  type: array
+                  maxItems: 6
+                  uniqueItems: true
+                  items: { type: string, enum: [audit, speed, seo_files, content_gap, ai_access, keywords] }
+                  description: Explicit chip selection; when omitted, tools are selected deterministically from intent and request_text
+                competitor_urls: { type: array, maxItems: 5, items: { type: string, format: uri }, description: Optional public HTTPS article URLs; robots.txt and SSRF rules apply to every fetch }
+                keyword_csv: { type: string, maxLength: 60000, description: Optional visitor-supplied Search Console query CSV, retained only until this scan expires }
+                skip_competitors: { type: boolean, default: false }
       responses:
         '202':
           description: Scan queued
@@ -58,14 +68,35 @@ paths:
   /api/public/v1/scans/{token}:
     get:
       operationId: getPublicScan
-      summary: Read recorded scan steps and terminal results
+      summary: Read recorded scan steps, actual tool statuses, and terminal results
       parameters:
         - in: path
           name: token
           required: true
           schema: { type: string }
       responses:
-        '200': { description: Queued, running, succeeded or failed scan; responses are not cacheable }
+        '200':
+          description: Queued, running, succeeded or failed scan; responses are not cacheable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, enum: [queued, running, succeeded, failed] }
+                  steps: { type: array, items: { type: object } }
+                  selected_tools: { type: array, items: { type: string } }
+                  tools:
+                    type: array
+                    items:
+                      type: object
+                      required: [id, name, status, reason, data]
+                      properties:
+                        id: { type: string, enum: [audit, speed, seo_files, content_gap, ai_access, keywords] }
+                        name: { type: string }
+                        status: { type: string, enum: [succeeded, needs_input, unavailable, failed] }
+                        reason: { type: string, minLength: 1 }
+                        data: { type: object }
+                  result: { type: object }
         '404': { description: Result not found or expired }
   /api/public/v1/scans/{token}/events:
     get:

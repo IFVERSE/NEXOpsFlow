@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: 'Request origin was rejected.' }, { status: 403 });
   try {
     const rawBody = await request.text();
-    if (new TextEncoder().encode(rawBody).byteLength > 16_384) {
+    if (new TextEncoder().encode(rawBody).byteLength > 98_304) {
       return NextResponse.json({ error: 'Scan request is too large.' }, { status: 413 });
     }
     let payload: unknown;

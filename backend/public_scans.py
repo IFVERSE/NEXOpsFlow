@@ -19,9 +19,10 @@ import psycopg
 from psycopg.types.json import Jsonb
 from fastapi import APIRouter, HTTPException, Request, Response
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from intelligence.nexops.seo.public_scan import SCAN_TIMEOUT_SECONDS, normalize_target, run_public_crawl
+from intelligence.nexops.seo.public_scan import SCAN_TIMEOUT_SECONDS, normalize_target
+from intelligence.nexops.seo.public_tools import PublicToolContext, route_tools, run_tools
 
 router = APIRouter(prefix="/api/public/v1/scans", tags=["public scans"])
 RESULT_TTL_HOURS = 24
@@ -47,7 +48,20 @@ class ScanRequest(BaseModel):
     turnstile_token: str | None = Field(default=None, max_length=2048)
     pow_challenge: str | None = Field(default=None, max_length=512)
     pow_nonce: int | None = Field(default=None, ge=0, le=2**31 - 1)
-    intent: Literal["Audit my site", "Check speed", "Fix my SEO files", "Find content gaps"] = "Audit my site"
+    intent: Literal["Audit my site", "Check speed", "Fix my SEO files", "Find content gaps",
+                    "Check AI crawler access", "Import keywords", "Custom request"] = "Audit my site"
+    request_text: str = Field(default="", max_length=2000)
+    tool_ids: list[Literal["audit", "speed", "seo_files", "content_gap", "ai_access", "keywords"]] | None = Field(default=None, max_length=6)
+    competitor_urls: list[str] = Field(default_factory=list, max_length=5)
+    keyword_csv: str = Field(default="", max_length=60_000)
+    skip_competitors: bool = False
+
+    @field_validator("keyword_csv")
+    @classmethod
+    def keyword_csv_byte_limit(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 60_000:
+            raise ValueError("Keyword CSV must be 60 KB or smaller when encoded as UTF-8.")
+        return value
 
 
 def _db():
@@ -160,25 +174,32 @@ async def scan_challenge(request: Request):
             "expires_in_seconds": POW_TTL_SECONDS}
 
 
-def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str, request_id: str):
+def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str, request_id: str,
+                 request_text: str, tool_ids: list[str], competitor_urls: list[str], keyword_csv: str, skip_competitors: bool):
+    # Private user imports must never reuse another scan's cached result.
+    requested_inputs = {"competitor_urls": competitor_urls, "keyword_csv": keyword_csv,
+                        "skip_competitors": skip_competitors}
+    private_inputs = bool(keyword_csv or competitor_urls or skip_competitors)
+    selected = Jsonb(tool_ids)
     with _db() as db:
         with db.transaction():
             db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-request:" + ip_hash + ":" + request_id,))
-            existing = db.execute("select token_hash,target_url,intent,status from nexops.public_scans "
+            existing = db.execute("select token_hash,target_url,intent,status,selected_tools,request_text,tool_inputs from nexops.public_scans "
                 "where client_ip_hash=%s and request_id=%s", (ip_hash, request_id)).fetchone()
             if existing:
-                if existing[1] != url or existing[2] != intent:
+                if (existing[1] != url or existing[2] != intent or existing[4] != tool_ids
+                        or existing[5] != request_text or existing[6] != requested_inputs):
                     raise HTTPException(409, "This scan request was already submitted with different details.")
                 return {"status": existing[3], "cached": existing[3] == "succeeded", "token_hash": existing[0]}
             db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-ip:" + ip_hash,))
             db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-domain:" + host,))
-            cached = db.execute("select result,files from nexops.public_scans where target_url=%s "
+            cached = None if private_inputs else db.execute("select result,files,tool_runs from nexops.public_scans where target_url=%s and selected_tools=%s "
                 "and status='succeeded' and updated_at>now()-(%s * interval '1 minute') "
-                "order by updated_at desc limit 1", (url, CACHE_TTL_MINUTES)).fetchone()
+                "order by updated_at desc limit 1", (url, selected, CACHE_TTL_MINUTES)).fetchone()
             if cached:
-                row = db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,status,result,files,steps,counts_toward_daily,request_id) "
-                    "values(%s,%s,%s,%s,'succeeded',%s,%s,%s,false,%s) returning created_at",
-                    (token_hash,url,host,ip_hash,cached[0],cached[1],Jsonb([{"id":"cached","label":"Reused a recent scan","status":"succeeded"}]),request_id)).fetchone()
+                row = db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,status,result,files,tool_runs,selected_tools,request_text,steps,counts_toward_daily,request_id) "
+                    "values(%s,%s,%s,%s,%s,'succeeded',%s,%s,%s,%s,%s,%s,false,%s) returning created_at",
+                    (token_hash,url,host,ip_hash,intent,cached[0],cached[1],cached[2],selected,request_text,Jsonb([{"id":"cached","label":"Reused a recent scan with the same tools","status":"succeeded"}]),request_id)).fetchone()
                 return {"status":"succeeded","cached":True,"created_at":row[0],"token_hash":token_hash}
             per_ip_limit = _positive_limit("PUBLIC_SCAN_PER_IP_HOURLY_LIMIT", 3)
             recent = db.execute("select count(*) from nexops.public_scans where client_ip_hash=%s and counts_toward_daily and created_at>now()-interval '1 hour'", (ip_hash,)).fetchone()[0]
@@ -191,32 +212,33 @@ def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str
             active = db.execute("select count(*) from nexops.public_scans where domain=%s and status in ('queued','running')", (host,)).fetchone()[0]
             if active >= _positive_limit("PUBLIC_SCAN_DOMAIN_CONCURRENCY", 1, 100):
                 raise HTTPException(409, "A scan for this website is already in progress.")
-            db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,status,steps,request_id) "
-                "values(%s,%s,%s,%s,%s,'queued',%s,%s)",
-                (token_hash,url,host,ip_hash,intent,Jsonb([{"id":"queued","label":"Waiting for the free scan worker","status":"queued"}]),request_id))
+            db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,request_text,selected_tools,tool_inputs,status,steps,request_id) "
+                "values(%s,%s,%s,%s,%s,%s,%s,%s,'queued',%s,%s)",
+                (token_hash,url,host,ip_hash,intent,request_text,selected,Jsonb({"competitor_urls":competitor_urls,"keyword_csv":keyword_csv,"skip_competitors":skip_competitors}),Jsonb([{"id":"queued","label":"Waiting for the free scan worker","status":"queued"}]),request_id))
             return {"status":"queued","cached":False,"created_at":datetime.now(timezone.utc),"token_hash":token_hash}
 
 
 def _get_scan(token_hash: str):
     with _db() as db:
-        row = db.execute("select status,steps,result,files,created_at,expires_at from nexops.public_scans "
+        row = db.execute("select status,steps,result,files,created_at,expires_at,tool_runs,selected_tools from nexops.public_scans "
                          "where token_hash=%s and expires_at>now()", (token_hash,)).fetchone()
     if not row:
         return None
-    status, steps, result, files, created, expires = row
-    return {"status":status,"steps":steps or [],"result":result,"files":files or {},"created_at":created,"expires_at":expires}
+    status, steps, result, files, created, expires, tool_runs, selected_tools = row
+    return {"status":status,"steps":steps or [],"result":result,"files":files or {},"tool_runs":tool_runs or [],"selected_tools":selected_tools or [],"created_at":created,"expires_at":expires}
 
 
-def _progress(token_hash: str, step: str, label: str):
+def _progress(token_hash: str, step: str, status: str, reason: str):
     with _db() as db:
-        db.execute("update nexops.public_scans set steps=steps||%s,updated_at=now() where token_hash=%s and status='running'",
-                   (Jsonb([{"id":step,"label":label,"status":"succeeded","recorded_at":datetime.now(timezone.utc).isoformat()}]),token_hash))
+        event = Jsonb([{"id":step,"label":reason,"status":status,"reason":reason,"recorded_at":datetime.now(timezone.utc).isoformat()}])
+        db.execute("update nexops.public_scans set steps=steps||%s,tool_runs=case when %s='running' then tool_runs else tool_runs||%s end,updated_at=now() where token_hash=%s and status='running'",
+                   (event, status, Jsonb([{"id":step,"status":status,"reason":reason}]), token_hash))
 
 
 def _claim_scan():
     with _db() as db:
         with db.transaction():
-            row = db.execute("select token_hash,target_url,intent from nexops.public_scans where status='queued' "
+            row = db.execute("select token_hash,target_url,intent,request_text,selected_tools,tool_inputs from nexops.public_scans where status='queued' "
                 "order by created_at limit 1 for update skip locked").fetchone()
             if not row:
                 db.execute("delete from nexops.public_scans where expires_at<now()")
@@ -226,11 +248,11 @@ def _claim_scan():
             return row
 
 
-def _finish_scan(token_hash: str, status: str, result=None, files=None):
+def _finish_scan(token_hash: str, status: str, result=None, files=None, tool_runs=None):
     with _db() as db:
-        db.execute("update nexops.public_scans set status=%s,result=%s,files=%s,updated_at=now(),expires_at=now()+(%s * interval '1 hour') "
+        db.execute("update nexops.public_scans set status=%s,result=%s,files=%s,tool_runs=%s,updated_at=now(),expires_at=now()+(%s * interval '1 hour') "
                    "where token_hash=%s and status='running'",
-                   (status,Jsonb(result) if result is not None else None,Jsonb(files or {}),RESULT_TTL_HOURS,token_hash))
+                   (status,Jsonb(result) if result is not None else None,Jsonb(files or {}),Jsonb(tool_runs or []),RESULT_TTL_HOURS,token_hash))
 
 
 @router.post("")
@@ -250,7 +272,12 @@ async def create_scan(body: ScanRequest, request: Request):
     token = _scan_token(ip_hash, request_id)
     token_hash = _hash(token)
     try:
-        created = await asyncio.to_thread(_create_scan,url,host,ip_hash,token_hash,body.intent,request_id)
+        selected = route_tools(body.request_text, body.intent, body.tool_ids)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    try:
+        created = await asyncio.to_thread(_create_scan,url,host,ip_hash,token_hash,body.intent,request_id,
+            body.request_text, selected, body.competitor_urls, body.keyword_csv, body.skip_competitors)
     except HTTPException:
         raise
     except Exception:
@@ -271,6 +298,8 @@ async def get_scan(token: str):
     if not scan:
         raise HTTPException(404,"Scan not found or expired.")
     output = {key:scan[key] for key in ("status","steps","created_at","expires_at")}
+    output["tools"] = scan["tool_runs"]
+    output["selected_tools"] = scan["selected_tools"]
     if scan["status"] == "succeeded":
         output["result"] = scan["result"]
         output["files"] = [{"name":name,"content_type":value[0]} for name,value in scan["files"].items()]
@@ -329,20 +358,35 @@ async def serve_public_scans():
             if not job:
                 await asyncio.sleep(3)
                 continue
-            token_hash, url, intent = job
-            _progress(token_hash,"plan","Prepared a read-only scan: inspect pages, index files and links")
-            _progress(token_hash,"crawl","Checking robots.txt, sitemap and up to 10 public pages")
-            result = await asyncio.wait_for(run_public_crawl(url,intent),timeout=SCAN_TIMEOUT_SECONDS)
-            _progress(token_hash,"analyze","Checked titles, descriptions, headings, canonicals, structured data and links")
-            _progress(token_hash,"files","Generated reviewable technical files")
-            _finish_scan(token_hash,"succeeded",result["summary"],result["files"])
+            token_hash, url, intent, request_text, selected_tools, inputs = job
+            context = PublicToolContext(url=url, request_text=request_text,
+                competitor_urls=(inputs or {}).get("competitor_urls", []), keyword_csv=(inputs or {}).get("keyword_csv", ""),
+                skip_competitors=bool((inputs or {}).get("skip_competitors", False)))
+            async def progress(tool_id: str, status: str, reason: str):
+                await asyncio.to_thread(_progress, token_hash, tool_id, status, reason)
+            runs = await asyncio.wait_for(run_tools(selected_tools, context, progress), timeout=SCAN_TIMEOUT_SECONDS)
+            bundle = await context.site_bundle() if any(item != "keywords" for item in selected_tools) else None
+            summary = bundle["summary"] if bundle else {"origin": url, "pages_scanned": 0, "robots_txt_available": False,
+                "sitemap_found": False, "response_time_ms": None, "response_time_p75_ms": None,
+                "core_web_vitals": "not measured by this tool selection", "findings": [], "pages": []}
+            audit = next((item for item in runs if item.id == "audit" and item.status == "succeeded"), None)
+            if audit:
+                summary["ranked_findings"] = audit.data.get("ranked_findings", [])
+            summary["request_focus"] = intent
+            result = {**summary, "tool_runs": [item.as_dict() for item in runs], "selected_tools": selected_tools}
+            files = bundle["files"] if bundle and "seo_files" in selected_tools else {}
+            if "seo_files" in selected_tools:
+                files.update(context.generated_files)
+            all_failed = bool(runs) and all(item.status == "failed" for item in runs)
+            _finish_scan(token_hash,"failed" if all_failed else "succeeded",result,files,
+                         [item.as_dict() for item in runs])
         except asyncio.CancelledError:
             raise
         except Exception as error:
             # Error details can include target data; keep logs to exception class only.
             if "token_hash" in locals():
                 try:
-                    _progress(token_hash,"failed","Scan stopped safely. Retry the request.")
+                    _progress(token_hash,"worker","failed","Scan stopped safely. Retry the request.")
                     _finish_scan(token_hash,"failed")
                 except Exception:
                     pass
