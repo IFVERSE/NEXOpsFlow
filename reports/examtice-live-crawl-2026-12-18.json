@@ -1,0 +1,759 @@
+{
+  "source": "Live Examtice site crawl using NEXOpsFlow open-source crawler",
+  "retrieved_at": "2026-12-18T12:01:07+00:00",
+  "scope": {
+    "start_url": "https://examtice.com/exams/6a03134b46e9a202c00bd473",
+    "max_pages": 12,
+    "concurrency": 2,
+    "render": "never",
+    "robots_checked": true,
+    "ownership_override": "one-time user-authorized public crawl; no DNS record changed"
+  },
+  "crawl": {
+    "origin": "https://www.examtice.com",
+    "start": "https://www.examtice.com/exams/6a03134b46e9a202c00bd473",
+    "pages": {
+      "https://www.examtice.com/exams/6a03134b46e9a202c00bd473": {
+        "status": 200,
+        "ms": 832,
+        "chain": [],
+        "final": "https://www.examtice.com/exams/6a03134b46e9a202c00bd473",
+        "x_robots": "",
+        "title": "Independent National Electoral Commission (INEC) - Examtice",
+        "description": "The INEC entrance examination assesses candidates’ aptitude, integrity, and readiness for electoral duties. It typically includes objective questions on…",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "https://www.examtice.com/exams/independent-national-electoral-commission-inec",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 7,
+        "text": "Independent National Electoral Commission (INEC) - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/": {
+        "status": 200,
+        "ms": 1118,
+        "chain": [],
+        "final": "https://www.examtice.com/",
+        "x_robots": "",
+        "title": "Examtice - Prepare Smarter, Pass with Confidence",
+        "description": "Practice real past questions, track your progress and build the skills to ace WAEC, JAMB, Civil Service and more.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "https://www.examtice.com",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 7,
+        "text": "Examtice - Prepare Smarter, Pass with Confidence",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/about": {
+        "status": 200,
+        "ms": 754,
+        "chain": [],
+        "final": "https://www.examtice.com/about",
+        "x_robots": "",
+        "title": "About Us - Examtice",
+        "description": "Learn about Examtice - our story, mission, and vision to help learners prepare smarter with intelligent practice tests and adaptive learning.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 4,
+        "text": "About Us - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/affiliates": {
+        "status": 200,
+        "ms": 701,
+        "chain": [],
+        "final": "https://www.examtice.com/affiliates",
+        "x_robots": "",
+        "title": "Affiliate Program - Examtice",
+        "description": "Join the Examtice affiliate program. Earn generous commissions promoting the #1 exam preparation platform.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 4,
+        "text": "Affiliate Program - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/blog": {
+        "status": 200,
+        "ms": 712,
+        "chain": [],
+        "final": "https://www.examtice.com/blog",
+        "x_robots": "",
+        "title": "Blog - Examtice",
+        "description": "Exam tips, study guides, platform updates, and student success stories from the Examtice blog.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 3,
+        "text": "Blog - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/contact": {
+        "status": 200,
+        "ms": 647,
+        "chain": [],
+        "final": "https://www.examtice.com/contact",
+        "x_robots": "",
+        "title": "Contact Us - Examtice",
+        "description": "Get in touch with the Examtice team. Send us a message, email info@examtice.com, start a WhatsApp chat, or call +234 812 700 0020.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 4,
+        "text": "Contact Us - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/exams": {
+        "status": 200,
+        "ms": 591,
+        "chain": [],
+        "final": "https://www.examtice.com/exams",
+        "x_robots": "",
+        "title": "All Exams - Examtice",
+        "description": "Explore all exams on Examtice. Practice for JAMB, WAEC, IELTS, NECO, and more with thousands of real questions.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 4,
+        "text": "All Exams - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/cookie-policy": {
+        "status": 200,
+        "ms": 702,
+        "chain": [],
+        "final": "https://www.examtice.com/cookie-policy",
+        "x_robots": "",
+        "title": "Cookie Policy - Examtice",
+        "description": "How Examtice uses cookies, local storage, and similar technologies across the website and dashboard.",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 4,
+        "text": "Cookie Policy - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/exams/basic-education-certificate-examination-bece": {
+        "status": 200,
+        "ms": 683,
+        "chain": [],
+        "final": "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+        "x_robots": "",
+        "title": "Basic Education Certificate Examination (BECE) - Examtice",
+        "description": "The Basic Education Certificate Examination (BECE) is the final examination for Junior Secondary School students in Nigeria and serves as a requirement…",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 7,
+        "text": "Basic Education Certificate Examination (BECE) - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/exams/british-council-ielts": {
+        "status": 200,
+        "ms": 643,
+        "chain": [],
+        "final": "https://www.examtice.com/exams/british-council-ielts",
+        "x_robots": "",
+        "title": "British Council IELTS - Examtice",
+        "description": "The British Council IELTS is an internationally recognized English language test that assesses listening, reading, writing, and speaking skills for…",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "https://www.examtice.com/exams/british-council-ielts",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 5,
+        "text": "British Council IELTS - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin": {
+        "status": 200,
+        "ms": 698,
+        "chain": [],
+        "final": "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+        "x_robots": "",
+        "title": "Chartered Insurance Institute of Nigeria (CIIN) - Examtice",
+        "description": "CIIN Professional Examination certifies professionals in insurance, risk management, underwriting, claims, and related fields in Nigeria. Track your…",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 8,
+        "text": "Chartered Insurance Institute of Nigeria (CIIN) - Examtice",
+        "has_root_app": false
+      },
+      "https://www.examtice.com/exams/civil-and-public-service-exams": {
+        "status": 200,
+        "ms": 657,
+        "chain": [],
+        "final": "https://www.examtice.com/exams/civil-and-public-service-exams",
+        "x_robots": "",
+        "title": "Civil and Public Service Exams - Examtice",
+        "description": "Civil and Public Service Exams are competitive examinations conducted to recruit qualified candidates into government ministries, departments, agencies…",
+        "robots": "",
+        "viewport": "width=device-width, initial-scale=1, viewport-fit=cover",
+        "canonical": "https://www.examtice.com/exams/civil-and-public-service-exams",
+        "h1": [],
+        "headings": [],
+        "lang": "en",
+        "images_missing_alt": 0,
+        "schema": [
+          "Organization"
+        ],
+        "bad_jsonld": 0,
+        "links": [],
+        "scripted": true,
+        "words": 7,
+        "text": "Civil and Public Service Exams - Examtice",
+        "has_root_app": false
+      }
+    },
+    "robots_ok": true,
+    "ai_crawler_access": {
+      "policy_source": "robots.txt",
+      "policy_available": true,
+      "checked_paths": [
+        "/"
+      ],
+      "crawlers": [
+        {
+          "agent": "GPTBot",
+          "provider": "OpenAI",
+          "purpose": "training crawl policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": false
+            }
+          ]
+        },
+        {
+          "agent": "OAI-SearchBot",
+          "provider": "OpenAI",
+          "purpose": "search crawl policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": true
+            }
+          ]
+        },
+        {
+          "agent": "ClaudeBot",
+          "provider": "Anthropic",
+          "purpose": "training crawl policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": false
+            }
+          ]
+        },
+        {
+          "agent": "Claude-SearchBot",
+          "provider": "Anthropic",
+          "purpose": "search crawl policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": true
+            }
+          ]
+        },
+        {
+          "agent": "PerplexityBot",
+          "provider": "Perplexity",
+          "purpose": "search crawl policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": true
+            }
+          ]
+        },
+        {
+          "agent": "Google-Extended",
+          "provider": "Google",
+          "purpose": "extended use policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": false
+            }
+          ]
+        },
+        {
+          "agent": "Amazonbot",
+          "provider": "Amazon",
+          "purpose": "crawl policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": false
+            }
+          ]
+        },
+        {
+          "agent": "Applebot-Extended",
+          "provider": "Apple",
+          "purpose": "extended use policy",
+          "paths": [
+            {
+              "path": "/",
+              "allowed": false
+            }
+          ]
+        }
+      ],
+      "limitations": "Declared robots rules only; this does not verify crawler identity, actual crawling, indexing, or AI citations."
+    },
+    "failed_maps": [],
+    "maps_pending": false,
+    "sitemap_ok": true,
+    "sitemap_urls": [
+      "https://www.examtice.com/",
+      "https://www.examtice.com/about",
+      "https://www.examtice.com/affiliates",
+      "https://www.examtice.com/blog",
+      "https://www.examtice.com/contact",
+      "https://www.examtice.com/cookie-policy",
+      "https://www.examtice.com/exams",
+      "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+      "https://www.examtice.com/exams/british-council-ielts",
+      "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+      "https://www.examtice.com/exams/civil-and-public-service-exams",
+      "https://www.examtice.com/exams/faan-promotional-exam",
+      "https://www.examtice.com/exams/federal-civil-service-commission-fcsc-recruitment-examination",
+      "https://www.examtice.com/exams/federal-road-safety-corps-frsc-recruitment-exam",
+      "https://www.examtice.com/exams/federal-teachers-scheme-fts-recruitment-examination",
+      "https://www.examtice.com/exams/independent-corrupt-practices-and-other-related-offences-commission-icpc-recruitment-examination",
+      "https://www.examtice.com/exams/independent-national-electoral-commission-inec",
+      "https://www.examtice.com/exams/institute-of-chartered-accountants-of-nigeria-ican",
+      "https://www.examtice.com/exams/jamb-utme-novels",
+      "https://www.examtice.com/exams/joint-universities-preliminary-examinations-board",
+      "https://www.examtice.com/exams/n-power",
+      "https://www.examtice.com/exams/national-common-entrance-examination-ncee",
+      "https://www.examtice.com/exams/national-drug-law-enforcement-agency-ndlea",
+      "https://www.examtice.com/exams/national-examination-council-neco-ssce",
+      "https://www.examtice.com/exams/nigeria-immigration-service-nis-recruitment-examination",
+      "https://www.examtice.com/exams/nigeria-police-force-npf-recruitment-examination",
+      "https://www.examtice.com/exams/nigerian-air-force-naf-recruitment-exam",
+      "https://www.examtice.com/exams/nigerian-army-direct-short-service-commission-dssc-examination",
+      "https://www.examtice.com/exams/nigerian-army-recruitment-exam",
+      "https://www.examtice.com/exams/nigerian-army-short-service-commission-ssc-exam",
+      "https://www.examtice.com/exams/nigerian-correctional-service-prison",
+      "https://www.examtice.com/exams/nigerian-current-affairs-examination",
+      "https://www.examtice.com/exams/nigerian-customs-service-ncs-exam",
+      "https://www.examtice.com/exams/nigerian-defence-academy-nda-entrance-examination",
+      "https://www.examtice.com/exams/nigerian-navy-basic-training-school-nnbts-recruitment-examination",
+      "https://www.examtice.com/exams/nigerian-navy-secondary-schools-nnss-entrance-examination",
+      "https://www.examtice.com/exams/nursing-and-midwifery-council-of-nigeria",
+      "https://www.examtice.com/exams/pharmacy-council-of-nigeria-pcn",
+      "https://www.examtice.com/exams/post-utme",
+      "https://www.examtice.com/exams/professional-and-linguistic-assessments-board-plab",
+      "https://www.examtice.com/exams/scholastic-assesment-test",
+      "https://www.examtice.com/exams/teachers-registration-council-of-nigeria-trcn",
+      "https://www.examtice.com/exams/the-interim-joint-matriculation-board-ijmb",
+      "https://www.examtice.com/exams/the-nigerian-law-school-nls",
+      "https://www.examtice.com/exams/university-of-abuja-teaching-hospital-schoolof-nursing-entrance-examination",
+      "https://www.examtice.com/exams/utme-jamb",
+      "https://www.examtice.com/exams/west-africa-examination-council-waec",
+      "https://www.examtice.com/faq",
+      "https://www.examtice.com/guide",
+      "https://www.examtice.com/practice",
+      "https://www.examtice.com/practice/test/basic-education-certificate-examination-bece-past-questions?class=general",
+      "https://www.examtice.com/practice/test/civil-and-public-service-exams-past-questions?class=general",
+      "https://www.examtice.com/practice/test/faan-promotional-exam-past-questions?class=general",
+      "https://www.examtice.com/practice/test/federal-civil-service-commission-fcsc-recruitment-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/federal-road-safety-corps-frsc-recruitment-exam-past-questions?class=general",
+      "https://www.examtice.com/practice/test/federal-teachers-scheme-fts-recruitment-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/independent-corrupt-practices-and-other-related-offences-commission-icpc-recruitment-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/independent-national-electoral-commission-inec-past-questions?class=general",
+      "https://www.examtice.com/practice/test/institute-of-chartered-accountants-of-nigeria-ican-past-questions?class=general",
+      "https://www.examtice.com/practice/test/jamb-utme-novels-past-questions?class=general",
+      "https://www.examtice.com/practice/test/joint-universities-preliminary-examinations-board-past-questions?class=art-class",
+      "https://www.examtice.com/practice/test/n-power-past-questions?class=general",
+      "https://www.examtice.com/practice/test/national-common-entrance-examination-ncee-past-questions?class=general",
+      "https://www.examtice.com/practice/test/national-drug-law-enforcement-agency-ndlea-past-questions?class=general",
+      "https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=art-class",
+      "https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=commercial-class",
+      "https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=science-class-engineering-focus",
+      "https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=science-class-medical-focus",
+      "https://www.examtice.com/practice/test/nigeria-immigration-service-nis-recruitment-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigeria-police-force-npf-recruitment-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-air-force-naf-recruitment-exam-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-army-direct-short-service-commission-dssc-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-army-recruitment-exam-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-army-short-service-commission-ssc-exam-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-correctional-service-prison-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-customs-service-ncs-exam-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-defence-academy-nda-entrance-examination-past-questions?class=commercial-class",
+      "https://www.examtice.com/practice/test/nigerian-defence-academy-nda-entrance-examination-past-questions?class=science-class-engineering-focus",
+      "https://www.examtice.com/practice/test/nigerian-navy-basic-training-school-nnbts-recruitment-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nigerian-navy-secondary-schools-nnss-entrance-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/nursing-and-midwifery-council-of-nigeria-past-questions?class=general",
+      "https://www.examtice.com/practice/test/pharmacy-council-of-nigeria-pcn-past-questions?class=general",
+      "https://www.examtice.com/practice/test/post-utme-past-questions?class=arts-and-humanities-law-masscom-etc",
+      "https://www.examtice.com/practice/test/post-utme-past-questions?class=engineering-and-technology-mechanical-chemical-mechatronics-computing-electrical",
+      "https://www.examtice.com/practice/test/post-utme-past-questions?class=medical-and-health-sciences-mbbs-pharm-biochem-microbiology-anatomy-radiography-etc",
+      "https://www.examtice.com/practice/test/professional-and-linguistic-assessments-board-plab-past-questions?class=general",
+      "https://www.examtice.com/practice/test/scholastic-assesment-test-past-questions?class=general",
+      "https://www.examtice.com/practice/test/teachers-registration-council-of-nigeria-trcn-past-questions?class=general",
+      "https://www.examtice.com/practice/test/the-nigerian-law-school-nls-past-questions?class=general",
+      "https://www.examtice.com/practice/test/university-of-abuja-teaching-hospital-schoolof-nursing-entrance-examination-past-questions?class=general",
+      "https://www.examtice.com/practice/test/utme-jamb-past-questions?class=arts-and-humanities-law-masscom-etc",
+      "https://www.examtice.com/practice/test/utme-jamb-past-questions?class=engineering-and-technology-mechanical-chemical-mechatronics-computing-electrical",
+      "https://www.examtice.com/practice/test/utme-jamb-past-questions?class=medical-and-health-sciences-mbbs-pharm-biochem-microbiology-anatomy-radiography-etc",
+      "https://www.examtice.com/practice/test/utme-jamb-past-questions?class=social-and-management-sciences-acct-banking-and-finance-bus-admin-pol-science-econs-soc-phys-etc",
+      "https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=art-class",
+      "https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=commercial-class",
+      "https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=science-class-engineering-focus",
+      "https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=science-class-medical-focus",
+      "https://www.examtice.com/privacy-policy",
+      "https://www.examtice.com/terms-of-service"
+    ],
+    "disallowed": [],
+    "limit_hit": true,
+    "rendered": 0,
+    "render_error": null
+  },
+  "findings": [
+    {
+      "code": "h1",
+      "severity": "medium",
+      "effort": 1,
+      "urls": [
+        "https://www.examtice.com/",
+        "https://www.examtice.com/about",
+        "https://www.examtice.com/affiliates",
+        "https://www.examtice.com/blog",
+        "https://www.examtice.com/contact",
+        "https://www.examtice.com/cookie-policy",
+        "https://www.examtice.com/exams",
+        "https://www.examtice.com/exams/6a03134b46e9a202c00bd473",
+        "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+        "https://www.examtice.com/exams/british-council-ielts",
+        "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+        "https://www.examtice.com/exams/civil-and-public-service-exams"
+      ],
+      "explanation": "Page has no H1, or more than one.",
+      "recommendation": "Use one H1 that states the page topic.",
+      "confidence": 0.95,
+      "impact": 1.0,
+      "priority": 2.85
+    },
+    {
+      "code": "missing_canonical",
+      "severity": "medium",
+      "effort": 1,
+      "urls": [
+        "https://www.examtice.com/about",
+        "https://www.examtice.com/affiliates",
+        "https://www.examtice.com/blog",
+        "https://www.examtice.com/contact",
+        "https://www.examtice.com/cookie-policy",
+        "https://www.examtice.com/exams"
+      ],
+      "explanation": "No canonical URL.",
+      "recommendation": "Add a self-referencing canonical.",
+      "confidence": 0.95,
+      "impact": 1.0,
+      "priority": 1.99
+    },
+    {
+      "code": "orphan",
+      "severity": "medium",
+      "effort": 2,
+      "urls": [
+        "https://www.examtice.com/",
+        "https://www.examtice.com/about",
+        "https://www.examtice.com/affiliates",
+        "https://www.examtice.com/blog",
+        "https://www.examtice.com/contact",
+        "https://www.examtice.com/cookie-policy",
+        "https://www.examtice.com/exams",
+        "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+        "https://www.examtice.com/exams/british-council-ielts",
+        "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+        "https://www.examtice.com/exams/civil-and-public-service-exams"
+      ],
+      "explanation": "In the sitemap but no crawled page links to it.",
+      "recommendation": "Add an internal link.",
+      "confidence": 0.95,
+      "impact": 1.0,
+      "priority": 1.35
+    },
+    {
+      "code": "thin_content",
+      "severity": "medium",
+      "effort": 4,
+      "urls": [
+        "https://www.examtice.com/",
+        "https://www.examtice.com/about",
+        "https://www.examtice.com/affiliates",
+        "https://www.examtice.com/blog",
+        "https://www.examtice.com/contact",
+        "https://www.examtice.com/cookie-policy",
+        "https://www.examtice.com/exams",
+        "https://www.examtice.com/exams/6a03134b46e9a202c00bd473",
+        "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+        "https://www.examtice.com/exams/british-council-ielts",
+        "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+        "https://www.examtice.com/exams/civil-and-public-service-exams"
+      ],
+      "explanation": "Fewer than 150 words of main text.",
+      "recommendation": "Expand with genuinely useful content, or consolidate.",
+      "confidence": 0.7,
+      "impact": 1.0,
+      "priority": 0.52
+    },
+    {
+      "code": "canonical_elsewhere",
+      "severity": "low",
+      "effort": 1,
+      "urls": [
+        "https://www.examtice.com/exams/6a03134b46e9a202c00bd473"
+      ],
+      "explanation": "Canonical points to another URL.",
+      "recommendation": "Confirm this is intentional.",
+      "confidence": 0.95,
+      "impact": 1.0,
+      "priority": 0.43
+    },
+    {
+      "code": "not_in_sitemap",
+      "severity": "low",
+      "effort": 1,
+      "urls": [
+        "https://www.examtice.com/exams/6a03134b46e9a202c00bd473"
+      ],
+      "explanation": "Indexable page missing from the sitemap.",
+      "recommendation": "Add it to the sitemap.",
+      "confidence": 0.95,
+      "impact": 1.0,
+      "priority": 0.43
+    }
+  ],
+  "proposed_changes": [
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/",
+      "content": "<h1>Home</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/about",
+      "content": "<h1>About</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/affiliates",
+      "content": "<h1>Affiliates</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/blog",
+      "content": "<h1>Blog</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/contact",
+      "content": "<h1>Contact</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/cookie-policy",
+      "content": "<h1>Cookie Policy</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/exams",
+      "content": "<h1>Exams</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/exams/6a03134b46e9a202c00bd473",
+      "content": "<h1>6A03134B46E9A202C00Bd473</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/exams/basic-education-certificate-examination-bece",
+      "content": "<h1>Basic Education Certificate Examination Bece</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/exams/british-council-ielts",
+      "content": "<h1>British Council Ielts</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin",
+      "content": "<h1>Chartered Insurance Institute Of Nigeria Ciin</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "h1",
+      "target": "https://www.examtice.com/exams/civil-and-public-service-exams",
+      "content": "<h1>Civil And Public Service Exams</h1>",
+      "review_note": "Use one descriptive heading. Replace duplicate headings rather than adding a second H1."
+    },
+    {
+      "code": "missing_canonical",
+      "target": "https://www.examtice.com/about",
+      "content": "<link rel=\"canonical\" href=\"https://www.examtice.com/about\">",
+      "review_note": ""
+    },
+    {
+      "code": "missing_canonical",
+      "target": "https://www.examtice.com/affiliates",
+      "content": "<link rel=\"canonical\" href=\"https://www.examtice.com/affiliates\">",
+      "review_note": ""
+    },
+    {
+      "code": "missing_canonical",
+      "target": "https://www.examtice.com/blog",
+      "content": "<link rel=\"canonical\" href=\"https://www.examtice.com/blog\">",
+      "review_note": ""
+    },
+    {
+      "code": "missing_canonical",
+      "target": "https://www.examtice.com/contact",
+      "content": "<link rel=\"canonical\" href=\"https://www.examtice.com/contact\">",
+      "review_note": ""
+    },
+    {
+      "code": "missing_canonical",
+      "target": "https://www.examtice.com/cookie-policy",
+      "content": "<link rel=\"canonical\" href=\"https://www.examtice.com/cookie-policy\">",
+      "review_note": ""
+    },
+    {
+      "code": "missing_canonical",
+      "target": "https://www.examtice.com/exams",
+      "content": "<link rel=\"canonical\" href=\"https://www.examtice.com/exams\">",
+      "review_note": ""
+    },
+    {
+      "code": "not_in_sitemap",
+      "target": "https://www.examtice.com/sitemap.xml",
+      "content": "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<urlset xmlns=\"http://www.sitemaps.org/schemas/sitemap/0.9\">\n  <url><loc>https://www.examtice.com/</loc></url>\n  <url><loc>https://www.examtice.com/about</loc></url>\n  <url><loc>https://www.examtice.com/affiliates</loc></url>\n  <url><loc>https://www.examtice.com/blog</loc></url>\n  <url><loc>https://www.examtice.com/contact</loc></url>\n  <url><loc>https://www.examtice.com/cookie-policy</loc></url>\n  <url><loc>https://www.examtice.com/exams</loc></url>\n  <url><loc>https://www.examtice.com/exams/6a03134b46e9a202c00bd473</loc></url>\n  <url><loc>https://www.examtice.com/exams/basic-education-certificate-examination-bece</loc></url>\n  <url><loc>https://www.examtice.com/exams/british-council-ielts</loc></url>\n  <url><loc>https://www.examtice.com/exams/chartered-insurance-institute-of-nigeria-ciin</loc></url>\n  <url><loc>https://www.examtice.com/exams/civil-and-public-service-exams</loc></url>\n  <url><loc>https://www.examtice.com/exams/faan-promotional-exam</loc></url>\n  <url><loc>https://www.examtice.com/exams/federal-civil-service-commission-fcsc-recruitment-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/federal-road-safety-corps-frsc-recruitment-exam</loc></url>\n  <url><loc>https://www.examtice.com/exams/federal-teachers-scheme-fts-recruitment-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/independent-corrupt-practices-and-other-related-offences-commission-icpc-recruitment-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/independent-national-electoral-commission-inec</loc></url>\n  <url><loc>https://www.examtice.com/exams/institute-of-chartered-accountants-of-nigeria-ican</loc></url>\n  <url><loc>https://www.examtice.com/exams/jamb-utme-novels</loc></url>\n  <url><loc>https://www.examtice.com/exams/joint-universities-preliminary-examinations-board</loc></url>\n  <url><loc>https://www.examtice.com/exams/n-power</loc></url>\n  <url><loc>https://www.examtice.com/exams/national-common-entrance-examination-ncee</loc></url>\n  <url><loc>https://www.examtice.com/exams/national-drug-law-enforcement-agency-ndlea</loc></url>\n  <url><loc>https://www.examtice.com/exams/national-examination-council-neco-ssce</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigeria-immigration-service-nis-recruitment-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigeria-police-force-npf-recruitment-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-air-force-naf-recruitment-exam</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-army-direct-short-service-commission-dssc-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-army-recruitment-exam</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-army-short-service-commission-ssc-exam</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-correctional-service-prison</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-current-affairs-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-customs-service-ncs-exam</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-defence-academy-nda-entrance-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-navy-basic-training-school-nnbts-recruitment-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nigerian-navy-secondary-schools-nnss-entrance-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/nursing-and-midwifery-council-of-nigeria</loc></url>\n  <url><loc>https://www.examtice.com/exams/pharmacy-council-of-nigeria-pcn</loc></url>\n  <url><loc>https://www.examtice.com/exams/post-utme</loc></url>\n  <url><loc>https://www.examtice.com/exams/professional-and-linguistic-assessments-board-plab</loc></url>\n  <url><loc>https://www.examtice.com/exams/scholastic-assesment-test</loc></url>\n  <url><loc>https://www.examtice.com/exams/teachers-registration-council-of-nigeria-trcn</loc></url>\n  <url><loc>https://www.examtice.com/exams/the-interim-joint-matriculation-board-ijmb</loc></url>\n  <url><loc>https://www.examtice.com/exams/the-nigerian-law-school-nls</loc></url>\n  <url><loc>https://www.examtice.com/exams/university-of-abuja-teaching-hospital-schoolof-nursing-entrance-examination</loc></url>\n  <url><loc>https://www.examtice.com/exams/utme-jamb</loc></url>\n  <url><loc>https://www.examtice.com/exams/west-africa-examination-council-waec</loc></url>\n  <url><loc>https://www.examtice.com/faq</loc></url>\n  <url><loc>https://www.examtice.com/guide</loc></url>\n  <url><loc>https://www.examtice.com/practice</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/basic-education-certificate-examination-bece-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/civil-and-public-service-exams-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/faan-promotional-exam-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/federal-civil-service-commission-fcsc-recruitment-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/federal-road-safety-corps-frsc-recruitment-exam-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/federal-teachers-scheme-fts-recruitment-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/independent-corrupt-practices-and-other-related-offences-commission-icpc-recruitment-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/independent-national-electoral-commission-inec-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/institute-of-chartered-accountants-of-nigeria-ican-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/jamb-utme-novels-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/joint-universities-preliminary-examinations-board-past-questions?class=art-class</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/n-power-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/national-common-entrance-examination-ncee-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/national-drug-law-enforcement-agency-ndlea-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=art-class</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=commercial-class</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=science-class-engineering-focus</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/national-examination-council-neco-ssce-past-questions?class=science-class-medical-focus</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigeria-immigration-service-nis-recruitment-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigeria-police-force-npf-recruitment-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-air-force-naf-recruitment-exam-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-army-direct-short-service-commission-dssc-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-army-recruitment-exam-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-army-short-service-commission-ssc-exam-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-correctional-service-prison-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-customs-service-ncs-exam-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-defence-academy-nda-entrance-examination-past-questions?class=commercial-class</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-defence-academy-nda-entrance-examination-past-questions?class=science-class-engineering-focus</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-navy-basic-training-school-nnbts-recruitment-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nigerian-navy-secondary-schools-nnss-entrance-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/nursing-and-midwifery-council-of-nigeria-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/pharmacy-council-of-nigeria-pcn-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/post-utme-past-questions?class=arts-and-humanities-law-masscom-etc</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/post-utme-past-questions?class=engineering-and-technology-mechanical-chemical-mechatronics-computing-electrical</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/post-utme-past-questions?class=medical-and-health-sciences-mbbs-pharm-biochem-microbiology-anatomy-radiography-etc</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/professional-and-linguistic-assessments-board-plab-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/scholastic-assesment-test-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/teachers-registration-council-of-nigeria-trcn-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/the-nigerian-law-school-nls-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/university-of-abuja-teaching-hospital-schoolof-nursing-entrance-examination-past-questions?class=general</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/utme-jamb-past-questions?class=arts-and-humanities-law-masscom-etc</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/utme-jamb-past-questions?class=engineering-and-technology-mechanical-chemical-mechatronics-computing-electrical</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/utme-jamb-past-questions?class=medical-and-health-sciences-mbbs-pharm-biochem-microbiology-anatomy-radiography-etc</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/utme-jamb-past-questions?class=social-and-management-sciences-acct-banking-and-finance-bus-admin-pol-science-econs-soc-phys-etc</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=art-class</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=commercial-class</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=science-class-engineering-focus</loc></url>\n  <url><loc>https://www.examtice.com/practice/test/west-africa-examination-council-waec-past-questions?class=science-class-medical-focus</loc></url>\n  <url><loc>https://www.examtice.com/privacy-policy</loc></url>\n  <url><loc>https://www.examtice.com/terms-of-service</loc></url>\n</urlset>\n",
+      "review_note": "Remove private or login pages before publishing."
+    }
+  ]
+}

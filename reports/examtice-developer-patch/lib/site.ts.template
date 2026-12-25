@@ -1,0 +1,10 @@
+// Confirm the preferred host's live redirect before changing this default.
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? 'https://www.examtice.com').replace(/\/$/, '');
+export const SITE_NAME = 'Examtice';
+export const SITE_TAGLINE = 'Prepare. Practise. Excel!';
+export const ORGANIZATION_ID = `${SITE_URL}/#organization`;
+export const WEBSITE_ID = `${SITE_URL}/#website`;
+
+export function absoluteUrl(path: string): string {
+  return `${SITE_URL}${path.startsWith('/') ? path : `/${path}`}`;
+}

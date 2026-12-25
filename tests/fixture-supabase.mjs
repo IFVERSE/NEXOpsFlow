@@ -152,9 +152,25 @@ const server = createServer(async (request, response) => {
         case '/rest/v1/rpc/admin_directory':
           return (await tx.query('select admin_directory($1) as directory', [input.tenant])).rows[0].directory;
         case '/rest/v1/organization_memberships':
-          return (await tx.query(`select organization_id from public.organization_memberships
-            where ($1::text is null or role=$1) and ($2::uuid is null or organization_id=$2) limit $3`,
-          [eq(url,'role'),eq(url,'organization_id'),limit])).rows;
+          {
+          const rows = (await tx.query(`select organization_id,role from public.organization_memberships
+            where user_id=$1 and ($2::text is null or role=$2) and ($3::uuid is null or organization_id=$3) limit $4`,
+          [eq(url,'user_id'),eq(url,'role'),eq(url,'organization_id'),limit])).rows;
+          return request.headers.accept?.includes('vnd.pgrst.object') ? rows[0] ?? null : rows;
+          }
+        case '/rest/v1/studio_tasks': {
+          const rows = (await tx.query(`select t.id,t.created_by,t.title,t.description,t.workspace_key,t.status,
+            t.due_date,t.draft,t.version,t.submitted_at,t.completed_at,
+            coalesce((select json_agg(json_build_object('id',h.id,'label',h.label,'note',h.note,
+              'content',h.content,'occurred_at',h.occurred_at) order by h.id desc)
+              from public.studio_history h where h.task_id=t.id),'[]'::json) as studio_history
+            from public.studio_tasks t where t.organization_id=$1 and ($2::uuid is null or t.id=$2)
+            order by t.created_at desc limit $3`, [eq(url,'organization_id'),eq(url,'id'),limit])).rows;
+          return request.headers.accept?.includes('vnd.pgrst.object') ? rows[0] ?? null : rows;
+        }
+        case '/rest/v1/rpc/studio_create_task':
+          return (await tx.query(`select public.studio_create_task($1,$2,$3,$4,$5) as value`,
+            [input.p_organization_id,input.p_workspace_key,input.p_title,input.p_description,input.p_due_date])).rows[0].value;
         case '/rest/v1/workspace_members':
           return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'display_name',w.display_name,'organization',jsonb_build_object('name',o.name)) workspace,
               jsonb_build_object('key',r.key) role

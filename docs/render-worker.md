@@ -5,13 +5,14 @@ The repository stays a monorepo: the existing Next.js App Router application rem
 ## Render setup
 
 1. Push this repository to GitHub and create a Render Blueprint from its root `render.yaml`.
-2. Set `DATABASE_URL` to the Supabase PostgreSQL connection string intended for the worker. Use the restricted worker role and TLS as described in the database setup; do not use the database owner credential.
+   The Blueprint's Docker Command uses Render's `$PORT` directly. If configuring a Web Service manually, leave the Docker Command override empty to use `backend/Dockerfile`; if Render requires an override, use `python -m uvicorn workspace_api:app --host 0.0.0.0 --port $PORT --no-access-log`. Do not use `${PORT:-8080}` in Render's Docker Command field: Render substitutes `$PORT` before the shell fallback is evaluated, leaving an invalid value such as `10000:-8080}`.
+2. Set `NEXOPS_DATABASE_URL` to the Supabase PostgreSQL connection string intended for the worker. Use the restricted `nexops_worker` role and TLS; do not use the database owner credential. The code also accepts `DATABASE_URL` for older local setups. GitHub Actions uses the repository secret with the `NEXOPS_DATABASE_URL` name.
 3. Set `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` for the same Supabase project. Set `EXAMTICE_ORG_ID` only when the Examtice brief and SEO queues are intended to run.
 4. Set `GROQ_API_KEY` if AI assisted briefs are needed. Leave it empty otherwise; deterministic brief processing remains available.
 5. Deploy and wait for Render's `/health` check to pass. The service also exposes `GET /` as a minimal liveness response for uptime monitors.
 6. Copy the Render service's HTTPS URL into Vercel's server-only `NEXOPS_WORKER_URL`. Set `NEXOPS_INTELLIGENCE_URL` to that URL plus `/v1/search-analysis` and set Vercel's `NEXOPS_ANALYSIS_KEY` to the same value Render generated for that key. Keep both variables server-side.
 
-The Docker command listens on Render's injected `PORT` (and defaults to 8080 locally). The service starts the queue supervisors when `DATABASE_URL` is present. A successful HTTP health check confirms that the API is answering; it does not prove each queue has a fresh database heartbeat. Confirm queue activity from Render logs and `nexops.worker_health` after deployment.
+The Docker command listens on Render's injected `PORT` (and defaults to 8080 locally). The service starts the queue supervisors when a valid `NEXOPS_DATABASE_URL` or legacy `DATABASE_URL` is present. A successful HTTP health check confirms that the API is answering; it does not prove each queue has a fresh database heartbeat. Confirm queue activity from Render logs and `nexops.worker_health` after deployment. A password authentication failure means the restricted worker role password in the connection string must be reset/updated before queues can start.
 
 ## Cron-job.org keep-awake check
 
@@ -19,7 +20,32 @@ Create an HTTP monitor for `GET https://<your-service>.onrender.com/` every 10 t
 
 ## Local development
 
-From the repository root, run `python -m uvicorn workspace_api:app --app-dir backend --host 127.0.0.1 --port 8080`. Keep `DATABASE_URL` unset for API-only local work, or set it to a disposable database to run the persisted queue supervisors. Configure `NEXOPS_ANALYSIS_KEY` to exercise Search Console analysis locally.
+This remains a monorepo: run both commands from the repository root in separate PowerShell terminals. Do not `cd frontend` (there is no separate frontend package).
+
+**Terminal 1 — Python API and agent queues**
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r backend\worker-requirements.txt
+python -m uvicorn workspace_api:app --app-dir backend --host 127.0.0.1 --port 8080 --reload
+```
+
+Without `NEXOPS_DATABASE_URL` or `DATABASE_URL`, FastAPI serves the authenticated API but the durable PostgreSQL queues do not start. To process local queue jobs, provide a disposable Supabase PostgreSQL connection and the matching Supabase settings through environment variables; never use production owner credentials for local experiments. The worker starts the intelligence queue with the database URL, and starts Examtice SEO/brief loops when `EXAMTICE_ORG_ID` is configured.
+
+**Terminal 2 — Next.js frontend**
+
+```powershell
+npm.cmd run dev
+```
+
+Set the local `.env.local` server-only `NEXOPS_WORKER_URL=http://127.0.0.1:8080` for the frontend to call this API. Keep Supabase service-role and database credentials out of `NEXT_PUBLIC_*` variables and out of browser code. Open `http://localhost:3000`.
+
+**Optional Grok provider**
+
+Set `LLM_PROVIDER=xai`, `XAI_API_KEY`, and (optionally) `XAI_MODEL` in the backend process environment. The intelligence workflows can then use Grok for supported AI steps such as observations and draft suggestions. Grok is not the queue engine: workers, leases, retries, tools, approvals and persistence remain in the existing Python/Supabase architecture. If the key is absent or the API fails, provider-assisted output is unavailable and deterministic behavior remains. xAI API access may incur usage charges, so keep it off for zero-cost runs and check the provider’s current pricing before enabling it.
+
+For an in-memory/local development workflow without Supabase, use the existing repository-level Studio execution mode documented in [frontend/backend integration](frontend-backend-integration.md). It does not exercise the durable hosted PostgreSQL queues. Configure `NEXOPS_ANALYSIS_KEY` separately only when testing the private Search Console analysis endpoint.
 
 ## Current limitations
 

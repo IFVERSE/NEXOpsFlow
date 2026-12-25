@@ -16,7 +16,7 @@ projects:
             healthCheckPath: /health
             autoDeployTrigger: commit
             envVars:
-              - key: DATABASE_URL
+              - key: NEXOPS_DATABASE_URL
                 sync: false
               - key: SUPABASE_URL
                 sync: false

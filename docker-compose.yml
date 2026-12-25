@@ -1,0 +1,14 @@
+# Optional local analyzer only. Hosted deployment remains Vercel + Render + Supabase.
+# This intentionally starts no second database, queue, or worker.
+services:
+  analyzer:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    environment:
+      PORT: "8080"
+    ports:
+      - "127.0.0.1:8080:8080"
+    command: ["python", "-m", "uvicorn", "workspace_api:app", "--host", "0.0.0.0", "--port", "8080", "--no-access-log"]
+    profiles:
+      - local

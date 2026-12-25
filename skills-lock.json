@@ -1,5 +1,159 @@
 {
   "skills": {
+    "render-background-workers": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "d9464fa1625a5d4280228902b994cbddcc5873df27b55aec128b208f7ec40f5c",
+      "skillPath": "skills/render-background-workers/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-blueprints": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "8dd970f73a3d702c885e9e795cb326af55709888b43ff8b54bd7e1fc9da519aa",
+      "skillPath": "skills/render-blueprints/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-cli": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "a3d01c639780e0bd9bd6e3c67306d9e3544a9ebffba8483e5561137b9e92eae0",
+      "skillPath": "skills/render-cli/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-cron-jobs": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "2b821e8f1d60362f862e282726f3df1c071868a9a6051df742f36fe6f8df58ff",
+      "skillPath": "skills/render-cron-jobs/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-debug": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "d482d603724659d284d556ce2a8afcd5098bd90d8bde453f5a430933b3a5b10a",
+      "skillPath": "skills/render-debug/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-deploy": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "3227981e460335954a4c24af661b29f3e4363f77176eb8e80b8cd1dceac9627c",
+      "skillPath": "skills/render-deploy/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-disks": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "2591c7392e5d2df5a3340c32aa59563c374d0737b2bb37e773c076887b61cb2a",
+      "skillPath": "skills/render-disks/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-docker": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "7d1048740e99e5b6ce45256e2c92f189d9dcf7c933e6a6270364b11f9f913e36",
+      "skillPath": "skills/render-docker/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-domains": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "1c20fd061023391fca1fb51a8b6b6cd2575c0a95247ec426b85c7a0865071033",
+      "skillPath": "skills/render-domains/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-env-vars": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "7fb2d829c515a2393c917e938d00c867ad69781fce9d1cafc620dae4a8fd5e61",
+      "skillPath": "skills/render-env-vars/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-keyvalue": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "6ba06a29990bb14f311cc3c60f2085fb843a098b597da39b7d853f8ff36eb8e4",
+      "skillPath": "skills/render-keyvalue/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-mcp": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "bfb150b3a0bb604ec65f55520a1393dd3bf6c4122b37c84155a93cd087bd96cb",
+      "skillPath": "skills/render-mcp/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-migrate-from-heroku": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "88ceb4f7833a689168d07e496f821c4dd0b8582d6752b4bcd53424a54667fbaf",
+      "skillPath": "skills/render-migrate-from-heroku/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-monitor": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "d27fe37bc77a08eff581a7a6331d5b6d5402e9baba68977b8f6dbc075fc36886",
+      "skillPath": "skills/render-monitor/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-networking": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "7a27431bc88daa29d959f26f7972ebf96007760411ca3a4eefb3653db5df0a9b",
+      "skillPath": "skills/render-networking/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-postgres": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "91c5778692da2e72df2a026761af98366be09acdcdc1d277c71e24b492e6b479",
+      "skillPath": "skills/render-postgres/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-private-services": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "cb470f20450f348184056b041c45cc3383c56841758f93eb13aad4ebfe268ef9",
+      "skillPath": "skills/render-private-services/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-sandboxes": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "c6cb4f47d130b1d9db34b2729e00d69dcf0c9393cfd723a45a30123d982b20bb",
+      "skillPath": "skills/render-sandboxes/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-scaling": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "f5f079646c8755a18534eb807f8332bf31961b30a690103e8475b71d22884f98",
+      "skillPath": "skills/render-scaling/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-static-sites": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "4bedb77e18dd005e63af486f1c2e83211916dc943d8f8e545ec7df55299ecfd1",
+      "skillPath": "skills/render-static-sites/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-web-services": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "ab499df773f69f0c13baf56569181ceb9179aaf3825906382f10800315da9c3d",
+      "skillPath": "skills/render-web-services/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
+    "render-workflows": {
+      "commit": "dd0768afa718cc0b7b49ec93a66fc8a8bf730cbc",
+      "computedHash": "c1c8d2d5ae10c2f0bbf508e696e9c1d14d3b0d95298feae2027a03fdcddc9077",
+      "skillPath": "skills/render-workflows/SKILL.md",
+      "source": "render-oss/skills",
+      "sourceType": "github"
+    },
     "supabase": {
       "commit": "c9be0e931b7930f7d02126d04774d904c381e7d7",
       "computedHash": "2fbff32fd63b7d31585cacf0ed43e5bf8d05dd20d6c0c751d256cb967a00eec1",

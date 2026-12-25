@@ -1,0 +1,8 @@
+import Image, { type ImageProps } from 'next/image';
+
+type Props = Omit<ImageProps, 'preload' | 'loading'> & { confirmedLcp?: boolean };
+
+/** Use only for the single image verified as the LCP element on this page/viewport. */
+export function SeoLcpImage({ confirmedLcp = false, ...props }: Props) {
+  return <Image {...props} preload={confirmedLcp} loading={confirmedLcp ? undefined : 'lazy'} />;
+}
