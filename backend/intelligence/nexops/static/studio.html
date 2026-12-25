@@ -1,0 +1,106 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NEXOpsFlow Studio</title><style>
+:root{--bg:#101318;--bg2:#171c24;--card:#1d2430;--text:#f3f4f6;--sub:#a1aab8;--line:#2b3444;--acc:#10b981;--ai:#00bfa6;--info:#60a5fa;--warn:#f59e0b;--err:#ef4444;--ok:#22c55e}
+:root[data-theme=light]{--bg:#f6f7f9;--bg2:#fff;--card:#fff;--text:#111827;--sub:#4b5563;--line:#e3e6ec;--acc:#047857;--ai:#0f766e;--info:#1d4ed8;--warn:#b45309;--err:#b91c1c;--ok:#15803d}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:260px 1fr 320px;height:100vh}
+aside,main,section.chat{overflow:auto;padding:16px}aside{background:var(--bg2);border-right:1px solid var(--line)}section.chat{background:var(--bg2);border-left:1px solid var(--line);display:flex;flex-direction:column}
+h1{font-size:16px;margin:0}h2{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--sub);margin:20px 0 8px}small,.sub{color:var(--sub)}
+input,textarea,select,button{font:inherit;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{width:100%;resize:vertical}button{cursor:pointer}button.primary{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:10px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.grow{flex:1;min-width:0}
+.item{display:block;width:100%;text-align:left;margin-bottom:6px}.item[aria-current=true]{border-color:var(--acc)}
+.pill{font-size:11px;border:1px solid currentColor;border-radius:99px;padding:1px 8px;white-space:nowrap}
+.succeeded,.completed,.approved,.verified{color:var(--ok)}.running,.planned{color:var(--info)}.failed,.blocked,.rejected{color:var(--err)}
+.waiting_input,.waiting_approval,.waiting_human,.needs_input,.needs_approval,.awaiting_implementation{color:var(--warn)}.pending,.cancelled,.void,.draft,.final,.awaiting_approval{color:var(--sub)}
+.flow{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ask{border-color:var(--warn)}pre{white-space:pre-wrap;word-break:break-word;background:var(--bg);padding:10px;border-radius:8px;max-height:320px;overflow:auto}
+#log{flex:1;overflow:auto}.msg{padding:8px 10px;border-radius:10px;margin:6px 0;white-space:pre-wrap;background:var(--card)}.me{border:1px solid var(--acc)}.bot{border-left:3px solid var(--ai)}
+@media(max-width:900px){body{display:block;height:auto}section.chat{height:360px}}
+</style></head><body>
+<aside><h1>NEXOpsFlow Studio</h1><small>From Request to Execution.</small>
+<div class="row" style="margin-top:10px"><button id="theme">Light / dark</button><button id="key">Sign in</button></div><select id="org" aria-label="Organisation" hidden></select>
+<h2>Requests</h2><div id="list"></div></aside>
+<main>
+<div class="card"><label for="text">What outcome do you want?</label>
+<textarea id="text" rows="2" placeholder="Improve the technical SEO of https://examtice.com"></textarea>
+<div class="row"><select id="type" aria-label="Workflow"><option value="">Auto-detect</option><option value="seo_audit">SEO audit and fix</option><option value="monitor">Monitor a site</option><option value="content_brief">Content brief</option><option value="general">General work</option></select>
+<button class="primary" id="go">Start request</button><span id="err" role="alert" class="failed"></span></div></div>
+<details class="card"><summary>Search data and learned weights</summary>
+<div class="row"><input id="site" placeholder="examtice.com" aria-label="Site"><input id="end" type="date" aria-label="Export period end date"><input id="csv" type="file" accept=".csv" aria-label="Search Console CSV"><button id="up">Save export</button></div><div id="cal"></div></details>
+<div id="detail"><p class="sub">Start a request, or pick one on the left.</p></div></main>
+<section class="chat"><h1>Assistant</h1><small>Explains and creates. Never approves or executes.</small>
+<div id="log" aria-live="polite"></div><div class="row"><input id="msg" class="grow" placeholder="What needs me?" aria-label="Message"><button id="send">Send</button></div></section>
+<script>
+const $=id=>document.getElementById(id);let current=null,seen="";
+const store=s=>({get:k=>{try{return window[s].getItem(k)}catch{return null}},set:(k,v)=>{try{window[s].setItem(k,v)}catch{}}});const ls=store("localStorage"),ss=store("sessionStorage");
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs))k.startsWith("on")?e[k]=v:e.setAttribute(k,v);for(const c of kids.flat())if(c!=null)e.append(c);return e}
+const pill=s=>h("span",{class:"pill "+s},s.replaceAll("_"," "));
+let cfg={auth:"local"};
+function headers(){const x={"Content-Type":"application/json"},t=ss.get("nx-token"),o=ss.get("nx-org");
+ if(cfg.auth==="supabase"){if(t)x.Authorization="Bearer "+t;if(o)x["X-Org-Id"]=o}else x["X-API-Key"]=ss.get("nx-token")||"";return x}
+async function signIn(){if(cfg.auth!=="supabase"){const k=prompt("API key");if(k!==null)ss.set("nx-token",k);return}
+ const email=prompt("Email");if(!email)return;const pw=h("input",{type:"password","aria-label":"Password",placeholder:"Password"});
+ const go=h("button",{class:"primary"},"Sign in");const box=h("div",{class:"card ask"},h("strong",{},"Password for "+email),h("div",{class:"row"},pw,go));$("detail").replaceChildren(box);seen="hold";
+ go.onclick=act(async()=>{const r=await fetch(cfg.supabase_url+"/auth/v1/token?grant_type=password",{method:"POST",headers:{apikey:cfg.anon_key,"Content-Type":"application/json"},body:JSON.stringify({email,password:pw.value})});
+  const d=await r.json();if(!r.ok)throw Error(d.error_description||d.msg||"sign-in failed");ss.set("nx-token",d.access_token);$("detail").replaceChildren();await orgs()})}
+async function orgs(){const me=await api("/api/me");const sel=$("org");sel.hidden=me.orgs.length<2;sel.replaceChildren(...me.orgs.map(o=>h("option",{},o)));sel.value=me.org;ss.set("nx-org",me.org)}
+async function calibrationView(){const site=$("site").value.trim();const c=await api("/api/calibration"+(site?"?site="+encodeURIComponent(site):""));
+ const curve=c.curve?Object.entries(c.curve.ctr).map(([p,v])=>`position ${p}: ${(v*100).toFixed(1)}% (${c.curve.impressions[p]} impressions)`):["No export saved for this site yet; the prior curve applies."];
+ const imp=Object.entries(c.impact).map(([k,v])=>`${k.replaceAll("_"," ")}: ×${v.multiplier} from ${v.pages} page(s)${v.used?"":" (too few to use)"}`);
+ $("cal").replaceChildren(h("h2",{},"Click-through curve"),h("pre",{},curve.join("\n")),h("h2",{},"Learned fix impact"),h("pre",{},imp.join("\n")||"Needs exports before and after verified fixes."))}
+async function api(path,body){const r=await fetch(path,{method:body?"POST":"GET",headers:headers(),body:body?JSON.stringify(body):undefined});
+ const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(typeof d.detail==="string"?d.detail:"request failed ("+r.status+")");return d}
+const act=fn=>async()=>{$("err").textContent="";try{await fn();seen="";await refresh()}catch(e){$("err").textContent=e.message}};
+const list=(title,rows)=>rows&&rows.length?[h("h2",{},title),...rows]:[];
+function show(c){
+ if(c.report)return h("pre",{},c.report);
+ const found=c.top_findings||c.findings,kw=c.top_keywords||c.opportunities,ch=c.proposed_changes;
+ if(!found&&!kw&&!ch)return h("pre",{},c.outline||JSON.stringify(c,null,2));
+ return h("div",{},
+  ...list("Findings by priority",(found||[]).map(f=>h("div",{class:"card"},h("div",{class:"row"},h("strong",{class:"grow"},f.code.replaceAll("_"," ")),h("span",{class:"pill "+(["critical","high"].includes(f.severity)?"failed":"pending")},f.severity),h("small",{},"priority "+f.priority+" · "+(f.affected??f.urls.length)+" URL")),h("div",{},f.recommendation),f.urls?h("small",{},f.urls.slice(0,5).join(" · ")):null))),
+  ...list("Keyword opportunities",(kw||[]).map(k=>h("div",{class:"card"},h("strong",{},k.query),h("div",{},k.action),h("small",{},`position ${k.position} · ${k.impressions} impressions · about +${k.estimated_extra_clicks} clicks (estimate, ${k.estimate_basis})`)))),
+  ...list("Proposed changes",(ch||[]).map(x=>h("div",{class:"card"},h("strong",{},x.target),h("pre",{},x.content),x.review_note?h("small",{},x.review_note):null))),
+  c.pagespeed?h("small",{},c.pagespeed.available?`PageSpeed (${c.pagespeed.source}): lab score ${c.pagespeed.lab_score}`:"PageSpeed unavailable: "+c.pagespeed.reason):null)}
+function question(rid,q){const send=v=>act(()=>api(`/api/requests/${rid}/questions/${q.id}`,{value:v}));
+ if(q.options.length)return h("div",{class:"card ask"},h("strong",{},q.question),h("div",{class:"row"},q.options.map(o=>h("button",{onclick:send(o)},o))));
+ const box=h("textarea",{rows:q.key==="gsc_csv"?5:2,"aria-label":q.question});
+ return h("div",{class:"card ask"},h("strong",{},q.question),box,h("div",{class:"row"},h("button",{class:"primary",onclick:()=>send(box.value)()},"Answer"),
+  q.key==="gsc_csv"?h("button",{onclick:send("skip")},"Skip"):null,
+  q.key==="gsc_csv"?h("input",{type:"file",accept:".csv","aria-label":"Upload CSV",onchange:async e=>{box.value=await e.target.files[0].text()}}):null))}
+function approval(a,d){const task=d.tasks.find(t=>t.key===a.task_key);const item=d.deliverables.find(x=>x.kind===(d.request.type==="content_brief"?"brief":"plan"));
+ const note=h("input",{class:"grow",placeholder:"Note (required to reject)","aria-label":"Note"});
+ const decide=ok=>act(()=>{if(!ok&&!note.value.trim())throw Error("Say why you are rejecting.");return api(`/api/approvals/${a.id}`,{approve:ok,note:note.value,reviewed_hash:a.hash})});
+ return h("div",{class:"card ask"},h("strong",{},task.title+" ("+a.risk+" risk)"),item?h("div",{style:"max-height:380px;overflow:auto"},show(item.content)):null,
+  h("small",{},"Your decision is bound to content hash "+a.hash.slice(0,12)),h("div",{class:"row"},note,h("button",{class:"primary",onclick:decide(true)},"Approve"),h("button",{onclick:decide(false)},"Reject")))}
+function render(d,events){const r=d.request,open=d.tasks.filter(t=>t.status==="waiting_human");
+ $("detail").replaceChildren(
+  h("div",{class:"row"},h("h1",{class:"grow"},r.text),pill(r.status),["completed","cancelled"].includes(r.status)?null:h("button",{onclick:act(()=>api(`/api/requests/${r.id}/cancel`,{}))},"Cancel")),
+  h("small",{},r.type.replaceAll("_"," ")+" · "+r.id),
+  h("h2",{},"Workflow"),h("div",{class:"flow"},d.tasks.map(t=>h("div",{class:"card"},h("strong",{},t.title),h("div",{},pill(t.status)),
+    h("small",{},t.deps.length?"after "+t.deps.join(", "):"start"),t.error?h("div",{class:"failed"},t.error):null,
+    t.status==="failed"&&t.kind==="agent"?h("button",{onclick:act(()=>api(`/api/requests/${r.id}/tasks/${t.key}/retry`,{}))},"Retry"):null))),
+  ...(d.questions.length||open.length||d.approvals.some(a=>a.status==="pending")?[h("h2",{},"Needs you")]:[]),
+  ...d.questions.map(q=>question(r.id,q)),...d.approvals.filter(a=>a.status==="pending").map(a=>approval(a,d)),
+  ...open.map(t=>{const ev=h("input",{class:"grow",placeholder:"Commit or deploy URL, or what you did","aria-label":"Evidence"});
+    return h("div",{class:"card ask"},h("strong",{},t.title),h("div",{class:"row"},ev,h("button",{class:"primary",onclick:act(()=>api(`/api/requests/${r.id}/tasks/${t.key}/complete`,{evidence:ev.value}))},"Submit evidence")))}),
+  h("h2",{},"Deliverables"),...d.deliverables.map(x=>h("details",{class:"card"},h("summary",{},x.title+" · v"+x.version+" · "+x.agent+" ",pill(x.status)),
+    show(x.content))),
+  h("h2",{},"Activity"),h("div",{class:"card"},events.slice(-15).reverse().map(e=>h("div",{},h("small",{},new Date(e.ts*1000).toLocaleTimeString()+" · "+e.actor+" · "),e.type+(e.data.task?" · "+e.data.task:"")))))}
+async function refresh(){const rs=await api("/api/requests");
+ $("list").replaceChildren(...rs.map(r=>h("button",{class:"item","aria-current":r.id===current,onclick:()=>{current=r.id;seen="";refresh()}},h("div",{},r.text.slice(0,60)),pill(r.status))));
+ if(!current)return;const[d,ev]=await Promise.all([api("/api/requests/"+current),api(`/api/requests/${current}/events`)]);
+ const sig=current+":"+(ev.at(-1)?.seq||0);if(sig!==seen){seen=sig;render(d,ev)}}
+const say=(t,c)=>{$("log").append(h("div",{class:"msg "+c},t));$("log").scrollTop=1e9};
+async function chat(){const m=$("msg").value.trim();if(!m)return;$("msg").value="";say(m,"me");
+ try{const o=await api("/api/chat",{message:m,request_id:current});say(o.reply,"bot");if(o.request_id){current=o.request_id;seen=""}await refresh()}catch(e){say(e.message,"bot")}}
+$("send").onclick=chat;$("msg").onkeydown=e=>{if(e.key==="Enter")chat()};
+$("go").onclick=act(async()=>{const o=await api("/api/requests",{text:$("text").value,type:$("type").value||null});current=o.id;$("text").value=""});
+$("theme").onclick=()=>{const t=document.documentElement.dataset.theme==="light"?"dark":"light";document.documentElement.dataset.theme=t;ls.set("nx-theme",t)};
+$("key").onclick=act(signIn);$("org").onchange=()=>{ss.set("nx-org",$("org").value);current=null;$("detail").replaceChildren();refresh()};
+$("up").onclick=act(async()=>{const f=$("csv").files[0];if(!f)throw Error("Choose a CSV export.");await api("/api/search-data",{site:$("site").value,period_end:$("end").value,csv:await f.text()});await calibrationView()});
+$("site").onchange=act(calibrationView);
+document.documentElement.dataset.theme=ls.get("nx-theme")||"dark";
+(async function loop(){if(!cfg.loaded){try{cfg={...await(await fetch("/api/config")).json(),loaded:true};await orgs()}catch{}}try{await refresh()}catch(e){$("err").textContent=e.message}setTimeout(loop,1500)})();
+</script></body></html>

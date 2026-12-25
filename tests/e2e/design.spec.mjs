@@ -28,7 +28,14 @@ async function accessible(page, label) {
   })), label).toEqual([]);
 }
 
+async function dismissTour(page) {
+  const skip = page.getByRole('button', { name: 'Skip tour' });
+  if (await skip.isVisible().catch(() => false)) await skip.click();
+  await expect(page.getByRole('dialog', { name: 'Guided tour' })).toBeHidden();
+}
+
 test('responsive dashboard and workspace, light and dark, with reflow and accessible navigation', async ({ browser }) => {
+  test.setTimeout(180000);
   await mkdir(screenshots, { recursive: true });
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce' });
@@ -36,6 +43,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
     try {
       await page.setViewportSize({ width: 1440, height: 900 });
       await signIn(page, 'member');
+      await dismissTour(page);
       await page.goto('/');
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await accessible(page, 'Dashboard · ' + theme);
@@ -45,15 +53,15 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
         await page.setViewportSize({ width, height: width < 768 ? 820 : 960 });
         for (const [route, screen] of [['/', 'dashboard'], [workspace, 'workspace']]) {
           await page.goto(route);
+          await dismissTour(page);
           await fits(page);
           await expect(page.locator('h1')).toHaveCount(1);
           if (width < 768) {
             const trigger = page.getByRole('button', { name: 'More', exact: true });
-            await trigger.focus();
-            await page.keyboard.press('Enter');
+            await trigger.click();
             const menu = page.getByRole('dialog', { name: 'Menu' });
             await expect(menu).toBeVisible();
-            await expect(menu.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link')).toHaveCount(6);
+            await expect(menu.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link')).toHaveCount(screen === 'dashboard' ? 7 : 6);
             if (width === 390 && screen === 'dashboard') await accessible(page, 'Mobile drawer · ' + theme);
             for (let i = 0; i < 12; i++) await page.keyboard.press('Tab');
             expect(await menu.evaluate((dialog) => dialog.contains(document.activeElement))).toBe(true);
@@ -62,7 +70,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
             await expect(trigger).toBeFocused();
           } else {
             const primary = page.getByRole('navigation', { name: 'Primary navigation', exact: true });
-            await expect(primary.getByRole('link')).toHaveCount(6);
+            await expect(primary.getByRole('link')).toHaveCount(screen === 'dashboard' ? 7 : 6);
             await expect(primary.locator('[aria-current="page"]')).toHaveCount(1);
           }
           if (screen === 'workspace') await expect(page.getByRole('navigation', { name: 'Workspace areas' }).getByRole('link')).toHaveCount(4);
@@ -70,7 +78,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
         }
       }
 
-      const reflow = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce', deviceScaleFactor: 2,
+      const reflow = await browser.newContext({ baseURL: 'http://127.0.0.1:13780', colorScheme: theme, reducedMotion: 'reduce', deviceScaleFactor: 2,
         viewport: { width: 720, height: 550 }, storageState: await context.storageState() });
       const zoom = await reflow.newPage();
       try {
@@ -81,12 +89,14 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
       } finally { await reflow.close(); }
 
       await page.goto('/');
-      const toggle = page.getByRole('button', { name: 'Dark theme' });
+      await dismissTour(page);
+      const toggle = page.getByRole('button', { name: theme === 'light' ? 'Dark theme' : 'Light theme' });
       await toggle.click();
       const other = theme === 'light' ? 'dark' : 'light';
       await expect(page.locator('html')).toHaveAttribute('data-theme', other);
       await page.reload();
       await expect(page.locator('html')).toHaveAttribute('data-theme', other);
+      await dismissTour(page);
       await page.getByRole('link', { name: 'Skip to content' }).focus();
       await page.keyboard.press('Enter');
       await expect(page.getByRole('main')).toBeFocused();

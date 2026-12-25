@@ -6,13 +6,14 @@ export function WorkspaceState({ state }: { state: 'signed-out' | 'unavailable' 
     <h1>{state === 'denied' ? 'Workspace access denied' : 'My Workspace'}</h1>
     {state === 'signed-out' ? <>
       <p>Sign in to access your assigned workspaces.</p>
-      <Link className="btn" href="/sign-in">Sign in</Link>
+      <Link prefetch={false} className="btn" href="/sign-in">Sign in</Link>
     </> : state === 'unavailable' ? <>
       <p role="alert">Workspaces could not be loaded. Try again.</p>
       <RetryWorkspace />
     </> : <>
-      <p>{state === 'denied' ? 'You need a workspace assignment to open this page.' : 'Choose an assigned workspace from the workspace list.'}</p>
-      <Link className="btn btn-outline" href="/workspace">View My Workspace</Link>
+      <p>{state === 'denied' ? 'You do not have access to this workspace. Open your own workspace or create one, then ask this workspace’s administrator to invite your account if you need access here.' : 'Choose an assigned workspace from the workspace list.'}</p>
+      <div className="activation-actions"><Link prefetch={false} className="btn" href="/workspace">Go to My Workspace</Link>
+        <Link prefetch={false} className="btn btn-outline" href="/workspace?setup=create">Create a workspace</Link></div>
     </>}
   </section>;
 }

@@ -6,7 +6,7 @@ import { deliverableStatus, taskStatus, workspaceRole } from './workspace-policy
 
 type MembershipRow = {
   organization_id: string;
-  workspace: { id: string; key: string; organization: { name: string } | null };
+  workspace: { id: string; key: string; display_name?: string|null; organization: { name: string } | null };
   role: { key: string };
 };
 
@@ -22,6 +22,8 @@ export type TaskRow = {
   title: string;
   description: string | null;
   status: z.infer<typeof taskStatus>;
+  status_revision: number;
+  status_before_completion: 'open' | 'in_progress' | null;
   due_at: string | null;
 };
 export type DeliverableRow = {
@@ -36,18 +38,17 @@ export type DeliverableRow = {
 export const workspaceMemberships = cache(async () => {
   const session = await platformSession();
   if (session.state !== 'ready') return session;
-  let query = session.supabase.from('workspace_members')
-    .select('organization_id,workspace:workspaces!inner(id,key,organization:organizations(name)),role:roles!inner(key)')
+  const query = session.supabase.from('workspace_members')
+    .select('organization_id,workspace:workspaces!inner(id,key,display_name,organization:organizations(name)),role:roles!inner(key)')
     .eq('user_id', session.userId);
-  const organization = process.env.NEXOPS_ORGANIZATION_ID;
-  if (organization) query = query.eq('organization_id', organization);
   const result = await query.overrideTypes<MembershipRow[], { merge: false }>();
   if (result.error) return { state: 'unavailable' } as const;
   const memberships = result.data.flatMap((row): WorkspaceMembership[] => {
     const config = WORKSPACES.find((item) => item.key === row.workspace.key);
     const role = workspaceRole.safeParse(row.role.key);
     return config && role.success ? [{
-      id: row.workspace.id, organizationId: row.organization_id, organizationName: row.workspace.organization?.name, config, role: role.data,
+      id: row.workspace.id, organizationId: row.organization_id, organizationName: row.workspace.organization?.name,
+      config: {...config,name:row.workspace.display_name||config.name}, role: role.data,
     }] : [];
   });
   return { ...session, memberships } as const;
@@ -72,7 +73,7 @@ export async function loadWorkspaceArea(
 ) {
   const start = (page - 1) * PAGE_SIZE;
   if (area === 'my-tasks' || area === 'overview') {
-    let query = access.supabase.from('tasks').select('id,title,description,status,due_at')
+    let query = access.supabase.from('tasks').select('id,title,description,status,status_revision,status_before_completion,due_at')
       .eq('workspace_id', access.workspace.id).eq('assigned_to', access.userId)
       .order('priority', { ascending: false }).order('due_at', { ascending: true }).order('id');
     const status = taskStatus.safeParse(filter);

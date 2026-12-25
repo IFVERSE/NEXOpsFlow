@@ -1,0 +1,27 @@
+name: Protected Vercel smoke test
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: Protected Vercel deployment URL
+        required: true
+        default: https://nexopsflow.vercel.app
+        type: string
+
+jobs:
+  smoke-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Test protected deployment
+        run: npm run test:e2e:remote
+        env:
+          PLAYWRIGHT_BASE_URL: ${{ inputs.base_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}

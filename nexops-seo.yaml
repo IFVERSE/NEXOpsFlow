@@ -1,0 +1,41 @@
+project:
+  name: examtice
+  production_url: https://www.examtice.com
+  staging_url: https://staging.examtice.com
+  allowed_domains:
+    - www.examtice.com
+    - examtice.com
+    - staging.examtice.com
+
+seo:
+  audit:
+    technical: true
+    metadata: true
+    indexability: true
+    sitemap: true
+    structured_data: true
+    internal_links: true
+    performance: false # opt in to PageSpeed
+  thresholds:
+    critical_errors: 0
+    broken_internal_links: 0
+    missing_titles: 0
+    missing_descriptions: 0
+  performance:
+    lcp_threshold_ms: 2500
+    inp_threshold_ms: 200
+    cls_threshold: 0.1
+
+release_guard:
+  enabled: true
+  post_deploy_full_crawl: true
+  require_human_approval_for_publish: true
+  search_console:
+    enabled: false
+    lookback_days: 14
+
+ci:
+  policy: balanced # strict | balanced | advisory
+  fail_on: [critical, error]
+  generate_report: true
+  compare_baseline: true

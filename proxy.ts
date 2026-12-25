@@ -10,5 +10,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/', '/api/v1/operations', '/todos', '/workspace/:path*', '/tasks', '/deliverables', '/performance', '/knowledge', '/settings'],
+  // Refresh auth cookies for page and API requests, including the Studio home.
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|assets/).*)'],
 };
