@@ -22,3 +22,38 @@ export async function command(workspace: string, input: Record<string,string|boo
   } catch { /* Keep upstream errors private. */ }
   return { error: 'Worker unavailable. Refresh to retry.' };
 }
+
+export async function workerHealth(workspace: string) {
+  const access = await workspaceMemberships();
+  if (access.state !== 'ready') return { error: 'Sign in again to view worker status.' };
+  if (!access.memberships.some(item => item.id === workspace)) return { error: 'Workspace assignment required.' };
+  const { data } = await access.supabase.auth.getSession();
+  if (!data.session) return { error: 'Session expired. Sign in again.' };
+
+  try {
+    const response = await fetch(workerUrl('/health'), {
+      method: 'GET', redirect: 'error', cache: 'no-store', signal: AbortSignal.timeout(12000),
+    });
+    if (!response.ok) return { error: 'Worker status is temporarily unavailable.' };
+    const body = await response.json() as { status?: unknown; workers?: unknown };
+    if (body.status !== 'online' || !body.workers || typeof body.workers !== 'object' || Array.isArray(body.workers)) {
+      return { error: 'Worker status is temporarily unavailable.' };
+    }
+    const source = body.workers as Record<string, unknown>;
+    const workers = Object.fromEntries(['intelligence', 'seo', 'brief'].flatMap(name => {
+      const candidate = source[name];
+      if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return [];
+      const row = candidate as Record<string, unknown>;
+      return [[name, {
+        state: typeof row.state === 'string' ? row.state : 'unknown',
+        last_poll_at: typeof row.last_poll_at === 'number' && Number.isFinite(row.last_poll_at) ? row.last_poll_at : null,
+        last_heartbeat_at: typeof row.last_heartbeat_at === 'number' && Number.isFinite(row.last_heartbeat_at) ? row.last_heartbeat_at : null,
+        busy: row.busy === true,
+        has_error: Boolean(row.last_error),
+      }]];
+    }));
+    return { data: { status: 'online', workers } };
+  } catch {
+    return { error: 'Worker status is temporarily unavailable.' };
+  }
+}
