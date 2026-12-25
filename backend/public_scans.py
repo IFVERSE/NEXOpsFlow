@@ -64,6 +64,43 @@ class ScanRequest(BaseModel):
         return value
 
 
+class ApproveRequest(BaseModel):
+    fix_ids: list[str] = Field(default_factory=list, max_length=100)
+
+
+def _approved_fix_package(tool_runs: list[dict], fix_ids: list[str]) -> tuple[list[dict], str, dict]:
+    if len(fix_ids) != len(set(fix_ids)):
+        raise HTTPException(422, "Choose each fix at most once.")
+    seo_run = next((item for item in tool_runs if item.get("id") == "seo_files"), None)
+    available = (seo_run or {}).get("data", {}).get("proposed_fixes", [])
+    by_id = {item.get("id"): item for item in available if isinstance(item, dict) and item.get("id")}
+    if set(fix_ids) - set(by_id):
+        raise HTTPException(422, "One or more fixes were not proposed by this scan.")
+    approved = [{key: by_id[fix_id][key] for key in ("id", "code", "target", "before", "after", "reason")}
+                for fix_id in fix_ids]
+    package = {"schema_version": 1, "approved_fixes": approved}
+    canonical = json.dumps(package, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    digest = hashlib.sha256(canonical).hexdigest()
+    return approved, digest, {**package, "sha256": digest}
+
+
+def _approve_scan(token_hash: str, fix_ids: list[str]) -> dict:
+    with _db() as db:
+        with db.transaction():
+            row = db.execute("select status,tool_runs,files from nexops.public_scans where token_hash=%s and expires_at>now() for update",
+                             (token_hash,)).fetchone()
+            if not row:
+                raise HTTPException(404, "Scan not found or expired.")
+            if row[0] != "succeeded":
+                raise HTTPException(409, "Wait for this scan to finish before approving fixes.")
+            approved, digest, artifact = _approved_fix_package(row[1] or [], fix_ids)
+            files = row[2] or {}
+            files["approved-fixes.json"] = ["application/json", json.dumps(artifact, ensure_ascii=False, indent=2) + "\n"]
+            db.execute("update nexops.public_scans set approved_fixes=%s,package_sha256=%s,workflow_step='deliver',files=%s,updated_at=now() where token_hash=%s",
+                       (Jsonb(approved), digest, Jsonb(files), token_hash))
+            return {"approved_fixes": approved, "sha256": digest, "file": "approved-fixes.json"}
+
+
 def _db():
     url = os.getenv("NEXOPS_DATABASE_URL") or os.getenv("DATABASE_URL")
     if not url:
@@ -220,12 +257,12 @@ def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str
 
 def _get_scan(token_hash: str):
     with _db() as db:
-        row = db.execute("select status,steps,result,files,created_at,expires_at,tool_runs,selected_tools from nexops.public_scans "
+        row = db.execute("select status,steps,result,files,created_at,expires_at,tool_runs,selected_tools,workflow_step,approved_fixes,package_sha256 from nexops.public_scans "
                          "where token_hash=%s and expires_at>now()", (token_hash,)).fetchone()
     if not row:
         return None
-    status, steps, result, files, created, expires, tool_runs, selected_tools = row
-    return {"status":status,"steps":steps or [],"result":result,"files":files or {},"tool_runs":tool_runs or [],"selected_tools":selected_tools or [],"created_at":created,"expires_at":expires}
+    status, steps, result, files, created, expires, tool_runs, selected_tools, workflow_step, approved_fixes, package_sha256 = row
+    return {"status":status,"steps":steps or [],"result":result,"files":files or {},"tool_runs":tool_runs or [],"selected_tools":selected_tools or [],"workflow_step":workflow_step,"approved_fixes":approved_fixes or [],"package_sha256":package_sha256,"created_at":created,"expires_at":expires}
 
 
 def _progress(token_hash: str, step: str, status: str, reason: str):
@@ -243,16 +280,16 @@ def _claim_scan():
             if not row:
                 db.execute("delete from nexops.public_scans where expires_at<now()")
                 return None
-            db.execute("update nexops.public_scans set status='running',updated_at=now(),steps=%s where token_hash=%s",
+            db.execute("update nexops.public_scans set status='running',workflow_step='scan',updated_at=now(),steps=%s where token_hash=%s",
                 (Jsonb([{"id":"running","label":"Scan started","status":"running"}]),row[0]))
             return row
 
 
 def _finish_scan(token_hash: str, status: str, result=None, files=None, tool_runs=None):
     with _db() as db:
-        db.execute("update nexops.public_scans set status=%s,result=%s,files=%s,tool_runs=%s,updated_at=now(),expires_at=now()+(%s * interval '1 hour') "
+        db.execute("update nexops.public_scans set status=%s,workflow_step=case when %s='succeeded' then 'findings' else workflow_step end,result=%s,files=%s,tool_runs=%s,updated_at=now(),expires_at=now()+(%s * interval '1 hour') "
                    "where token_hash=%s and status='running'",
-                   (status,Jsonb(result) if result is not None else None,Jsonb(files or {}),Jsonb(tool_runs or []),RESULT_TTL_HOURS,token_hash))
+                   (status,status,Jsonb(result) if result is not None else None,Jsonb(files or {}),Jsonb(tool_runs or []),RESULT_TTL_HOURS,token_hash))
 
 
 @router.post("")
@@ -300,12 +337,27 @@ async def get_scan(token: str):
     output = {key:scan[key] for key in ("status","steps","created_at","expires_at")}
     output["tools"] = scan["tool_runs"]
     output["selected_tools"] = scan["selected_tools"]
+    output["workflow_step"] = scan.get("workflow_step", "request")
+    output["approved_fixes"] = scan.get("approved_fixes", [])
+    output["package_sha256"] = scan.get("package_sha256")
     if scan["status"] == "succeeded":
         output["result"] = scan["result"]
         output["files"] = [{"name":name,"content_type":value[0]} for name,value in scan["files"].items()]
     if scan["status"] == "failed":
         output["error"] = "This scan could not finish. Please retry; no files were generated."
     return output
+
+
+@router.post("/{token}/approve")
+async def approve_scan(token: str, body: ApproveRequest):
+    if not 40 <= len(token) <= 100:
+        raise HTTPException(404, "Scan not found or expired.")
+    try:
+        return await asyncio.to_thread(_approve_scan, _hash(token), body.fix_ids)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, "Could not record the selected fixes. Try again shortly.") from None
 
 
 @router.get("/{token}/events")

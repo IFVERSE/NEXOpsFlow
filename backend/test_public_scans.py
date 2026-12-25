@@ -7,7 +7,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from public_scans import _client_ip, _issue_pow_challenge, _positive_limit, _scan_token, _verify_pow, scan_challenge
+from public_scans import _approved_fix_package, _client_ip, _issue_pow_challenge, _positive_limit, _scan_token, _verify_pow, scan_challenge
 
 
 def _solve(challenge: str) -> int:
@@ -98,3 +98,24 @@ def test_scan_token_is_stable_for_same_visitor_and_request(monkeypatch):
 def test_public_scan_limits_are_bounded_and_configurable(monkeypatch, value, expected):
     monkeypatch.setenv("PUBLIC_SCAN_PER_IP_HOURLY_LIMIT", value)
     assert _positive_limit("PUBLIC_SCAN_PER_IP_HOURLY_LIMIT", 3) == expected
+
+
+def test_approval_package_contains_only_selected_scan_proposals_and_is_digest_checked():
+    runs = [{"id": "seo_files", "data": {"proposed_fixes": [
+        {"id": "fix-a", "code": "h1", "target": "https://example.org/", "before": "missing", "after": "<h1>Home</h1>", "reason": "Observed"},
+        {"id": "fix-b", "code": "missing_title", "target": "https://example.org/", "before": "missing", "after": "<title>Home</title>", "reason": "Observed"},
+    ]}}]
+    approved, digest, artifact = _approved_fix_package(runs, ["fix-b"])
+    assert [item["id"] for item in approved] == ["fix-b"]
+    assert artifact["sha256"] == digest
+    assert artifact["schema_version"] == 1
+
+
+def test_approval_package_rejects_unproposed_and_duplicate_fix_ids():
+    import pytest
+    from fastapi import HTTPException
+
+    for ids in (["unproposed"], ["same", "same"]):
+        with pytest.raises(HTTPException) as error:
+            _approved_fix_package([], list(ids))
+        assert error.value.status_code == 422
