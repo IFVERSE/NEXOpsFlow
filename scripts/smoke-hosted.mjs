@@ -26,7 +26,8 @@ async function checked(url, options, expected = 200) {
     const reason = error?.name === 'TimeoutError' || error?.name === 'AbortError'
       ? `timed out after ${requestTimeoutMs} ms`
       : `failed (${error?.name ?? 'network error'})`;
-    throw new Error(`${url.origin}${url.pathname} ${reason}. Check the service wake-up/network path and retry.`);
+    throw new Error(`${url.origin}${url.pathname} ${reason}. Check the service wake-up/network path and retry.`,
+      { cause: error });
   }
   if (response.status !== expected) {
     const body = (await response.text()).slice(0, 500);
