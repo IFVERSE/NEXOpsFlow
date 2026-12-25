@@ -17,6 +17,7 @@ backend/intelligence/*
 !backend/intelligence/nexops
 backend/intelligence/nexops/*
 !backend/intelligence/nexops/__init__.py
+!backend/intelligence/nexops/default_product.json
 !backend/intelligence/nexops/calibration.py
 !backend/intelligence/nexops/seo
 backend/intelligence/nexops/seo/*
