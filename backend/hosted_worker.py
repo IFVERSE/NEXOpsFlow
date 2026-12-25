@@ -2,6 +2,7 @@
 import asyncio
 import logging
 import os
+import re
 import socket
 import time
 from uuid import uuid4
@@ -21,6 +22,40 @@ from engine import BRIEF_WORKFLOW, engine
 from intelligence.nexops import worker
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.llm import LLM
+
+
+_runtime = {}
+
+
+def _safe_error(exc):
+    """Keep connection diagnostics useful without copying connection secrets to logs."""
+    message = str(exc)
+    message = re.sub(r"(?i)(postgres(?:ql)?://)[^\s@]+@", r"\1[redacted]@", message)
+    message = re.sub(r"(?i)(password\s*[=:]\s*)[^\s,;]+", r"\1[redacted]", message)
+    message = " ".join(message.split())[:240]
+    state = getattr(exc, "sqlstate", None)
+    return {"kind": type(exc).__name__, "sqlstate": state, "message": message}
+
+
+def _set_runtime(name, state, *, error=None, heartbeat=False, busy=None):
+    now = time.time()
+    row = _runtime.setdefault(name, {"state": "starting", "last_poll_at": None,
+                                     "last_heartbeat_at": None, "last_error": None})
+    row["state"] = state
+    if busy is not None:
+        row["busy"] = busy
+    if heartbeat:
+        row["last_heartbeat_at"] = now
+    if error is not None:
+        row["last_error"] = error
+    elif state in ("active", "idle", "busy"):
+        row["last_error"] = None
+        row["last_poll_at"] = now
+
+
+def worker_status():
+    """Return safe process-local worker health for the public liveness route."""
+    return {name: dict(row) for name, row in sorted(_runtime.items())}
 
 
 def database_url():
@@ -60,10 +95,13 @@ async def run_brief(db, tenant, model):
 
 
 async def supervise(name, delay):
+    retry_delay = 5
+    _set_runtime(name, "starting")
     while True:
         try:
             url = database_url()
             with psycopg.connect(url, autocommit=True) as db:
+                _set_runtime(name, "active")
                 advanced = Engine(url, tools={"crawl": owned_crawl}) if name == "intelligence" else None
                 model = LLM()
                 identity = f"{socket.gethostname()}-{uuid4()}"
@@ -81,14 +119,24 @@ async def supervise(name, delay):
                                        "on conflict(name) do update set last_seen=now()", (name,))
                             logging.info("%s queue healthy", name)
                             last = time.monotonic()
+                            retry_delay = 5
+                            _set_runtime(name, "active", heartbeat=True)
+                        else:
+                            _set_runtime(name, "busy" if busy else "idle", busy=busy)
                         await asyncio.sleep(0 if busy else delay)
                 finally:
                     if advanced:
                         advanced.store.db.close()
+        except asyncio.CancelledError:
+            _set_runtime(name, "stopping")
+            raise
         except Exception as exc:
-            logging.error("%s queue unavailable (%s, %s)", name, type(exc).__name__,
-                          getattr(exc, "sqlstate", None))
-            await asyncio.sleep(15)
+            error = _safe_error(exc)
+            _set_runtime(name, "degraded", error=error)
+            logging.error("%s queue unavailable (%s, sqlstate=%s): %s", name, error["kind"],
+                          error["sqlstate"], error["message"])
+            await asyncio.sleep(retry_delay)
+            retry_delay = min(retry_delay * 2, 60)
 
 
 async def preflight():

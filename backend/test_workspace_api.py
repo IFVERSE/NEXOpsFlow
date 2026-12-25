@@ -8,6 +8,21 @@ from fastapi.testclient import TestClient
 import workspace_api as api
 from intelligence.nexops import worker
 from intelligence.nexops.store import as_org
+from hosted_worker import _runtime, _safe_error, _set_runtime
+
+
+def test_worker_health_status_is_visible_and_redacts_connection_secrets():
+    _runtime.clear()
+    _set_runtime("intelligence", "degraded", error=_safe_error(
+        RuntimeError("could not connect to postgresql://worker:secret-value@db.example/postgres")))
+    response = api.health()
+    worker = response["workers"]["intelligence"]
+    assert response["status"] == "online"
+    assert worker["state"] == "degraded"
+    assert worker["last_error"]["kind"] == "RuntimeError"
+    assert "secret-value" not in str(worker)
+    assert "[redacted]" in worker["last_error"]["message"]
+    _runtime.clear()
 
 
 def test_workflow_boundaries(monkeypatch):
