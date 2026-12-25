@@ -10,6 +10,7 @@ test-results
 backend/*
 !backend/intelligence
 backend/intelligence/*
+!backend/intelligence/app.py
 !backend/intelligence/search_service.py
 !backend/intelligence/nexops
 backend/intelligence/nexops/*
