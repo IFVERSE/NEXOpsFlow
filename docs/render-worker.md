@@ -41,9 +41,11 @@ npm.cmd run dev
 
 Set the local `.env.local` server-only `NEXOPS_WORKER_URL=http://127.0.0.1:8080` for the frontend to call this API. Keep Supabase service-role and database credentials out of `NEXT_PUBLIC_*` variables and out of browser code. Open `http://localhost:3000`.
 
-**Optional Grok provider**
+**Optional AI provider**
 
-Set `LLM_PROVIDER=xai`, `XAI_API_KEY`, and (optionally) `XAI_MODEL` in the backend process environment. The intelligence workflows can then use Grok for supported AI steps such as observations and draft suggestions. Grok is not the queue engine: workers, leases, retries, tools, approvals and persistence remain in the existing Python/Supabase architecture. If the key is absent or the API fails, provider-assisted output is unavailable and deterministic behavior remains. xAI API access may incur usage charges, so keep it off for zero-cost runs and check the provider’s current pricing before enabling it.
+For local runs started from the repository root, the Python service loads the root `.env`. Hosted APIs are disabled by default, even when credentials are present. To opt in, set `LLM_ALLOW_PAID=1` and choose `LLM_PROVIDER=groq` with `GROQ_API_KEY` for Groq, or `LLM_PROVIDER=xai` with `XAI_API_KEY` and optional `XAI_MODEL` for xAI Grok. These are separate providers and credentials. A model can propose draft content and observations; Python workers still claim jobs, run tools, retry eligible work, persist results, and enforce approvals. Hosted API calls may incur charges and are not required for queue operation. Leave `LLM_ALLOW_PAID=0` for zero API spend.
+
+For a no-provider-cost local model, install and run Ollama on the same computer as the Python API, pull a model, and set `LLM_PROVIDER=ollama` and `LLM_MODEL` to that installed model. The default endpoint is `http://127.0.0.1:11434/v1`; no API key is used. Ollama exposes the OpenAI-compatible chat-completions endpoint used by the existing client ([Ollama API compatibility](https://github.com/ollama/ollama/blob/main/docs/api/openai-compatibility.mdx)). This local endpoint is for local development only: a hosted Render service cannot reach Ollama on your personal computer. Leave the provider unset for deterministic, zero-API-cost hosted processing.
 
 For an in-memory/local development workflow without Supabase, use the existing repository-level Studio execution mode documented in [frontend/backend integration](frontend-backend-integration.md). It does not exercise the durable hosted PostgreSQL queues. Configure `NEXOPS_ANALYSIS_KEY` separately only when testing the private Search Console analysis endpoint.
 
