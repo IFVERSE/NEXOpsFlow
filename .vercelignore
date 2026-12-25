@@ -11,6 +11,8 @@ backend/*
 !backend/intelligence
 backend/intelligence/*
 !backend/intelligence/app.py
+!backend/intelligence/pyproject.toml
+!backend/intelligence/requirements.txt
 !backend/intelligence/search_service.py
 !backend/intelligence/nexops
 backend/intelligence/nexops/*
