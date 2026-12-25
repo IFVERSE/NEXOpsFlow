@@ -122,10 +122,34 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
     setScan({ status: 'queued', steps: [{ id: 'queued', label: 'Sending a read-only scan request', status: 'running' }] });
     try {
       const powNonce = securityMode === 'proof-of-work' ? await solveProof(powChallenge, powDifficulty) : undefined;
-      const response = await fetch('/api/public/v1/scans', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, ...(securityMode === 'turnstile' ? { turnstile_token: captcha } : { pow_challenge: powChallenge, pow_nonce: powNonce }), intent }) });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || body.detail || 'Scan request failed.');
+      const requestId = crypto.randomUUID().replaceAll('-', '');
+      const payload = JSON.stringify({ url, request_id: requestId,
+        ...(securityMode === 'turnstile' ? { turnstile_token: captcha } : { pow_challenge: powChallenge, pow_nonce: powNonce }), intent });
+      let body: { token: string; status: string; cached?: boolean } | undefined;
+      let lastError = 'The free scan engine is waking up.';
+      // Render free services can sleep. Retry only transient worker failures; the
+      // stable request ID makes each retry idempotent at FastAPI.
+      for (let attempt = 0; attempt < (securityMode === 'proof-of-work' ? 8 : 1); attempt++) {
+        let response: Response | undefined;
+        try {
+          response = await fetch('/api/public/v1/scans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+        } catch {
+          lastError = 'The free scan engine is waking up.';
+        }
+        if (response) {
+          const result = await response.json().catch(() => ({})) as { token?: string; status?: string; cached?: boolean; error?: string; detail?: string };
+          if (response.ok && result.token && result.status) {
+            body = { token: result.token, status: result.status, cached: result.cached };
+            break;
+          }
+          lastError = result.error || result.detail || 'Scan request failed.';
+          if (response.status !== 503 || securityMode !== 'proof-of-work') throw new Error(lastError);
+        }
+        if (attempt === 7 || securityMode !== 'proof-of-work') throw new Error(lastError);
+        setScan({ status: 'queued', steps: [{ id: 'waking', label: 'Waking the free scan worker; retrying your request automatically', status: 'running' }] });
+        await new Promise((resolve) => window.setTimeout(resolve, 5000));
+      }
+      if (!body) throw new Error(lastError);
       setToken(body.token);
       setCaptcha('');
       window.turnstile?.reset(widgetId.current ?? undefined);
