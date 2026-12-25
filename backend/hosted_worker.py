@@ -6,6 +6,12 @@ import socket
 import time
 from uuid import uuid4
 
+from dotenv import load_dotenv
+
+# In local development, load the repository-root .env before importing modules
+# that initialize database or model clients. Shell/hosted variables take priority.
+load_dotenv()
+
 import psycopg
 from psycopg.types.json import Jsonb
 
@@ -32,9 +38,10 @@ async def brief_result(title, description, model):
         suggestion = await model.complete(
             "Suggest a concise work plan, acceptance criteria and open questions. "
             "Do not claim to have performed any work.", {"scope": output["normalized"]})
-        steps.append({"toolId": "groq-plan@1", "status": "succeeded" if suggestion else "failed"})
+        steps.append({"toolId": "model-plan@1", "provider": model.display_name,
+                      "status": "succeeded" if suggestion else "skipped"})
         if suggestion:
-            brief += "\n\nGroq suggestion for review\n" + suggestion
+            brief += f"\n\n{model.display_name} suggestion for review\n" + suggestion
         else:
             brief += "\n\nAI planning unavailable. Only the submitted scope was formatted."
     return steps, brief

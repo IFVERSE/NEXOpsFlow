@@ -7,3 +7,4 @@ psycopg[binary]>=3.2
 beautifulsoup4>=4.12
 lxml>=5
 uvicorn>=0.30
+python-dotenv>=1.0.1,<2

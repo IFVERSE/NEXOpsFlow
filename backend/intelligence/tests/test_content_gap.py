@@ -41,7 +41,7 @@ def test_competitor_watch_stores_only_page_fingerprint_and_labels_operator_data(
     engine = Engine(str(tmp_path / "watch.db"), tools={"competitor_page": page}, backoff=0)
     agent = CompetitorWatchAgent(engine)
     urls = "\n".join(f"https://source-{index}.example.org/article" for index in range(3))
-    request = {"owner": "member", "inputs": {"competitor_urls": urls,
+    request = {"owner": "member", "inputs": {"authorised": "yes", "competitor_urls": urls,
                 "performance_observations": '{"source":"operator","keyword":"nextjs enterprise seo","score":91}'}}
 
     async def run(rid):
@@ -135,6 +135,9 @@ def test_content_gap_runs_research_draft_review_and_manual_publication(tmp_path)
 
     space, submission = uuid4(), uuid4()
     engine = Engine(str(tmp_path / "content-gap.db"), tools={"competitor_page": competitor_page}, backoff=0)
+    # Exercise model-dependent steps with the local, no-hosted-cost provider while
+    # replacing its completion with deterministic test fixtures below.
+    engine.llm.provider, engine.llm.url = "ollama", "http://127.0.0.1:11434/v1"
     engine.llm.key, engine.llm.model = "test-key", "test-model"
     engine.llm.complete = complete
     source_urls = "\n".join(f"https://source-{index}.example.org/article" for index in range(3))
