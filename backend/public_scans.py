@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+import hmac
 import json
 import os
 import secrets
@@ -30,7 +31,9 @@ POLL_WAIT_SECONDS = 20
 
 class ScanRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
-    turnstile_token: str = Field(min_length=1, max_length=2048)
+    turnstile_token: str | None = Field(default=None, max_length=2048)
+    pow_challenge: str | None = Field(default=None, max_length=512)
+    pow_nonce: int | None = Field(default=None, ge=0, le=2**31 - 1)
     intent: Literal["Audit my site", "Check speed", "Fix my SEO files", "Find content gaps"] = "Audit my site"
 
 
@@ -64,6 +67,59 @@ async def _verify_turnstile(token: str, ip: str):
             raise HTTPException(403, "Complete the security check and try again.")
     except httpx.HTTPError:
         raise HTTPException(503, "The security check is temporarily unavailable.") from None
+
+
+POW_DIFFICULTY_BITS = 16
+POW_TTL_SECONDS = 300
+
+
+def _pow_secret() -> bytes:
+    secret = os.getenv("NEXOPS_ANALYSIS_KEY", "")
+    if len(secret) < 32:
+        raise HTTPException(503, "Anonymous scan protection is not configured.")
+    return secret.encode()
+
+
+def _issue_pow_challenge(ip: str) -> str:
+    issued = str(int(time.time()))
+    payload = f"{issued}.{secrets.token_urlsafe(18)}.{_hash(ip)}"
+    signature = hmac.new(_pow_secret(), payload.encode(), hashlib.sha256).hexdigest()
+    return f"{payload}.{signature}"
+
+
+def _verify_pow(challenge: str | None, nonce: int | None, ip: str):
+    if not challenge or nonce is None:
+        raise HTTPException(403, "Complete the security check and try again.")
+    try:
+        issued_text, random_part, ip_digest, signature = challenge.split(".", 3)
+        issued = int(issued_text)
+    except (ValueError, TypeError):
+        raise HTTPException(403, "The security check expired. Try again.") from None
+    payload = f"{issued_text}.{random_part}.{ip_digest}"
+    expected = hmac.new(_pow_secret(), payload.encode(), hashlib.sha256).hexdigest()
+    now = int(time.time())
+    if not hmac.compare_digest(signature, expected) or not hmac.compare_digest(ip_digest, _hash(ip)):
+        raise HTTPException(403, "The security check was rejected. Try again.")
+    if issued > now + 5 or now - issued > POW_TTL_SECONDS:
+        raise HTTPException(403, "The security check expired. Try again.")
+    digest = hashlib.sha256(f"{challenge}:{nonce}".encode()).digest()
+    if digest[0] != 0 or digest[1] != 0:
+        raise HTTPException(403, "The security check was incomplete. Try again.")
+
+
+@router.get("/challenge")
+async def scan_challenge(request: Request):
+    if os.getenv("NEXOPS_TURNSTILE_SECRET_KEY"):
+        return {"mode": "turnstile", "difficulty_bits": 0}
+    ip = _client_ip(request)
+    try:
+        challenge = _issue_pow_challenge(ip)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503, "Anonymous scan protection is not configured.") from None
+    return {"mode": "proof-of-work", "challenge": challenge, "difficulty_bits": POW_DIFFICULTY_BITS,
+            "expires_in_seconds": POW_TTL_SECONDS}
 
 
 def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str):
@@ -137,7 +193,10 @@ async def create_scan(body: ScanRequest, request: Request):
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
     ip = _client_ip(request)
-    await _verify_turnstile(body.turnstile_token, ip)
+    if os.getenv("NEXOPS_TURNSTILE_SECRET_KEY"):
+        await _verify_turnstile(body.turnstile_token or "", ip)
+    else:
+        _verify_pow(body.pow_challenge, body.pow_nonce, ip)
     token = secrets.token_urlsafe(32)
     token_hash = _hash(token)
     try:
