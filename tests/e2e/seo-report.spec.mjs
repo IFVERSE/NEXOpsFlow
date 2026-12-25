@@ -1,6 +1,12 @@
 import { test, expect } from '@playwright/test';
 import { signIn } from './session-fixture.mjs';
 
+test('public scan security has a no-key fallback when Turnstile is not configured', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText(/Protected by a local request check/)).toBeVisible();
+  await expect(page.getByRole('button', { name: /Run scan/ })).toBeEnabled();
+});
+
 test('recent Examtice report and downloads require an Engineering reviewer', async ({ page }) => {
   await page.goto('/seo-report/recent');
   await expect(page).toHaveURL(/sign-in\?returnTo=seo-report/);

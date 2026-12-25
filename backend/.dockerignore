@@ -6,6 +6,7 @@
 !hosted_worker.py
 !workspace_api.py
 !website_ownership.py
+!public_scans.py
 !worker-requirements.txt
 !intelligence/
 intelligence/*

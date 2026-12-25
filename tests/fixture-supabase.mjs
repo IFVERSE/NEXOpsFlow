@@ -96,6 +96,9 @@ const server = createServer(async (request, response) => {
       return user ? json(response, user) : json(response, { message: 'Unauthorized' }, 401);
     }
     if (url.pathname === '/auth/v1/logout') return response.writeHead(204).end();
+    if (url.pathname === '/api/public/v1/scans/challenge') {
+      return json(response, { mode: 'proof-of-work', challenge: 'local-browser-fixture', difficulty_bits: 0, expires_in_seconds: 300 });
+    }
     if (!user) return json(response, { code: '42501', message: 'Authentication required' }, 401);
 
     if (url.pathname === '/rest/v1/examtice_seo_briefs' && process.env.NEXOPS_TEST_REVIEW === '1') {
