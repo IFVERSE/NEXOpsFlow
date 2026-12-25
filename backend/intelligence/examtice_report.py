@@ -18,7 +18,7 @@ from typing import Any
 from urllib.parse import urlparse
 
 ROOT = Path(__file__).resolve().parents[2]
-DEFAULT_OUTPUT = ROOT / "reports"
+DEFAULT_OUTPUT = Path.home() / ".nexopsflow-private" / "examtice-reports"
 STAMP = "2026-12-18"
 
 
@@ -370,11 +370,14 @@ def main() -> int:
     args = parser.parse_args()
     if not args.input_dir.is_dir():
         parser.error("input_dir must be an existing folder")
-    report = build_report(args.input_dir, args.output_dir / "examtice-live-crawl-2026-12-18.json")
-    args.output_dir.mkdir(parents=True, exist_ok=True)
-    json_path = args.output_dir / "examtice-seo-report.json"
-    html_path = args.output_dir / "examtice-seo-report.html"
-    pdf_path = args.output_dir / "Examtice SEO Ranking & Growth Report.pdf"
+    output_dir = args.output_dir.expanduser().resolve()
+    if output_dir == ROOT or ROOT in output_dir.parents:
+        parser.error("Report output must stay outside the public repository. Use the private default or a directory outside the repository.")
+    report = build_report(args.input_dir, output_dir / "examtice-live-crawl-2026-12-18.json")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    json_path = output_dir / "examtice-seo-report.json"
+    html_path = output_dir / "examtice-seo-report.html"
+    pdf_path = output_dir / "Examtice SEO Ranking & Growth Report.pdf"
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     html_path.write_text(build_html(report), encoding="utf-8")
     renderer = ROOT / "scripts" / "print-report-pdf.mjs"

@@ -6,9 +6,11 @@ const db = await openDatabase();
 await db.exec('alter table auth.users add email text, add last_sign_in_at timestamptz');
 await db.query("insert into user_roles values ($1,'super_admin')", [ids.admin]);
 const secret = randomBytes(32);
+let examticeTestWorkspace;
 if (process.env.NEXOPS_TEST_REVIEW === '1') {
   await db.query("update organizations set name='Examtice' where id=$1",[ids.organization]);
   const ws=(await db.query("insert into workspaces(organization_id,key) values($1,'workspace-7') returning id",[ids.organization])).rows[0].id;
+  examticeTestWorkspace=ws;
   await db.query("insert into workspace_members values($1,$2,$3,'reviewer')",[ws,ids.organization,ids.reviewer]);
   await db.query("insert into seo_candidates(workspace_id,path,original,content) values ($1,'public/robots.txt','fixture','corrected fixture'),($1,'public/sitemap.xml','fixture','fixture')",[ws]);
   await db.query(`insert into seo_checks(candidate,revision,live_content,report) select id,1,'fixture',jsonb_build_object('ready',path='public/robots.txt','issues',jsonb_build_array(),'pages',jsonb_build_array()) from seo_candidates`);
@@ -95,6 +97,25 @@ const server = createServer(async (request, response) => {
     }
     if (url.pathname === '/auth/v1/logout') return response.writeHead(204).end();
     if (!user) return json(response, { code: '42501', message: 'Authentication required' }, 401);
+
+    if (url.pathname === '/rest/v1/examtice_seo_briefs' && process.env.NEXOPS_TEST_REVIEW === '1') {
+      if (user.id !== ids.reviewer || eq(url, 'workspace_id') !== examticeTestWorkspace) return json(response, []);
+      const report = {
+        schema_version: 1,
+        report_id: 'examtice-seo-update-2026-12-25',
+        as_of: '2026-12-25',
+        title: 'Examtice SEO review and implementation brief',
+        status: 'Draft — evidence review only; no Examtice website change is approved or applied.',
+        property: 'https://www.examtice.com/',
+        evidence_period: 'Supplied export set is dated 2026-12-25.',
+        period_notice: 'The request asks for 2025-12-19 through 2025-12-25, but the supplied files are from 2026-12-25. This brief uses only the supplied 2026 evidence and is not a 2025 report.',
+        performance: { query_export: { rows: 1000, clicks: 24, impressions: 2733, ctr_percent: 0.878, impression_weighted_position: 29.496 }, trend: { note: 'Chart.csv is a Page Indexing affected-page chart; its latest rows end on 2026-12-21.' } },
+        issues: [], approval_workflow: [], team_workflow: {}, method: [], unavailable: [], empty_exports: [],
+      };
+      const pdf = Buffer.from('%PDF-1.4\n% synthetic local browser fixture\n' + ' '.repeat(1400) + '\n%%EOF', 'utf8');
+      return json(response, [{ report_id: report.report_id, as_of: report.as_of, requested_period: '2025-12-19 through 2025-12-25', report,
+        report_pdf: `\\x${pdf.toString('hex')}`, report_sha256: '0'.repeat(64) }]);
+    }
 
     if (url.pathname === '/rest/v1/workspace_members' && nextWorkspaceRead) {
       const mode = nextWorkspaceRead;
