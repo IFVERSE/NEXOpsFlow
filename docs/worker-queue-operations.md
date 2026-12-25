@@ -1,6 +1,6 @@
 # Worker queue operations
 
-The Render FastAPI service starts the SEO queue, hosted request brief and private intelligence supervisors when `DATABASE_URL` is configured. Set it to the restricted `nexops_worker` login using TLS, and keep provider keys in Render environment settings. The role starts with NOLOGIN in migrations and requires a separate credential provisioning step. Check queue availability with `select name, last_seen from nexops.worker_health`. The timestamps reflect successful polls and can pause during long jobs. The private engine uses `nexops.jobs` and its own approval states. Running the worker does not expose the standalone admin application. See [Render deployment](render-worker.md) for service setup.
+The Render FastAPI service starts the SEO queue, hosted request brief and private intelligence supervisors when `NEXOPS_DATABASE_URL` (or legacy `DATABASE_URL`) is configured. Use the dedicated `nexops_render_worker` session-pooler login, which inherits the restricted `nexops_worker` grants; store its TLS connection string in Render environment settings. Check live process health at `/health` and durable queue heartbeats with `select name, last_seen from nexops.worker_health`. Heartbeats are written after successful queue polls and can pause during long jobs. The private engine uses `nexops.jobs` and its own approval states. Running the worker does not expose the standalone admin application. See [Render deployment](render-worker.md) for service setup.
 
 ## Scheduled fallback when persistent compute is unavailable
 

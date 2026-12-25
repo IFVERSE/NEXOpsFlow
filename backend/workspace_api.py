@@ -12,7 +12,7 @@ import website_ownership as ownership
 from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
-from hosted_worker import database_url, main
+from hosted_worker import database_url, main, worker_status
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
 from intelligence.nexops.orchestrator import digest
@@ -85,13 +85,13 @@ engine = None
 
 @app.get("/health")
 def health():
-    return {"status": "online"}
+    return {"status": "online", "workers": worker_status()}
 
 
 @app.get("/")
 def root_health():
     """Lightweight public liveness endpoint for Render and external uptime checks."""
-    return {"status": "online", "service": "nexopsflow-worker"}
+    return {"status": "online", "service": "nexopsflow", "workers": worker_status()}
 
 
 async def membership(token, workspace):
