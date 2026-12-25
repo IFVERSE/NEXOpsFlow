@@ -46,6 +46,8 @@ function tokenFor(user) {
 let nextWorkspaceRead;
 let nextWorkspaceWrite;
 let nextPkceExchange;
+let publicScanRequestId;
+let publicScanAttempts = 0;
 const server = createServer(async (request, response) => {
   const url = new URL(request.url, 'http://127.0.0.1');
   const user = sessions.get(request.headers.authorization?.replace(/^Bearer /, ''));
@@ -98,6 +100,21 @@ const server = createServer(async (request, response) => {
     if (url.pathname === '/auth/v1/logout') return response.writeHead(204).end();
     if (url.pathname === '/api/public/v1/scans/challenge') {
       return json(response, { mode: 'proof-of-work', challenge: 'local-browser-fixture', difficulty_bits: 0, expires_in_seconds: 300 });
+    }
+    if (url.pathname === '/api/public/v1/scans' && request.method === 'POST') {
+      const input = await body(request);
+      publicScanAttempts += 1;
+      if (publicScanAttempts === 1) {
+        publicScanRequestId = input.request_id;
+        return json(response, { code: 'engine_waking', error: 'Waking' }, 503);
+      }
+      if (input.request_id !== publicScanRequestId) return json(response, { error: 'Retry changed the request ID.' }, 409);
+      return json(response, { token: 'a'.repeat(48), status: 'queued' }, 202);
+    }
+    if (url.pathname === `/api/public/v1/scans/${'a'.repeat(48)}`) {
+      return json(response, { status: 'succeeded', steps: [], result: { origin: 'https://example.com', pages_scanned: 1,
+        robots_txt_available: true, sitemap_found: false, response_time_ms: 80, response_time_p75_ms: 80,
+        core_web_vitals: 'unavailable', findings: [], pages: [] }, files: [] });
     }
     if (!user) return json(response, { code: '42501', message: 'Authentication required' }, 401);
 
