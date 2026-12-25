@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 import { command, workerHealth } from './agent';
 import SearchIntelligencePanel from './search-intelligence-panel';
 
@@ -199,7 +200,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
       </select></label>}
       <label>{kind === 'seo_optimize' ? 'Primary search query' : 'Requested outcome'}<textarea name="value" minLength={3} maxLength={2000} required /></label>
       {kind === 'seo_optimize' && <>
-        <label>Target URL on the verified website<input name="target_url" type="url" placeholder="https://www.examtice.com/exams/example" required maxLength={2048} /></label>
+        <label>Target URL on the verified website<input name="target_url" type="url" placeholder={`${defaultProduct.canonical_url}page`} required maxLength={2048} /></label>
         <p>Enter the query row and page row separately from the uploaded Search Console export. The system does not assume the query belongs to this URL.</p>
         <fieldset className="grid gap-3 rounded-xl border p-4">
           <legend>Selected query row · operator-entered, unverified</legend>

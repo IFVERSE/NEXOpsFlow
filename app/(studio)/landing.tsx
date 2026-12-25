@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
-import { WorkflowPreview } from '@/components/landing/workflow-preview';
+import { PublicScan } from '@/components/landing/public-scan';
+import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 
 const capabilities = [
   { icon: 'account_tree', title: 'Plan the work', text: 'Turn an operational request into a workflow your team can inspect and manage.' },
@@ -17,19 +18,7 @@ export function PublicLanding() {
       </Link>
       <nav aria-label="Account"><ThemeSwitcher /><Link href="/sign-in">Sign in</Link><Link href="/sign-up" className="public-primary">Create account</Link></nav>
     </header>
-    <section className="public-hero">
-      <div className="public-copy">
-        <p className="public-eyebrow"><span />Operational work, delivered</p>
-        <h1>From request<br />to <span>verified outcome.</span></h1>
-        <p className="public-intro">Connect your team, tools and AI agents in one clear workflow. Review each decision. Keep your approval in control.</p>
-        <div className="public-actions">
-          <Link className="public-primary" href="/sign-up">Create your workspace <span aria-hidden="true">&rarr;</span></Link>
-          <Link className="public-secondary" href="/sign-in">Sign in to NEXOpsFlow</Link>
-        </div>
-        <p className="public-trust"><span>01</span> Verified ownership <span>02</span> Reviewed changes <span>03</span> Evidence of results</p>
-      </div>
-      <WorkflowPreview />
-    </section>
+    <PublicScan defaultUrl={defaultProduct.default_scan_url} />
     <section className="public-capabilities" aria-label="How NEXOpsFlow works">
       {capabilities.map((item, i) => <details className="public-capability" key={item.title} open={i === 0}>
         <summary><span className="material-symbols-outlined">{item.icon}</span><span className="public-capability-label"><small>0{i + 1} / PROCESS</small><strong>{item.title}</strong></span><span className="public-expand" aria-hidden="true">+</span></summary>

@@ -1,0 +1,82 @@
+openapi: 3.1.0
+info:
+  title: NEXOpsFlow Public Scan API
+  version: 1.0.0
+  description: Read-only, anonymous website scans protected by Cloudflare Turnstile. Scan files and findings expire after 24 hours.
+servers:
+  - url: https://nexopsflow.onrender.com
+paths:
+  /api/public/v1/scans:
+    post:
+      operationId: createPublicScan
+      summary: Queue a read-only scan of a public website
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [url, turnstile_token]
+              properties:
+                url: { type: string, maxLength: 2048 }
+                turnstile_token: { type: string, maxLength: 2048 }
+                intent: { type: string, enum: [Audit my site, Check speed, Fix my SEO files, Find content gaps] }
+      responses:
+        '202':
+          description: Scan queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [token, status, cached]
+                properties:
+                  token: { type: string, description: Unguessable result capability; keep private }
+                  status: { type: string, enum: [queued, succeeded] }
+                  cached: { type: boolean }
+        '403': { description: Turnstile verification failed }
+        '409': { description: Another scan for this domain is active }
+        '422': { description: URL or request is invalid }
+        '429': { description: Free scan quota reached }
+        '503': { description: Service waking, database unavailable, or Turnstile not configured }
+  /api/public/v1/scans/{token}:
+    get:
+      operationId: getPublicScan
+      summary: Read recorded scan steps and terminal results
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Queued, running, succeeded or failed scan; responses are not cacheable }
+        '404': { description: Result not found or expired }
+  /api/public/v1/scans/{token}/events:
+    get:
+      operationId: streamPublicScanEvents
+      summary: Stream recorded progress events using Server-Sent Events
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Event stream; clients should also poll the scan resource as fallback
+          content:
+            text/event-stream: { schema: { type: string } }
+  /api/public/v1/scans/{token}/files/{filename}:
+    get:
+      operationId: downloadPublicScanFile
+      summary: Download a generated technical recommendation file
+      parameters:
+        - in: path
+          name: token
+          required: true
+          schema: { type: string }
+        - in: path
+          name: filename
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: File generated from observed public pages }
+        '404': { description: File not found or expired }

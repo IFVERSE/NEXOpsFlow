@@ -1,0 +1,9 @@
+{
+  "key": "examtice",
+  "name": "Examtice",
+  "canonical_url": "https://www.examtice.com/",
+  "canonical_host": "www.examtice.com",
+  "aliases": ["examtice.com"],
+  "non_production_hosts": ["dev.examtice.com"],
+  "default_scan_url": "https://www.examtice.com"
+}

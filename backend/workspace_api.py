@@ -13,6 +13,7 @@ from fastapi import FastAPI, Header, HTTPException
 from pydantic import BaseModel, Field, ValidationError
 
 from hosted_worker import database_url, main, worker_status
+from public_scans import router as public_scans_router, serve_public_scans
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
 from intelligence.nexops.orchestrator import digest
@@ -71,15 +72,18 @@ async def lifespan(app):
         yield
         return
     loops = asyncio.create_task(main())
+    public_scans = asyncio.create_task(serve_public_scans())
     try:
         yield
     finally:
         loops.cancel()
-        await asyncio.gather(loops, return_exceptions=True)
+        public_scans.cancel()
+        await asyncio.gather(loops, public_scans, return_exceptions=True)
 
 
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.router.routes.extend(search_analysis_app.routes)
+app.include_router(public_scans_router)
 engine = None
 
 

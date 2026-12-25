@@ -4,6 +4,7 @@ import logging
 import os
 import re
 import socket
+import threading
 import time
 from uuid import uuid4
 
@@ -58,6 +59,24 @@ def worker_status():
     return {name: dict(row) for name, row in sorted(_runtime.items())}
 
 
+def heartbeat_once(name, url=None):
+    """Persist a worker heartbeat on its own short-lived database connection."""
+    with psycopg.connect(url or database_url(), autocommit=True) as heartbeat_db:
+        heartbeat_db.execute("insert into nexops.worker_health(name) values(%s) "
+                             "on conflict(name) do update set last_seen=now()", (name,))
+    _set_runtime(name, worker_status().get(name, {}).get("state", "active"), heartbeat=True)
+
+
+def _heartbeat_thread(name, url, stop, interval=20):
+    """Keep health fresh even while a worker is awaiting a long-running job."""
+    while not stop.is_set():
+        try:
+            heartbeat_once(name, url)
+        except Exception as exc:
+            logging.warning("%s heartbeat unavailable (%s)", name, type(exc).__name__)
+        stop.wait(interval)
+
+
 def database_url():
     """Accept the legacy and current Render/GitHub secret names."""
     value = os.getenv("DATABASE_URL") or os.getenv("NEXOPS_DATABASE_URL")
@@ -102,10 +121,13 @@ async def supervise(name, delay):
             url = database_url()
             with psycopg.connect(url, autocommit=True) as db:
                 _set_runtime(name, "active")
+                stop_heartbeat = threading.Event()
+                heartbeat = threading.Thread(target=_heartbeat_thread,
+                    args=(name, url, stop_heartbeat), name=f"{name}-heartbeat", daemon=True)
+                heartbeat.start()
                 advanced = Engine(url, tools={"crawl": owned_crawl}) if name == "intelligence" else None
                 model = LLM()
                 identity = f"{socket.gethostname()}-{uuid4()}"
-                last = 0
                 try:
                     while True:
                         if advanced:
@@ -114,17 +136,12 @@ async def supervise(name, delay):
                             busy = await asyncio.to_thread(seo_worker.poll)
                         else:
                             busy = await run_brief(db, os.environ["EXAMTICE_ORG_ID"], model)
-                        if time.monotonic() - last >= 45 or not last:
-                            db.execute("insert into nexops.worker_health(name) values(%s) "
-                                       "on conflict(name) do update set last_seen=now()", (name,))
-                            logging.info("%s queue healthy", name)
-                            last = time.monotonic()
-                            retry_delay = 5
-                            _set_runtime(name, "active", heartbeat=True)
-                        else:
-                            _set_runtime(name, "busy" if busy else "idle", busy=busy)
+                        retry_delay = 5
+                        _set_runtime(name, "busy" if busy else "idle", busy=busy)
                         await asyncio.sleep(0 if busy else delay)
                 finally:
+                    stop_heartbeat.set()
+                    heartbeat.join(timeout=2)
                     if advanced:
                         advanced.store.db.close()
         except asyncio.CancelledError:

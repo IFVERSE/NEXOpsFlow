@@ -106,6 +106,7 @@ def test_write_permission_requires_admin_and_approval_but_drafts_remain_proposal
             asyncio.run(executor.execute("apply@1.0.0", {"value": 1}, ToolContext("u", "org", "admin", True)))
         with pytest.raises(PermissionError):
             asyncio.run(executor.execute("apply@1.0.0", {"value": 1}, ToolContext("u", "org", "admin", True, "unverified")))
+        store.put("approval", {"id": "verified-gate", "status": "approved"})
         allowed = asyncio.run(executor.execute("apply@1.0.0", {"value": 1},
                                                ToolContext("u", "org", "admin", True, "verified-gate", True)))
     assert allowed.status == "succeeded"

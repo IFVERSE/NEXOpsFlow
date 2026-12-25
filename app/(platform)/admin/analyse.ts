@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { canReviewSeo } from '@/lib/platform-access';
 import { completeAnalysisRun, createAnalysisRun, failAnalysisRun, listAnalysisHistory,
   safeExportFilename, saveAnalysisExport } from '@/lib/search-analysis-store';
+import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 
 const report = z.object({
   queries: z.number(),
@@ -44,7 +45,7 @@ const bundleReport = z.object({
 });
 
 const MAX_UPLOAD_BYTES = 524288;
-const TARGET_URL = 'https://www.examtice.com';
+const TARGET_URL = defaultProduct.canonical_url.replace(/\/$/, '');
 const ANALYZER_VERSION = 'gsc-analyzer-2026-12-14';
 
 async function analyseAndSave<T>(fileValue: FormDataEntryValue | null, options: {

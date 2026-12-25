@@ -22,7 +22,8 @@ jobs:
       GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
       XAI_API_KEY: ${{ secrets.XAI_API_KEY }}
       XAI_MODEL: ${{ vars.XAI_MODEL }}
-      LLM_PROVIDER: ${{ vars.LLM_PROVIDER || 'xai' }}
+      LLM_PROVIDER: ${{ vars.LLM_PROVIDER }}
+      LLM_ALLOW_PAID: ${{ vars.LLM_ALLOW_PAID || '0' }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
       EXAMTICE_ORG_ID: ${{ secrets.EXAMTICE_ORG_ID }}

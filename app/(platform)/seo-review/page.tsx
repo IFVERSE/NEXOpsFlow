@@ -7,6 +7,7 @@ import AgentPanel from '../workspace/agent-panel';
 import Queue, { Findings } from './queue';
 import Report from './report';
 import {redirect} from 'next/navigation';
+import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 
 const messages: Record<string,string> = {
   saved:'Revision recorded.', unsaved:'Save your correction separately before reviewing.',
@@ -23,7 +24,7 @@ Disallow: /subscriptions/payment/
 Disallow: /newsletter/unsubscribe
 Disallow: /unsubscribe
 
-Sitemap: https://www.examtice.com/sitemap.xml
+Sitemap: ${defaultProduct.canonical_url}sitemap.xml
 `;
 
 export default async function Page({searchParams}:{searchParams:Promise<{file?:string;result?:string;fix?:string;view?:string}>}) {
