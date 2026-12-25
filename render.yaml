@@ -28,8 +28,12 @@ projects:
                 sync: false
               - key: NEXOPS_ANALYSIS_KEY
                 generateValue: true
-              - key: AI_PROVIDER
+              - key: NEXOPS_TURNSTILE_SECRET_KEY
                 sync: false
+              - key: LLM_PROVIDER
+                sync: false
+              - key: LLM_ALLOW_PAID
+                value: "0"
               - key: GROQ_API_KEY
                 sync: false
               - key: XAI_API_KEY

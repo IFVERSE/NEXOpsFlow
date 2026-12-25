@@ -1,0 +1,242 @@
+"""Durable, isolated anonymous scan queue backed by private nexops tables."""
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import os
+import secrets
+import time
+from datetime import datetime, timezone
+from typing import Literal
+from urllib.parse import urlsplit
+
+import httpx
+import psycopg
+from psycopg.types.json import Jsonb
+from fastapi import APIRouter, HTTPException, Request, Response
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from intelligence.nexops.seo.public_scan import SCAN_TIMEOUT_SECONDS, normalize_target, run_public_crawl
+
+router = APIRouter(prefix="/api/public/v1/scans", tags=["public scans"])
+PUBLIC_DAILY_LIMIT = 250
+PER_IP_HOURLY_LIMIT = 3
+RESULT_TTL_HOURS = 24
+CACHE_TTL_MINUTES = 30
+POLL_WAIT_SECONDS = 20
+
+
+class ScanRequest(BaseModel):
+    url: str = Field(min_length=1, max_length=2048)
+    turnstile_token: str = Field(min_length=1, max_length=2048)
+    intent: Literal["Audit my site", "Check speed", "Fix my SEO files", "Find content gaps"] = "Audit my site"
+
+
+def _db():
+    url = os.getenv("NEXOPS_DATABASE_URL") or os.getenv("DATABASE_URL")
+    if not url:
+        raise RuntimeError("public scan database is not configured")
+    return psycopg.connect(url, autocommit=True)
+
+
+def _hash(text: str) -> str:
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def _client_ip(request: Request) -> str:
+    # Render appends the connecting address to the forwarded chain.
+    chain = request.headers.get("x-forwarded-for", "")
+    value = chain.split(",")[-1].strip() if chain else (request.client.host if request.client else "unknown")
+    return value[:80]
+
+
+async def _verify_turnstile(token: str, ip: str):
+    secret = os.getenv("NEXOPS_TURNSTILE_SECRET_KEY")
+    if not secret:
+        raise HTTPException(503, "Anonymous scans are not enabled until Turnstile is configured.")
+    try:
+        async with httpx.AsyncClient(timeout=8, trust_env=False) as client:
+            response = await client.post("https://challenges.cloudflare.com/turnstile/v0/siteverify",
+                data={"secret": secret, "response": token, "remoteip": ip})
+        if response.status_code != 200 or response.json().get("success") is not True:
+            raise HTTPException(403, "Complete the security check and try again.")
+    except httpx.HTTPError:
+        raise HTTPException(503, "The security check is temporarily unavailable.") from None
+
+
+def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str):
+    with _db() as db:
+        with db.transaction():
+            db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-ip:" + ip_hash,))
+            db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-domain:" + host,))
+            cached = db.execute("select result,files from nexops.public_scans where target_url=%s "
+                "and status='succeeded' and updated_at>now()-(%s * interval '1 minute') "
+                "order by updated_at desc limit 1", (url, CACHE_TTL_MINUTES)).fetchone()
+            if cached:
+                row = db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,status,result,files,steps,counts_toward_daily) "
+                    "values(%s,%s,%s,%s,'succeeded',%s,%s,%s,false) returning created_at",
+                    (token_hash,url,host,ip_hash,cached[0],cached[1],Jsonb([{"id":"cached","label":"Reused a recent scan","status":"succeeded"}]))).fetchone()
+                return {"status":"succeeded","cached":True,"created_at":row[0]}
+            recent = db.execute("select count(*) from nexops.public_scans where client_ip_hash=%s and counts_toward_daily and created_at>now()-interval '1 hour'", (ip_hash,)).fetchone()[0]
+            if recent >= PER_IP_HOURLY_LIMIT:
+                raise HTTPException(429, "Scan limit reached. Try again later.", headers={"Retry-After":"3600"})
+            daily = db.execute("select count(*) from nexops.public_scans where counts_toward_daily and created_at>=date_trunc('day',now())").fetchone()[0]
+            if daily >= PUBLIC_DAILY_LIMIT:
+                raise HTTPException(429, "The daily scan limit has been reached. Try again tomorrow.", headers={"Retry-After":"3600"})
+            active = db.execute("select 1 from nexops.public_scans where domain=%s and status in ('queued','running') limit 1", (host,)).fetchone()
+            if active:
+                raise HTTPException(409, "A scan for this website is already in progress.")
+            db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,status,steps) "
+                "values(%s,%s,%s,%s,%s,'queued',%s)",
+                (token_hash,url,host,ip_hash,intent,Jsonb([{"id":"queued","label":"Waiting for the free scan worker","status":"queued"}])))
+            return {"status":"queued","cached":False,"created_at":datetime.now(timezone.utc)}
+
+
+def _get_scan(token_hash: str):
+    with _db() as db:
+        row = db.execute("select status,steps,result,files,created_at,expires_at from nexops.public_scans "
+                         "where token_hash=%s and expires_at>now()", (token_hash,)).fetchone()
+    if not row:
+        return None
+    status, steps, result, files, created, expires = row
+    return {"status":status,"steps":steps or [],"result":result,"files":files or {},"created_at":created,"expires_at":expires}
+
+
+def _progress(token_hash: str, step: str, label: str):
+    with _db() as db:
+        db.execute("update nexops.public_scans set steps=steps||%s,updated_at=now() where token_hash=%s and status='running'",
+                   (Jsonb([{"id":step,"label":label,"status":"succeeded","recorded_at":datetime.now(timezone.utc).isoformat()}]),token_hash))
+
+
+def _claim_scan():
+    with _db() as db:
+        with db.transaction():
+            row = db.execute("select token_hash,target_url,intent from nexops.public_scans where status='queued' "
+                "order by created_at limit 1 for update skip locked").fetchone()
+            if not row:
+                db.execute("delete from nexops.public_scans where expires_at<now()")
+                return None
+            db.execute("update nexops.public_scans set status='running',updated_at=now(),steps=%s where token_hash=%s",
+                (Jsonb([{"id":"running","label":"Scan started","status":"running"}]),row[0]))
+            return row
+
+
+def _finish_scan(token_hash: str, status: str, result=None, files=None):
+    with _db() as db:
+        db.execute("update nexops.public_scans set status=%s,result=%s,files=%s,updated_at=now(),expires_at=now()+(%s * interval '1 hour') "
+                   "where token_hash=%s and status='running'",
+                   (status,Jsonb(result) if result is not None else None,Jsonb(files or {}),RESULT_TTL_HOURS,token_hash))
+
+
+@router.post("")
+async def create_scan(body: ScanRequest, request: Request):
+    try:
+        url, host = normalize_target(body.url)
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from None
+    ip = _client_ip(request)
+    await _verify_turnstile(body.turnstile_token, ip)
+    token = secrets.token_urlsafe(32)
+    token_hash = _hash(token)
+    try:
+        created = await asyncio.to_thread(_create_scan,url,host,_hash(ip),token_hash,body.intent)
+    except HTTPException:
+        raise
+    except Exception:
+        raise HTTPException(503,"The scan queue is warming up. Try again shortly.") from None
+    return Response(content=json.dumps({"token":token,"status":created["status"],"cached":created["cached"]}),
+                    media_type="application/json",status_code=202 if created["status"]=="queued" else 200,
+                    headers={"Cache-Control":"no-store"})
+
+
+@router.get("/{token}")
+async def get_scan(token: str):
+    if not 40 <= len(token) <= 100:
+        raise HTTPException(404,"Scan not found or expired.")
+    try:
+        scan = await asyncio.to_thread(_get_scan,_hash(token))
+    except Exception:
+        raise HTTPException(503,"Scan status is temporarily unavailable.") from None
+    if not scan:
+        raise HTTPException(404,"Scan not found or expired.")
+    output = {key:scan[key] for key in ("status","steps","created_at","expires_at")}
+    if scan["status"] == "succeeded":
+        output["result"] = scan["result"]
+        output["files"] = [{"name":name,"content_type":value[0]} for name,value in scan["files"].items()]
+    if scan["status"] == "failed":
+        output["error"] = "This scan could not finish. Please retry; no files were generated."
+    return output
+
+
+@router.get("/{token}/events")
+async def scan_events(token: str):
+    if not 40 <= len(token) <= 100:
+        raise HTTPException(404,"Scan not found or expired.")
+    token_hash = _hash(token)
+    async def stream():
+        last = None
+        deadline = time.monotonic() + POLL_WAIT_SECONDS
+        while time.monotonic() < deadline:
+            try:
+                scan = await asyncio.to_thread(_get_scan,token_hash)
+            except Exception:
+                yield "event: error\ndata: {}\n\n"
+                return
+            if not scan:
+                yield "event: expired\ndata: {}\n\n"
+                return
+            payload = json.dumps({"status":scan["status"],"steps":scan["steps"]},separators=(",",":"))
+            if payload != last:
+                yield f"event: progress\ndata: {payload}\n\n"
+                last = payload
+            if scan["status"] in ("succeeded","failed"):
+                return
+            await asyncio.sleep(1.2)
+        yield "event: timeout\ndata: {}\n\n"
+    return StreamingResponse(stream(),media_type="text/event-stream",headers={"Cache-Control":"no-cache","X-Accel-Buffering":"no"})
+
+
+@router.get("/{token}/files/{filename}")
+async def download_scan_file(token: str, filename: str):
+    if not 40 <= len(token) <= 100 or "/" in filename or "\\" in filename or filename.startswith("."):
+        raise HTTPException(404,"File not found.")
+    try:
+        scan = await asyncio.to_thread(_get_scan,_hash(token))
+    except Exception:
+        raise HTTPException(503,"Download is temporarily unavailable.") from None
+    if not scan or scan["status"] != "succeeded" or filename not in scan["files"]:
+        raise HTTPException(404,"File not found.")
+    content_type, content = scan["files"][filename]
+    from fastapi.responses import Response as FileResponse
+    return FileResponse(content=content,media_type=content_type,headers={"Content-Disposition":f'attachment; filename="{filename}"',"Cache-Control":"private, no-store"})
+
+
+async def serve_public_scans():
+    while True:
+        try:
+            job = await asyncio.to_thread(_claim_scan)
+            if not job:
+                await asyncio.sleep(3)
+                continue
+            token_hash, url, intent = job
+            _progress(token_hash,"plan","Prepared a read-only scan: inspect pages, index files and links")
+            _progress(token_hash,"crawl","Checking robots.txt, sitemap and up to 10 public pages")
+            result = await asyncio.wait_for(run_public_crawl(url,intent),timeout=SCAN_TIMEOUT_SECONDS)
+            _progress(token_hash,"analyze","Checked titles, descriptions, headings, canonicals, structured data and links")
+            _progress(token_hash,"files","Generated reviewable technical files")
+            _finish_scan(token_hash,"succeeded",result["summary"],result["files"])
+        except asyncio.CancelledError:
+            raise
+        except Exception as error:
+            # Error details can include target data; keep logs to exception class only.
+            if "token_hash" in locals():
+                try:
+                    _progress(token_hash,"failed","Scan stopped safely. Retry the request.")
+                    _finish_scan(token_hash,"failed")
+                except Exception:
+                    pass
+            import logging
+            logging.warning("public scan worker error (%s)",type(error).__name__)
+            await asyncio.sleep(2)

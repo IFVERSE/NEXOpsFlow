@@ -1,6 +1,6 @@
 """Keyword intelligence from YOUR Search Console export. No invented volume or difficulty."""
 from __future__ import annotations
-import csv, io, re
+import csv, io, re, math
 from collections import defaultdict
 from ..calibration import K, fit_curve
 
@@ -15,13 +15,19 @@ def parse_csv(text: str) -> list[dict]:
     if missing:
         raise ValueError(f"CSV is missing columns: {', '.join(missing)}")
     def num(value):
-        return float(str(value).replace(",", "").strip())
+        parsed = float(str(value).replace(",", "").replace("%", "").strip())
+        if not math.isfinite(parsed) or parsed < 0:
+            raise ValueError("invalid metric")
+        return parsed
     rows = []
     for i, r in enumerate(reader, 2):
         try:
-            rows.append({"query": r[cols["query"]].strip().lower(), "page": (r[cols["page"]] if cols["page"] else "") or "",
-                         "clicks": num(r[cols["clicks"]]), "impressions": num(r[cols["impressions"]]),
-                         "position": num(r[cols["position"]])})
+            record = {"query": r[cols["query"]].strip().lower(), "page": (r[cols["page"]] if cols["page"] else "") or "",
+                      "clicks": num(r[cols["clicks"]]), "impressions": num(r[cols["impressions"]]),
+                      "position": num(r[cols["position"]])}
+            if record["clicks"] > record["impressions"] or (record["impressions"] and record["position"] < 1):
+                raise ValueError(f"inconsistent metrics on CSV line {i}")
+            rows.append(record)
         except (ValueError, AttributeError):
             raise ValueError(f"bad value on CSV line {i}") from None
     return rows
@@ -64,6 +70,8 @@ def cluster(queries: list[str], threshold: float = 0.5) -> list[list[str]]:
     return [c[1] for c in clusters]
 
 def analyse(rows: list[dict], fitted: dict | None = None, brand_terms: list[str] = ()) -> dict:
+    excluded_long_queries = sum(1 for r in rows if len(r["query"]) > 256)
+    rows = [r for r in rows if len(r["query"]) <= 256]
     agg = defaultdict(lambda: {"clicks": 0.0, "impressions": 0.0, "pos": 0.0, "pages": defaultdict(float)})
     for r in rows:
         a = agg[r["query"]]
@@ -102,7 +110,8 @@ def analyse(rows: list[dict], fitted: dict | None = None, brand_terms: list[str]
             cannibal.append({"query": q, "pages": sorted(rivals)})
     opps.sort(key=lambda o: -o["score"])
     ranked = sorted(agg, key=lambda q: -agg[q]["impressions"])
-    return {"queries": len(agg), "opportunities": opps[:50], "cannibalisation": cannibal,
+    return {"queries": len(agg), "excluded_long_queries": excluded_long_queries,
+            "opportunities": opps[:50], "cannibalisation": cannibal,
             "clusters": [c for c in cluster(ranked) if len(c) > 1][:25],
             "totals": {"clicks": int(sum(a["clicks"] for a in agg.values())),
                        "impressions": int(sum(a["impressions"] for a in agg.values()))},

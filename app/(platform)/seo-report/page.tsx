@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import reportData from '@/reports/examtice-seo-report.json';
+import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 import { canReviewSeo } from '@/lib/platform-access';
 import { workspaceMemberships } from '@/lib/workspace-data';
 import { ImplementationTask } from './implementation-task';
@@ -19,7 +20,7 @@ export default async function SeoReportPage() {
   const performance = report.performance;
   const latestCwv = report.technical.cwv.latest;
   const maxDeviceImpressions = Math.max(...performance.devices.map((item) => item.impressions), 1);
-  const alertPage = 'https://examtice.com/exams/6a03134b46e9a202c00bd473';
+  const alertPage = `${defaultProduct.canonical_url.replace(/\/$/, '')}/exams/6a03134b46e9a202c00bd473`;
   const pageRows = performance.top_pages.slice(0, 8);
   const queryRows = performance.striking_distance_queries.slice(0, 8);
   const canCreateTask = await canReviewSeo();
@@ -87,7 +88,7 @@ export default async function SeoReportPage() {
           <p><a href={alertPage} target="_blank" rel="noreferrer">{alertPage}</a></p>
           <p>The alert does not include its comparison dates or click delta. The supplied Pages.csv contains two host variants: the www row has 3 clicks / 84 impressions / average position 5.96; the exact apex row has 0 clicks / 4 impressions / average position 2.50. These are distinct export rows and must not be merged until the canonical redirect is checked.</p>
           <ol><li>Compare the GSC alert period with the prior equal-length period by query, device and country.</li><li>Confirm the apex/www canonical and redirect path.</li><li>Check page freshness, practice CTA, readiness-test starts and organic signups.</li></ol>
-          <div className="seo-report-actions"><a className="btn" href="https://search.google.com/search-console/performance/search-analytics?resource_id=https%3A%2F%2Fwww.examtice.com%2F" target="_blank" rel="noreferrer">Inspect Search Console performance</a></div>
+          <div className="seo-report-actions"><a className="btn" href={`https://search.google.com/search-console/performance/search-analytics?resource_id=${encodeURIComponent(defaultProduct.canonical_url)}`} target="_blank" rel="noreferrer">Inspect Search Console performance</a></div>
           <p className="seo-report-source">Source: user alert and Pages.csv · 2026-12-18. No click-change magnitude was supplied.</p>
         </article>
       </div>

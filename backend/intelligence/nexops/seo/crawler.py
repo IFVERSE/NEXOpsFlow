@@ -157,6 +157,7 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
         if renderer:
             await renderer.close()
     return {"origin": origin, "start": start, "pages": pages, "robots_ok": robots.status == 200,
+            "robots_text": robots.text[:20000] if robots.status == 200 else "",
             "ai_crawler_access": ai_crawler_access,
             "failed_maps": failed_maps, "maps_pending": bool(queue_maps),
             "sitemap_ok": sitemap_ok, "sitemap_urls": sorted(sitemap_urls), "disallowed": sorted(disallowed),

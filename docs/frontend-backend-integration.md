@@ -117,7 +117,20 @@ Confirmed sign-up links to `/onboarding/activate?activation=1`; the route exchan
 
 The implementation uses existing route loading and retry states. See [Phase 1 setup](phase-1.md) for verification boundaries.
 
-## Current Phase 2 and 3 workflow integration
+## Anonymous public scanner integration (2026-12-25)
+
+The signed-out landing adds the one-box scanner without replacing the Studio shell, sign-in routes, or authenticated workspace. It uses the existing design tokens and responsive landing styles. Its default URL is loaded from the shared `backend/intelligence/nexops/default_product.json` record; the server still accepts another public URL. Public scans are read-only and do not use tenant tables.
+
+| Screen / route | Purpose and data | Endpoint / entity | Access and Python service | Interactions and states |
+| --- | --- | --- | --- | --- |
+| Signed-out `/` scan panel | URL, one of four request intents, recorded steps, measured page evidence, findings, and generated technical files | Next proxy `/api/public/v1/scans`; versioned FastAPI `POST /api/public/v1/scans`, `GET /{token}`, `GET /{token}/events`, `GET /{token}/files/{filename}`; private `nexops.public_scans` | Anonymous, Turnstile required, separate queue and random result token; `backend/public_scans.py` invokes `intelligence.nexops.seo.public_scan` and the existing SSRF-checked, robots-aware crawler | Queued/waking, real recorded progress, succeeded/failed, retry messaging, results and downloads. SSE is paired with polling. No sign-up gate and no site mutation. |
+| Public scan result | Up to 10 crawled pages, response timing, titles, descriptions, headings, canonical and structured-data evidence, robots/sitemap status, internal links, findings and download links | Expiring result row, not workspace history; `docs/public-scan-openapi.yaml` describes the contract | No model call; deterministic checks only. No authorized CrUX or Search Console data means no inferred traffic, ranking or real-user Core Web Vitals values | Detail groups can be collapsed. Every generated file is labeled for review; canonical and robots files are recommendations, not applied changes. |
+
+The downloadable `sitemap.xml` is built from same-site URLs discovered in the source sitemap when available. When no source sitemap is found, it contains only the pages observed in the 10-page scan and the accompanying README and metadata identify it as a partial sample. For the configured Examtice product, `www.examtice.com` is canonical; `examtice.com` and `dev.examtice.com` sitemap and canonical recommendations are normalized to the `www` host. Other public sites retain their own scanned host. The generated `robots.txt`, canonical tags, metadata JSON, JSON-LD, `llms.txt`, and Markdown fix report are downloads only; they never publish to the scanned site.
+
+Rate limits, retention, Turnstile environment variables, free-worker wake behavior, and API paths are detailed in [deployment instructions](DEPLOYMENT.md#public-scan-api-and-file-exports) and the [OpenAPI description](public-scan-openapi.yaml). Missing Turnstile configuration fails closed instead of accepting anonymous work.
+
+## Existing authenticated Phase 2 and 3 workflow integration
 
 The public `/` entry page appears to signed-out production visitors and links to the existing Supabase sign-in and sign-up routes. It shows an explicitly illustrative workflow preview; expanding the three process cards does not claim live customer results. After sign-in, the shared account control uses a neutral icon rather than one user's photo.
 

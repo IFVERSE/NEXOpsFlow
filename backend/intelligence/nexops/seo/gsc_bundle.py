@@ -9,11 +9,13 @@ import zipfile
 from collections import Counter
 from urllib.parse import urlsplit
 from xml.etree import ElementTree
+from ..product import PRODUCT_HOSTS, NON_PRODUCTION_HOSTS
 
 MAX_FILES = 80
 MAX_UNCOMPRESSED = 8 * 1024 * 1024
 MAX_CSV_ROWS = 10_000
-SITE_HOSTS = {"examtice.com", "www.examtice.com"}
+SITE_HOSTS = PRODUCT_HOSTS
+LINK_HOSTS = SITE_HOSTS | NON_PRODUCTION_HOSTS
 
 
 def _key(text: str) -> str:
@@ -80,6 +82,15 @@ def _path(url: str) -> str | None:
     return (parts.path.rstrip("/") or "/").lower()
 
 
+def _host_any(url: str) -> str | None:
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        return host if parts.scheme in ("http", "https") and host in LINK_HOSTS else None
+    except ValueError:
+        return None
+
+
 def _sitemap(data: bytes) -> set[str]:
     if len(data) > 2 * 1024 * 1024 or b"<!DOCTYPE" in data.upper() or b"<!ENTITY" in data.upper():
         raise ValueError("sitemap XML exceeds the safe size or entity policy")
@@ -120,6 +131,13 @@ def analyze_bundle(raw: bytes) -> dict:
     crawl_summary = None
     sitemap_paths: set[str] = set()
     date_labels: set[str] = set()
+    filters: dict[str, str] = {}
+    empty_exports: list[str] = []
+    index_issue = None
+    linking_pages: set[str] = set()
+    link_targets: Counter[str] = Counter()
+    index_urls: Counter[str] = Counter()
+    index_issue = None
     coverage_found = crawl_found = cwv_found = False
     for name, data in paths:
         leaf = name.rsplit("/", 1)[-1]
@@ -130,14 +148,63 @@ def analyze_bundle(raw: bytes) -> dict:
         if not leaf.endswith(".csv"):
             continue
         rows, columns = _read_csv(data)
-        if not rows:
-            continue
         normalized = _key(name)
+        if not rows:
+            empty_exports.append(leaf)
+            continue
+        if leaf == "filters.csv":
+            field_col = _col(columns, "Filter")
+            value_col = _col(columns, "Value")
+            if field_col and value_col:
+                filters.update({(row.get(field_col) or "").strip(): (row.get(value_col) or "").strip()
+                                for row in rows if row.get(field_col)})
+            continue
+        if leaf == "metadata.csv":
+            field_col, value_col = _col(columns, "Property"), _col(columns, "Value")
+            if field_col and value_col:
+                index_issue = next(((row.get(value_col) or "").strip() for row in rows
+                                    if (row.get(field_col) or "").strip().casefold() == "issue"), None)
+            continue
         for row in rows[:1]:
             for key, value in row.items():
                 if key and value and any(token in _key(key) for token in ("date", "period", "filter")):
                     date_labels.add(f"{key.strip()}: {value.strip()}")
-        if "performance on search" in normalized or "performance-on-search" in normalized:
+        if _metrics(rows, columns, "Query"):
+            query_rows.extend(_metrics(rows, columns, "Query"))
+        elif _metrics(rows, columns, "Page"):
+            page_rows.extend(_metrics(rows, columns, "Page"))
+        elif _col(columns, "Reason") and _col(columns, "Pages"):
+            issue = _col(columns, "Reason")
+            count = _col(columns, "Pages")
+            coverage_found = True
+            for row in rows:
+                label = (row.get(issue) or "").strip()
+                if label:
+                    issue_counts[label] += _number(row.get(count, "0"))
+        elif _col(columns, "Target page") and _col(columns, "Internal links"):
+            target_col, count_col = _col(columns, "Target page"), _col(columns, "Internal links")
+            for row in rows:
+                target = (row.get(target_col) or "").strip()
+                host = _host_any(target)
+                if host:
+                    link_targets[host] += _number(row.get(count_col, "0"))
+        elif _col(columns, "Linking page") and _col(columns, "Last crawled"):
+            source_col = _col(columns, "Linking page")
+            linking_pages.update((row.get(source_col) or "").strip() for row in rows if row.get(source_col))
+        elif _col(columns, "URL") and _col(columns, "Last crawled"):
+            url_col = _col(columns, "URL")
+            for row in rows:
+                host = _host_any((row.get(url_col) or "").strip())
+                if host:
+                    index_urls[host] += 1
+        elif _col(columns, "Issue") and _col(columns, "Source") and _col(columns, "Pages"):
+            issue, count = _col(columns, "Issue"), _col(columns, "Pages")
+            coverage_found = True
+            for row in rows:
+                label = (row.get(issue) or "").strip()
+                if label:
+                    issue_counts[label] += _number(row.get(count, "0"))
+        elif "performance on search" in normalized or "performance-on-search" in normalized:
             if any(token in normalized for token in ("generative", "ai features", "ai overview")):
                 # Preserve selected-page nature of the supplied filtered export; never pool it as property-wide.
                 dims = _col(columns, "Page", "Top pages")
@@ -220,11 +287,16 @@ def analyze_bundle(raw: bytes) -> dict:
                     if label:
                         cwv_counts[label] += _number(row.get(count_col, "1")) if count_col else 1
 
-    if not query_rows and not page_rows:
+    if not query_rows and not page_rows and not issue_counts and not index_urls:
         raise ValueError("ZIP must include GSC performance query or page CSV exports")
     # Keep only in-scope pages; operator notes and competitor observations are never treated as GSC evidence.
     pages = [row for row in page_rows if _host(row["value"])]
+    excluded_long_queries = sum(1 for row in query_rows if len(row["value"]) > 256)
     queries = [row for row in query_rows if len(row["value"]) <= 256]
+    query_clicks = sum(r["clicks"] for r in queries)
+    query_impressions = sum(r["impressions"] for r in queries)
+    query_position = (sum(r["position"] * r["impressions"] for r in queries) / query_impressions
+                      if query_impressions else None)
     striking_queries = sorted((r for r in queries if r["impressions"] >= 30 and 4 <= r["position"] <= 15),
                              key=lambda x: (-x["impressions"], x["position"]))[:100]
     low_ctr_queries = [r for r in striking_queries if r["ctr"] < 0.01]
@@ -256,8 +328,10 @@ def analyze_bundle(raw: bytes) -> dict:
                 groups[category] += row["impressions"]
     return {
         "evidence_label": "Uploaded Search Console exports; not live-verified",
-        "performance": {"query_rows": len(queries), "page_rows": len(pages),
-                        "query_totals": {"clicks": round(sum(r["clicks"] for r in queries)), "impressions": round(sum(r["impressions"] for r in queries))},
+        "performance": {"query_rows": len(queries), "excluded_long_queries": excluded_long_queries, "page_rows": len(pages),
+                        "query_totals": {"clicks": round(query_clicks), "impressions": round(query_impressions),
+                                         "ctr": query_clicks / query_impressions if query_impressions else None,
+                                         "impression_weighted_position": query_position},
                         "property_totals": {"clicks": round(chart_clicks), "impressions": round(chart_impressions),
                                             "ctr": chart_clicks / chart_impressions if chart_impressions else 0,
                                             "chart_days": chart_rows} if chart_rows else None,
@@ -271,6 +345,10 @@ def analyze_bundle(raw: bytes) -> dict:
                     "comparison_note": "Paths normalized across apex and www; sitemap file is an uploaded snapshot."},
         "technical": {"coverage_issue_counts": dict(issue_counts), "crawl_distributions": crawl_distributions,
                        "crawl_requests_by_host": dict(hosts), "core_web_vitals_counts": dict(cwv_counts),
+                       "indexing_urls_by_host": dict(index_urls),
+                       "internal_link_targets_by_host": {host: round(count) for host, count in link_targets.items()},
+                       "latest_linking_pages": len(linking_pages), "index_issue": index_issue,
+                       "indexing_examples_by_host": dict(index_urls),
                        "crawl_summary": crawl_summary,
                        "coverage_export_found": coverage_found, "crawl_export_found": crawl_found, "cwv_export_found": cwv_found},
         "generative_search": ai_summary,
@@ -279,4 +357,7 @@ def analyze_bundle(raw: bytes) -> dict:
                         "Coverage issue summaries do not identify affected URLs, so technical issues cannot be joined to sitemap pages.",
                         "Uploaded exports and sitemap are not live checks; validate changes with Search Console and a fresh crawl."],
         "source_metadata": sorted(date_labels)[:30],
+        "filters": filters,
+        "empty_exports": sorted(set(empty_exports)),
+        "scope_note": "Export sections remain separate. Empty files mean no data in that export; no performance totals are inferred from them.",
     }

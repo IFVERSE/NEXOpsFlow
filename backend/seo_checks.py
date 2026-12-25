@@ -5,8 +5,9 @@ from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
 from bs4 import BeautifulSoup
 from github_push import request
+from intelligence.nexops.product import CANONICAL_URL
 
-ROOT = "https://www.examtice.com/"
+ROOT = CANONICAL_URL
 HEADERS = {"User-Agent": "NEXOpsFlow/1.0"}
 NS = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
 

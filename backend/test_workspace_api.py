@@ -8,10 +8,24 @@ from fastapi.testclient import TestClient
 import workspace_api as api
 from intelligence.nexops import worker
 from intelligence.nexops.store import as_org
-from hosted_worker import _runtime, _safe_error, _set_runtime
+from hosted_worker import _runtime, _safe_error, _set_runtime, heartbeat_once
 
 
 def test_worker_health_status_is_visible_and_redacts_connection_secrets():
+    _runtime.clear()
+
+
+def test_worker_heartbeat_uses_independent_connection(monkeypatch):
+    calls = []
+    class FakeDb:
+        def __enter__(self): return self
+        def __exit__(self, *_): pass
+        def execute(self, query, params): calls.append((query, params))
+    monkeypatch.setattr("hosted_worker.psycopg.connect", lambda url, autocommit: FakeDb())
+    _runtime.clear()
+    heartbeat_once("brief", "postgresql://local/test")
+    assert calls and calls[0][1] == ("brief",)
+    assert _runtime["brief"]["last_heartbeat_at"] is not None
     _runtime.clear()
     _set_runtime("intelligence", "degraded", error=_safe_error(
         RuntimeError("could not connect to postgresql://worker:secret-value@db.example/postgres")))
