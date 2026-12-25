@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import hmac
+import ipaddress
 import json
 import os
 import secrets
@@ -11,6 +12,7 @@ import time
 from datetime import datetime, timezone
 from typing import Literal
 from urllib.parse import urlsplit
+from uuid import UUID
 
 import httpx
 import psycopg
@@ -22,15 +24,26 @@ from pydantic import BaseModel, Field
 from intelligence.nexops.seo.public_scan import SCAN_TIMEOUT_SECONDS, normalize_target, run_public_crawl
 
 router = APIRouter(prefix="/api/public/v1/scans", tags=["public scans"])
-PUBLIC_DAILY_LIMIT = 250
-PER_IP_HOURLY_LIMIT = 3
 RESULT_TTL_HOURS = 24
 CACHE_TTL_MINUTES = 30
 POLL_WAIT_SECONDS = 20
 
 
+def _positive_limit(name: str, default: int, maximum: int = 100_000) -> int:
+    try:
+        value = int(os.getenv(name, str(default)))
+    except (TypeError, ValueError):
+        return default
+    return value if 1 <= value <= maximum else default
+
+
+def _challenge_enabled() -> bool:
+    return os.getenv("PUBLIC_SCAN_CHALLENGE", "0").strip() == "1"
+
+
 class ScanRequest(BaseModel):
     url: str = Field(min_length=1, max_length=2048)
+    request_id: UUID
     turnstile_token: str | None = Field(default=None, max_length=2048)
     pow_challenge: str | None = Field(default=None, max_length=512)
     pow_nonce: int | None = Field(default=None, ge=0, le=2**31 - 1)
@@ -48,11 +61,34 @@ def _hash(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()
 
 
+def _scan_token(ip_hash: str, request_id: str) -> str:
+    secret = os.getenv("NEXOPS_ANALYSIS_KEY", "")
+    if len(secret) < 32:
+        raise HTTPException(503, "The scan service is not configured yet.")
+    return hmac.new(secret.encode(), f"public-scan:{ip_hash}:{request_id}".encode(), hashlib.sha256).hexdigest()
+
+
 def _client_ip(request: Request) -> str:
-    # Render appends the connecting address to the forwarded chain.
-    chain = request.headers.get("x-forwarded-for", "")
-    value = chain.split(",")[-1].strip() if chain else (request.client.host if request.client else "unknown")
-    return value[:80]
+    secret = os.getenv("NEXOPS_ANALYSIS_KEY", "")
+    claimed_ip = request.headers.get("x-nexops-client-ip", "")
+    timestamp = request.headers.get("x-nexops-client-ip-timestamp", "")
+    signature = request.headers.get("x-nexops-client-ip-signature", "")
+    if len(secret) >= 32 and claimed_ip and timestamp and signature:
+        try:
+            address = ipaddress.ip_address(claimed_ip)
+            issued = int(timestamp)
+            payload = f"{issued}\n{address.compressed}"
+            expected = hmac.new(secret.encode(), payload.encode(), hashlib.sha256).hexdigest()
+            if abs(int(time.time()) - issued) <= 60 and hmac.compare_digest(signature, expected):
+                return address.compressed
+        except (ValueError, TypeError):
+            pass
+    # Never trust X-Forwarded-For from the Render request. Without the shared
+    # secret it can contain proxy addresses or caller-supplied values.
+    try:
+        return ipaddress.ip_address(request.client.host).compressed if request.client else "unknown"
+    except ValueError:
+        return "unknown"
 
 
 async def _verify_turnstile(token: str, ip: str):
@@ -109,6 +145,8 @@ def _verify_pow(challenge: str | None, nonce: int | None, ip: str):
 
 @router.get("/challenge")
 async def scan_challenge(request: Request):
+    if not _challenge_enabled():
+        return {"mode": "off"}
     if os.getenv("NEXOPS_TURNSTILE_SECRET_KEY"):
         return {"mode": "turnstile", "difficulty_bits": 0}
     ip = _client_ip(request)
@@ -122,32 +160,41 @@ async def scan_challenge(request: Request):
             "expires_in_seconds": POW_TTL_SECONDS}
 
 
-def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str):
+def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str, request_id: str):
     with _db() as db:
         with db.transaction():
+            db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-request:" + ip_hash + ":" + request_id,))
+            existing = db.execute("select token_hash,target_url,intent,status from nexops.public_scans "
+                "where client_ip_hash=%s and request_id=%s", (ip_hash, request_id)).fetchone()
+            if existing:
+                if existing[1] != url or existing[2] != intent:
+                    raise HTTPException(409, "This scan request was already submitted with different details.")
+                return {"status": existing[3], "cached": existing[3] == "succeeded", "token_hash": existing[0]}
             db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-ip:" + ip_hash,))
             db.execute("select pg_advisory_xact_lock(hashtextextended(%s,0))", ("public-scan-domain:" + host,))
             cached = db.execute("select result,files from nexops.public_scans where target_url=%s "
                 "and status='succeeded' and updated_at>now()-(%s * interval '1 minute') "
                 "order by updated_at desc limit 1", (url, CACHE_TTL_MINUTES)).fetchone()
             if cached:
-                row = db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,status,result,files,steps,counts_toward_daily) "
-                    "values(%s,%s,%s,%s,'succeeded',%s,%s,%s,false) returning created_at",
-                    (token_hash,url,host,ip_hash,cached[0],cached[1],Jsonb([{"id":"cached","label":"Reused a recent scan","status":"succeeded"}]))).fetchone()
-                return {"status":"succeeded","cached":True,"created_at":row[0]}
+                row = db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,status,result,files,steps,counts_toward_daily,request_id) "
+                    "values(%s,%s,%s,%s,'succeeded',%s,%s,%s,false,%s) returning created_at",
+                    (token_hash,url,host,ip_hash,cached[0],cached[1],Jsonb([{"id":"cached","label":"Reused a recent scan","status":"succeeded"}]),request_id)).fetchone()
+                return {"status":"succeeded","cached":True,"created_at":row[0],"token_hash":token_hash}
+            per_ip_limit = _positive_limit("PUBLIC_SCAN_PER_IP_HOURLY_LIMIT", 3)
             recent = db.execute("select count(*) from nexops.public_scans where client_ip_hash=%s and counts_toward_daily and created_at>now()-interval '1 hour'", (ip_hash,)).fetchone()[0]
-            if recent >= PER_IP_HOURLY_LIMIT:
+            if recent >= per_ip_limit:
                 raise HTTPException(429, "Scan limit reached. Try again later.", headers={"Retry-After":"3600"})
+            db.execute("select pg_advisory_xact_lock(hashtextextended('public-scan-global-daily',0))")
             daily = db.execute("select count(*) from nexops.public_scans where counts_toward_daily and created_at>=date_trunc('day',now())").fetchone()[0]
-            if daily >= PUBLIC_DAILY_LIMIT:
+            if daily >= _positive_limit("PUBLIC_SCAN_GLOBAL_DAILY_LIMIT", 250):
                 raise HTTPException(429, "The daily scan limit has been reached. Try again tomorrow.", headers={"Retry-After":"3600"})
-            active = db.execute("select 1 from nexops.public_scans where domain=%s and status in ('queued','running') limit 1", (host,)).fetchone()
-            if active:
+            active = db.execute("select count(*) from nexops.public_scans where domain=%s and status in ('queued','running')", (host,)).fetchone()[0]
+            if active >= _positive_limit("PUBLIC_SCAN_DOMAIN_CONCURRENCY", 1, 100):
                 raise HTTPException(409, "A scan for this website is already in progress.")
-            db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,status,steps) "
-                "values(%s,%s,%s,%s,%s,'queued',%s)",
-                (token_hash,url,host,ip_hash,intent,Jsonb([{"id":"queued","label":"Waiting for the free scan worker","status":"queued"}])))
-            return {"status":"queued","cached":False,"created_at":datetime.now(timezone.utc)}
+            db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,status,steps,request_id) "
+                "values(%s,%s,%s,%s,%s,'queued',%s,%s)",
+                (token_hash,url,host,ip_hash,intent,Jsonb([{"id":"queued","label":"Waiting for the free scan worker","status":"queued"}]),request_id))
+            return {"status":"queued","cached":False,"created_at":datetime.now(timezone.utc),"token_hash":token_hash}
 
 
 def _get_scan(token_hash: str):
@@ -193,20 +240,23 @@ async def create_scan(body: ScanRequest, request: Request):
     except ValueError as error:
         raise HTTPException(422, str(error)) from None
     ip = _client_ip(request)
-    if os.getenv("NEXOPS_TURNSTILE_SECRET_KEY"):
-        await _verify_turnstile(body.turnstile_token or "", ip)
-    else:
-        _verify_pow(body.pow_challenge, body.pow_nonce, ip)
-    token = secrets.token_urlsafe(32)
+    if _challenge_enabled():
+        if os.getenv("NEXOPS_TURNSTILE_SECRET_KEY"):
+            await _verify_turnstile(body.turnstile_token or "", ip)
+        else:
+            _verify_pow(body.pow_challenge, body.pow_nonce, ip)
+    request_id = str(body.request_id)
+    ip_hash = _hash(ip)
+    token = _scan_token(ip_hash, request_id)
     token_hash = _hash(token)
     try:
-        created = await asyncio.to_thread(_create_scan,url,host,_hash(ip),token_hash,body.intent)
+        created = await asyncio.to_thread(_create_scan,url,host,ip_hash,token_hash,body.intent,request_id)
     except HTTPException:
         raise
     except Exception:
         raise HTTPException(503,"The scan queue is warming up. Try again shortly.") from None
     return Response(content=json.dumps({"token":token,"status":created["status"],"cached":created["cached"]}),
-                    media_type="application/json",status_code=202 if created["status"]=="queued" else 200,
+                    media_type="application/json",status_code=202 if created["status"] in ("queued", "running") else 200,
                     headers={"Cache-Control":"no-store"})
 
 

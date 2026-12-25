@@ -1,9 +1,18 @@
 import json
+from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
 
 from nexops.seo.public_scan import analyze_crawl, normalize_target
+
+
+def test_public_scan_and_agent_panel_sources_are_utf8_without_mojibake():
+    repository = Path(__file__).resolve().parents[3]
+    markers = ("Â", "â†", "âœ")
+    for relative in ("components/landing/public-scan.tsx", "app/(platform)/workspace/agent-panel.tsx"):
+        source = (repository / relative).read_text(encoding="utf-8")
+        assert not any(marker in source for marker in markers), f"Mojibake found in {relative}"
 
 
 @pytest.mark.parametrize("url", ["http://127.0.0.1/", "http://10.0.0.1/", "http://[::1]/", "http://localhost/",
