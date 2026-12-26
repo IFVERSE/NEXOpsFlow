@@ -39,7 +39,6 @@ export async function updateSession(request: NextRequest) {
       const url = request.nextUrl.clone();
       url.pathname = '/sign-in';
       url.search = '';
-      url.searchParams.set('next', path + request.nextUrl.search);
       const redirect = NextResponse.redirect(url);
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       redirect.headers.set('Cache-Control', 'private, no-store');
