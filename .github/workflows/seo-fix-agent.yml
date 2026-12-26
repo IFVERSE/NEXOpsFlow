@@ -34,7 +34,7 @@ jobs:
         run: |
           python -m pip install -q -e backend/intelligence
           dir=$(cd backend/intelligence && python -m nexops.seo.fix_proposal "$TARGET_URL")
-          rm -rf seo-proposals && mkdir -p seo-proposals
+          mkdir -p seo-proposals && rm -rf "seo-proposals/$(basename "$dir")"  # keep other sites
           mv "backend/intelligence/$dir" seo-proposals/
           git add seo-proposals
           if git diff --cached --quiet; then echo "No changes to approve."; exit 0; fi
