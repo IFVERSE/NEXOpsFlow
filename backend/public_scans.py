@@ -334,7 +334,8 @@ async def create_scan(body: ScanRequest, request: Request):
             body.request_text, selected, body.competitor_urls, body.keyword_csv, body.skip_competitors)
     except HTTPException:
         raise
-    except Exception:
+    except Exception as error:
+        logging.warning("public scan create error (%s, sqlstate=%s)", type(error).__name__, getattr(error, "sqlstate", None))
         raise HTTPException(503,"The scan queue is warming up. Try again shortly.") from None
     return Response(content=json.dumps({"token":token,"status":created["status"],"cached":created["cached"]}),
                     media_type="application/json",status_code=202 if created["status"] in ("queued", "running") else 200,
