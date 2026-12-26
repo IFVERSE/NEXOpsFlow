@@ -1,3 +1,5 @@
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"
+
 [build]
   command = "npm run build"
   publish = ".next"
@@ -5,3 +7,7 @@
 [build.environment]
   NODE_VERSION = "22"
   NEXT_TELEMETRY_DISABLED = "1"
+  # Public Supabase project configuration. These are publishable identifiers,
+  # not service-role credentials or database secrets.
+  NEXT_PUBLIC_SUPABASE_URL = "https://hxmrmfgamgaiculshssh.supabase.co"
+  NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1eMS_0I2Atl2vDRw4qNjKg_X2tOAclJ"
