@@ -160,9 +160,9 @@ def main() -> None:
     args = parser.parse_args()
 
     import os
-    target = os.getenv("NEXOPS_DATABASE_URL") or os.getenv("DATABASE_URL")
+    target = os.getenv("DATABASE_ADMIN_URL")
     if not target:
-        raise SystemExit("Set NEXOPS_DATABASE_URL or DATABASE_URL to the Supabase Postgres connection string.")
+        raise SystemExit("Set DATABASE_ADMIN_URL to the Supabase Postgres admin connection string. Do not use the public anon key.")
     result = migrate_sqlite_to_postgres(args.source, target, args.dry_run)
     print(json.dumps(result, indent=2))
 
