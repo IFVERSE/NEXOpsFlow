@@ -8,16 +8,22 @@ const FRAME_SOURCE = `<!doctype html>
 </head><body><script>
 let activeWorker = null;
 let activeTimer = null;
+let activeUrl = null;
 window.addEventListener('message', (event) => {
   if (event.source !== parent || event.data?.type !== 'run') return;
   if (activeTimer) clearTimeout(activeTimer);
+  activeTimer = null;
   if (activeWorker) activeWorker.terminate();
+  activeWorker = null;
+  if (activeUrl) URL.revokeObjectURL(activeUrl);
+  activeUrl = null;
   const workerSource = \`
     for (const key of ['fetch','XMLHttpRequest','WebSocket','EventSource','Worker','SharedWorker',
-      'importScripts','indexedDB','caches','BroadcastChannel']) {
+      'importScripts','indexedDB','caches','BroadcastChannel','WebTransport','RTCPeerConnection','webkitRTCPeerConnection']) {
       try { Object.defineProperty(self, key, { value: undefined, configurable: false }); } catch {}
     }
     self.onmessage = async (event) => {
+      let failed = false;
       const stringify = (value) => {
         if (typeof value === 'string') return value;
         try { return JSON.stringify(value); } catch { return String(value); }
@@ -30,25 +36,56 @@ window.addEventListener('message', (event) => {
         const result = await (new Function('console', 'print', '"use strict";\\n' + event.data.code))(safeConsole, output);
         if (result !== undefined) output('Return value:', result);
       } catch (error) {
+        failed = true;
         self.postMessage({ type: 'error', text: String(error && (error.stack || error.message) || error).slice(0, 20000) });
-      } finally { self.close(); }
+      } finally {
+        self.postMessage({ type: 'complete', ok: !failed });
+        self.close();
+      }
     };
   \`;
   const blob = new Blob([workerSource], { type: 'text/javascript' });
-  const url = URL.createObjectURL(blob);
-  const worker = new Worker(url);
-  URL.revokeObjectURL(url);
+  activeUrl = URL.createObjectURL(blob);
+  const worker = new Worker(activeUrl);
   activeWorker = worker;
   activeTimer = setTimeout(() => {
     worker.terminate();
     activeWorker = null;
+    activeTimer = null;
+    if (activeUrl) URL.revokeObjectURL(activeUrl);
+    activeUrl = null;
     parent.postMessage({ type: 'timeout' }, '*');
   }, 3000);
   worker.onmessage = (message) => {
-    if (message.data?.type === 'output' || message.data?.type === 'error') parent.postMessage(message.data, '*');
+    const type = message.data?.type;
+    if (type === 'output' || type === 'error') parent.postMessage(message.data, '*');
+    if (type === 'complete') {
+      if (activeTimer) clearTimeout(activeTimer);
+      activeTimer = null;
+      activeWorker = null;
+      if (activeUrl) URL.revokeObjectURL(activeUrl);
+      activeUrl = null;
+      parent.postMessage({ type: 'complete', ok: message.data.ok }, '*');
+    }
   };
-  worker.onerror = (error) => parent.postMessage({ type: 'error', text: error.message || 'Sandbox worker failed.' }, '*');
-  worker.onmessageerror = () => parent.postMessage({ type: 'error', text: 'Sandbox output could not be decoded.' }, '*');
+  worker.onerror = (error) => {
+    if (activeTimer) clearTimeout(activeTimer);
+    activeTimer = null;
+    if (activeWorker) activeWorker.terminate();
+    activeWorker = null;
+    if (activeUrl) URL.revokeObjectURL(activeUrl);
+    activeUrl = null;
+    parent.postMessage({ type: 'error', text: error.message || 'Sandbox worker failed.' }, '*');
+  };
+  worker.onmessageerror = () => {
+    if (activeTimer) clearTimeout(activeTimer);
+    activeTimer = null;
+    if (activeWorker) activeWorker.terminate();
+    activeWorker = null;
+    if (activeUrl) URL.revokeObjectURL(activeUrl);
+    activeUrl = null;
+    parent.postMessage({ type: 'error', text: 'Sandbox output could not be decoded.' }, '*');
+  };
   worker.postMessage({ code: String(event.data.code || '').slice(0, 20000) });
 });
 </script></body></html>`;
@@ -63,13 +100,14 @@ export function WorkspaceSandbox() {
   useEffect(() => {
     const receive = (event: MessageEvent) => {
       if (event.source !== frame.current?.contentWindow || event.origin !== 'null') return;
-      const message = event.data as { type?: string; text?: string };
+      const message = event.data as { type?: string; text?: string; ok?: boolean };
       if (message.type === 'output') {
         setOutput(current => [...current, (message.text || '').slice(0, 20000)].slice(-40));
-        setStatus('done');
       } else if (message.type === 'error') {
         setOutput(current => [...current, message.text || 'Execution failed.'].slice(-40));
         setStatus('error');
+      } else if (message.type === 'complete') {
+        setStatus(message.ok ? 'done' : 'error');
       } else if (message.type === 'timeout') {
         setOutput(current => [...current, 'Execution stopped after the 3-second time limit.'].slice(-40));
         setStatus('error');
@@ -84,9 +122,6 @@ export function WorkspaceSandbox() {
     setOutput([]);
     setStatus('running');
     frame.current?.contentWindow?.postMessage({ type: 'run', code }, '*');
-    window.setTimeout(() => {
-      setStatus(current => current === 'running' ? 'done' : current);
-    }, 3050);
   }
 
   return <section className="card workspace-state mt-5" aria-labelledby="workspace-sandbox-title">
