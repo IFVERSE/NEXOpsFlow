@@ -1,13 +1,15 @@
 import { workspaceFileAccess } from '@/lib/workspace-files-server';
+import { sameOrigin } from '@/app/supabase-server';
 
 export const runtime = 'nodejs';
 
 const BUCKET = 'nexops-workspace-files';
 const noStore = { 'Cache-Control': 'private, no-store' };
 
-export async function DELETE(_request: Request, context: {
+export async function DELETE(request: Request, context: {
   params: Promise<{ workspace: string; fileId: string }>;
 }) {
+  if (!sameOrigin(request)) return Response.json({ error: 'Cross-site deletion is unavailable.' }, { status: 403, headers: noStore });
   const { workspace, fileId } = await context.params;
   const access = await workspaceFileAccess(workspace);
   if ('error' in access) return access.error;
