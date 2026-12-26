@@ -7,6 +7,8 @@ from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 from . import admin as panel
+from . import access as workspace_access
+from .brand_profile import extract_brand
 from . import calibration, knowledge, worker
 from .auth import SupabaseVerifier, authenticate, mode
 from .engine import Engine
@@ -174,6 +176,14 @@ def create_app(engine: Engine | None = None) -> FastAPI:
             raise HTTPException(502, f"could not check: {type(e).__name__}")
 
     app.include_router(panel.router(E, kick))
+    app.include_router(workspace_access.router(E))
+
+    @app.get("/api/products/examtice/brand-profile")
+    async def examtice_brand_profile(u=Depends(user)):
+        profile = await extract_brand("https://www.examtice.com/")
+        saved = {**profile, "id": "examtice", "product": "Examtice", "organization": "Iris Tech & Media Ltd"}
+        E().store.put("product_profile", saved)
+        return saved
 
     @app.get("/admin")
     def admin_page():

@@ -154,7 +154,7 @@ class Engine:
     def agent_tool(self, name: str, agent_context: dict):
         request = agent_context["request"]
         inputs = request.get("inputs", {})
-        role = "admin" if request.get("type") in ("seo_audit", "monitor", "seo_optimize") else "member"
+        role = self.store.memberships(request["owner"]).get(current_org(), "requester")
         context = ToolContext(actor_id=request["owner"], organization_id=current_org(), role=role,
                               consent=inputs.get("authorised") == "yes")
         async def invoke(*args, **kwargs):

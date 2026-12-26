@@ -1,0 +1,38 @@
+name: Check a website
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: public-site-check-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    if: startsWith(github.event.issue.title, '[Check]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      ISSUE: ${{ github.event.issue.number }}
+      REQUEST: ${{ github.event.issue.body }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -q -e backend/intelligence
+      - name: Scan and reply
+        run: |
+          if (cd backend/intelligence && python -m nexops.seo.check_site) > reply.md; then
+            gh issue comment "$ISSUE" --body-file reply.md
+          else
+            gh issue comment "$ISSUE" --body "The check could not complete. Confirm the URL is a public website and try again."
+            exit 1
+          fi

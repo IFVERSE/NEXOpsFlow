@@ -1,0 +1,11 @@
+name: Check a website
+description: Get an ordered list of SEO fixes for a public website
+title: "[Check] "
+body:
+  - type: input
+    id: website
+    attributes:
+      label: Public website URL
+      placeholder: https://www.examtice.com
+    validations:
+      required: true
