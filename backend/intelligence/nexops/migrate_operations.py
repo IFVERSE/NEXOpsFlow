@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import sqlite3
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid5
@@ -64,6 +65,14 @@ def load_local_requests(source_path: str) -> list[dict[str, Any]]:
             or not isinstance(deliverable.get("content"), str)
         ):
             raise ValueError(f"Local request {request_id} contains an invalid deliverable.")
+        try:
+            datetime.fromisoformat(str(created_at).replace("Z", "+00:00"))
+        except ValueError as error:
+            raise ValueError(f"Local request {request_id} has an invalid creation timestamp.") from error
+        for event in events:
+            if (not isinstance(event, dict) or not isinstance(event.get("type"), str)
+                    or ("at" in event and not isinstance(event["at"], str))):
+                raise ValueError(f"Local request {request_id} contains an invalid event.")
         records.append({
             "submission_id": submission, "id": request_id, "title": title, "description": description,
             "priority": priority, "created_at": created_at, "run": run, "run_id": run_id,
@@ -118,13 +127,22 @@ def import_local_requests(source_path: str, target_url: str, organization_id: st
                         result["duplicate_submissions_skipped"] += 1
                         continue
                     if not existing:
-                        by_id = db.execute("SELECT 1 FROM public.operational_requests WHERE id=%s",
-                                            (item["id"],)).fetchone()
-                        if not by_id:
+                        by_id = db.execute(
+                            "SELECT organization_id,requested_by,submission_id,title,description,priority "
+                            "FROM public.operational_requests WHERE id=%s", (item["id"],)
+                        ).fetchone()
+                        if by_id:
+                            if tuple(map(str, by_id[:3])) != (organization, actor, item["submission_id"]) or by_id[3:] != (
+                                item["title"], item["description"], item["priority"]
+                            ):
+                                raise ValueError(f"Request ID collision for local request {item['id']}.")
+                        else:
                             result["requests_imported"] += 1
                     run = item["run"]
-                    old_run = db.execute("SELECT request_id,workflow_id,status FROM public.workflow_runs WHERE id=%s",
+                    old_run = db.execute("SELECT request_id,workflow_id FROM public.workflow_runs WHERE id=%s",
                                           (item["run_id"],)).fetchone()
+                    if old_run and tuple(map(str, old_run)) != (item["id"], run["workflowId"]):
+                        raise ValueError(f"Workflow run ID collision for local request {item['id']}.")
                     if not old_run:
                         result["runs_imported"] += 1
                     for position, _step in enumerate(item["steps"]):
