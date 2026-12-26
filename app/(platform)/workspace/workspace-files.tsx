@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
 
 type WorkspaceFile = {
   id: string;
@@ -16,7 +17,7 @@ const formatBytes = (size: number) => size < 1024 ? `${size} B`
   : size < 1024 * 1024 ? `${(size / 1024).toFixed(1)} KB`
   : `${(size / (1024 * 1024)).toFixed(1)} MB`;
 
-export function WorkspaceFiles({ workspace }: { workspace: string }) {
+export function WorkspaceFiles({ workspace, userId, role }: { workspace: string; userId: string; role: string }) {
   const [files, setFiles] = useState<WorkspaceFile[]>([]);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -39,7 +40,7 @@ export function WorkspaceFiles({ workspace }: { workspace: string }) {
 
   useEffect(() => { void refresh(); }, [refresh]);
 
-  async function upload(event: React.FormEvent<HTMLFormElement>) {
+  async function upload(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (busy) return;
     const form = event.currentTarget;
@@ -102,7 +103,7 @@ export function WorkspaceFiles({ workspace }: { workspace: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <a className="btn btn-outline" href={`${endpoint}/${encodeURIComponent(file.id)}/download`}>Download</a>
-          <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void remove(file)}>Delete</button>
+          {(file.owner_id === userId || role === 'admin') && <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void remove(file)}>Delete</button>}
         </div>
       </li>)}
     </ul> : <p className="mt-4">No files have been uploaded to this workspace yet.</p>}
