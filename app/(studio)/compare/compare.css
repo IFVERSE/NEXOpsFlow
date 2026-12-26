@@ -1,0 +1,9 @@
+.compare { max-width: 60rem; margin: 0 auto; padding: 1.5rem 1rem 4rem; }
+.compare form { display: grid; gap: .75rem; max-width: 32rem; }
+.compare input, .compare button { font: inherit; padding: .7rem .9rem; }
+.compare .table-wrap { overflow-x: auto; }
+.compare table { width: 100%; border-collapse: collapse; }
+.compare th, .compare td { text-align: left; padding: .6rem; border-bottom: 1px solid currentColor; vertical-align: top; }
+.compare tr.behind th::after { content: " (you trail)"; font-weight: 400; }
+.compare .actions { display: flex; gap: .75rem; flex-wrap: wrap; }
+.compare h1, .compare h2, .compare p, .compare ol { margin: 1.25rem 0 .75rem; }
