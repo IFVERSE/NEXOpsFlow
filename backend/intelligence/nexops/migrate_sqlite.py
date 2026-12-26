@@ -27,7 +27,7 @@ def _rows(db: sqlite3.Connection, table: str, order: str | None = None) -> list[
     columns = {row[1] for row in db.execute(f"PRAGMA table_info({table})")}
     if not columns:
         return []
-    ordering = f" ORDER BY {order}" if order and order in columns else ""
+    ordering = f" ORDER BY {order}" if order == "rowid" or (order and order in columns) else ""
     cursor = db.execute(f"SELECT * FROM {table}{ordering}")
     names = [item[0] for item in cursor.description]
     return [dict(zip(names, row)) for row in cursor.fetchall()]
