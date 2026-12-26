@@ -54,7 +54,8 @@ const server = createServer(async (request, response) => {
   try {
     if (url.pathname === '/__fixture/health') return json(response, { ready: true });
     if (url.pathname === '/__fixture/workspace-read' && request.method === 'POST') {
-      nextWorkspaceRead = (await body(request)).mode;
+      const mode = (await body(request)).mode;
+      nextWorkspaceRead = mode === 'success' ? undefined : mode;
       return json(response, null);
     }
     if (url.pathname === '/__fixture/workspace-write' && request.method === 'POST') {
@@ -139,8 +140,10 @@ const server = createServer(async (request, response) => {
 
     if (url.pathname === '/rest/v1/workspace_members' && nextWorkspaceRead) {
       const mode = nextWorkspaceRead;
-      nextWorkspaceRead = undefined;
-      if (mode === 'delay') await new Promise((resolve) => setTimeout(resolve, 1200));
+      if (mode === 'delay') {
+        nextWorkspaceRead = undefined;
+        await new Promise((resolve) => setTimeout(resolve, 1200));
+      }
       if (mode === 'error') return json(response, { code: 'fixture_error', message: 'Test read failure' }, 500);
     }
 
@@ -196,7 +199,7 @@ const server = createServer(async (request, response) => {
           {
           const rows = (await tx.query(`select organization_id,role from public.organization_memberships
             where user_id=$1 and ($2::text is null or role=$2) and ($3::uuid is null or organization_id=$3) limit $4`,
-          [eq(url,'user_id'),eq(url,'role'),eq(url,'organization_id'),limit])).rows;
+          [user?.id ?? null,eq(url,'role'),eq(url,'organization_id'),limit])).rows;
           return request.headers.accept?.includes('vnd.pgrst.object') ? rows[0] ?? null : rows;
           }
         case '/rest/v1/studio_tasks': {
@@ -212,14 +215,16 @@ const server = createServer(async (request, response) => {
         case '/rest/v1/rpc/studio_create_task':
           return (await tx.query(`select public.studio_create_task($1,$2,$3,$4,$5) as value`,
             [input.p_organization_id,input.p_workspace_key,input.p_title,input.p_description,input.p_due_date])).rows[0].value;
-        case '/rest/v1/workspace_members':
-          return (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'display_name',w.display_name,'organization',jsonb_build_object('name',o.name)) workspace,
+        case '/rest/v1/workspace_members': {
+          const rows = (await tx.query(`select m.organization_id, jsonb_build_object('id',w.id,'key',w.key,'display_name',w.display_name,'organization',jsonb_build_object('name',o.name)) workspace,
               jsonb_build_object('key',r.key) role
             from public.workspace_members m join public.workspaces w on w.id=m.workspace_id
             join public.organizations o on o.id=w.organization_id
             join public.roles r on r.key=m.role_key
             where m.user_id=$1 and ($2::uuid is null or m.organization_id=$2)`,
-          [eq(url,'user_id'),eq(url,'organization_id')])).rows;
+          [user?.id ?? null,eq(url,'organization_id')])).rows;
+          return rows;
+        }
         case '/rest/v1/tasks': {
           const rawStatus = url.searchParams.get('status');
           const statuses = rawStatus?.startsWith('in.') ? ['open','in_progress'] :

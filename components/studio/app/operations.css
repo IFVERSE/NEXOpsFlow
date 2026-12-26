@@ -127,7 +127,7 @@
 .run-indicator.run-failed { background: #b42318; }
 .pipeline-action { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
 .pipeline-action p { margin-top: 3px; }
-.pipeline-error { color: #b42318; overflow-wrap: anywhere; }
+.pipeline-error { color: var(--md-sys-color-error); overflow-wrap: anywhere; }
 .pipeline-updated { text-align: right; }
 @keyframes command-pulse { 50% { opacity: .4; } }
 .sound-settings .section-title { margin-bottom: 0; }

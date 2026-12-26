@@ -29,8 +29,9 @@ def invoke(tmp_path, monkeypatch):
 
 def site(monkeypatch, html="<title>A valid test heading</title>", status=200):
     calls = []
-    async def fake(url, validate_url):
-        await validate_url(url)
+    async def fake(url, validate_url=None):
+        if validate_url is not None:
+            await validate_url(url)
         calls.append(url)
         if url.endswith("/robots.txt"):
             return Page(url, 200, "User-agent: *\nDisallow: /private\n")

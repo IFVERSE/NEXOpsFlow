@@ -36,6 +36,7 @@ const env = {
   NEXOPS_ORGANIZATION_ID: '10000000-0000-4000-8000-000000000001',
   NEXOPS_WORKER_URL: 'http://127.0.0.1:18781',
   NEXOPS_LOCAL_EXECUTION: '0',
+  NEXOPS_TEST_REVIEW: '1',
 };
 if (production) {
   const tokens = await start(['scripts/generate-design-tokens.mjs', '--check']).done;
@@ -44,7 +45,7 @@ if (production) {
   if (build) process.exit(build);
 }
 const next = start(['node_modules/next/dist/bin/next', production ? 'start' : 'dev', '--hostname', '127.0.0.1', '--port', '13780'], env, ['ignore','ignore','inherit']);
-const fixture = start(['tests/fixture-supabase.mjs']);
+const fixture = start(['tests/fixture-supabase.mjs'], env);
 try {
   await Promise.all([
     ready('http://127.0.0.1:18781/__fixture/health', fixture),

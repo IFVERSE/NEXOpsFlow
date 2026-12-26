@@ -28,6 +28,18 @@ projects:
                 sync: false
               - key: NEXOPS_ANALYSIS_KEY
                 generateValue: true
+              - key: PUBLIC_SCAN_CHALLENGE
+                value: "0"
+              - key: PUBLIC_SCAN_PER_IP_HOURLY_LIMIT
+                value: "3"
+              - key: PUBLIC_SCAN_GLOBAL_DAILY_LIMIT
+                value: "250"
+              - key: PUBLIC_SCAN_DOMAIN_CONCURRENCY
+                value: "1"
+              - key: PAGESPEED_API_KEY
+                sync: false
+              - key: CRUX_API_KEY
+                sync: false
               - key: NEXOPS_TURNSTILE_SECRET_KEY
                 sync: false
               - key: LLM_PROVIDER

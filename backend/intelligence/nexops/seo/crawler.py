@@ -57,6 +57,10 @@ async def crawl(start: str, max_pages: int = 100, concurrency: int = 5, delay: f
                 render: str = "auto", max_rendered: int = 30, renderer=None, *,
                 routes=None, sitemap_only=False, include_links=False, discover_maps=True) -> dict:
     """render: auto (only pages that look empty without JavaScript) | always | never"""
+    from ..content_gap import robots_aware_fetcher
+
+    if not getattr(fetcher, "__nexops_robots_aware__", False):
+        fetcher = robots_aware_fetcher(fetcher)
     start = normalise(start)
     first = await fetcher(start)
     start = normalise(first.url)                    # follow www / https redirects of the entry page

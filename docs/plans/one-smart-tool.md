@@ -1,0 +1,13 @@
+# One Smart Tool implementation plan
+
+Base: `origin/main` at `7be8e77`. Keep the existing Next.js landing, public scan API, Python scanner, Supabase isolation, and free-tier Render/Vercel topology. Do not add a required paid service.
+
+1. **Blockers and anonymous access:** remove the visible challenge, default server challenge to off, authenticate Vercel visitor-IP forwarding with the existing shared analysis secret, configure quotas, preserve URL/robots/size/time protections, fix UTF-8 text, and make cold starts retryable. Commit: `fix: unblock anonymous public scans`.
+2. **Tool router and engines:** add deterministic intent routing and a Python tool registry; run distinct audit, speed, SEO file, content-gap, AI-access, and imported-keyword tools with truthful per-tool states, ranked evidence, and persisted progress. Update contracts, migration, OpenAPI, and container inputs. Commit: `feat: route public scans to real tools`.
+3. **Workflow dialog:** build the request, scan, findings, recommendations, approval, and delivery steps into the existing responsive landing UI. Persist the anonymous scan token in session storage, ask for missing inputs with Skip, and approve individual fixes with before/after previews. Commit: `feat: add public scan review workflow`.
+4. **Delivery and imports:** package only approved fixes with reports, technical files, CSV, manifest, and workflow JSON; validate bounded untrusted imports; process Search Console ZIP and keyword CSV per scan; clean up after 24 hours. Commit: `feat: export and import scan workflows`.
+5. **Owner publishing:** expose an Examtice-only pull-request handoff to an authenticated admin/reviewer, reusing approval digests and the existing handoff; target only the configured private repository and a non-default branch. Commit: `feat: add gated Examtice pull request handoff`.
+6. **Private Examtice tuning:** use the ignored owner files and the recorded 12-page crawl only for local fixtures and rule tuning. Keep all owner data out of source control, runtime bundles, Docker, and anonymous results; default Examtice behavior only on Examtice hosts. Commit: `test: tune public scan rules with private fixtures`.
+7. **Optional account claiming:** let a verified user claim an anonymous scan after results, persist scoped history, and compare later scans using existing diagnostics. Keep Supabase Auth/RLS on existing private workspaces and reports. Commit: `feat: let users save public scan history`.
+
+At each phase, run focused checks; after Phase 7 run the requested Python, lint, typecheck, unit, E2E, and production build commands. Deploy a preview only after checks pass and report any missing free-tier environment settings. Production deployment remains out of scope without approval.

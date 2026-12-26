@@ -320,7 +320,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
             return items.length ? <section key={key}><h4>{pretty(key)}</h4><ul>{items.map(item => <li key={item}>{item}</li>)}</ul></section> : null;
           })}
         </article> : d.kind === 'opportunity_score' && record(d.content) ? <div className="grid gap-3">
-          <p><strong>{pretty(String(record(d.content)?.decision ?? 'hold'))}</strong> Â· threshold {String(record(d.content)?.threshold)}/100</p>
+          <p><strong>{pretty(String(record(d.content)?.decision ?? 'hold'))}</strong> · threshold {String(record(d.content)?.threshold)}/100</p>
           <p>{String(record(d.content)?.reason ?? '')}</p>
           <pre className="whitespace-pre-wrap break-all">{JSON.stringify(record(d.content)?.selected_score ?? record(d.content)?.weighted_score, null, 2)}</pre>
         </div> : d.kind === 'content_patterns' && record(d.content) ? <div className="grid gap-3">
@@ -331,7 +331,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
           })}
           {record(record(d.content)?.opportunity_score) && <section>
             <h4>Opportunity score</h4>
-            <p>{String(record(record(d.content)?.opportunity_score)?.status)} Â· {String(record(record(d.content)?.opportunity_score)?.available_components)}/{String(record(record(d.content)?.opportunity_score)?.required_components)} components available</p>
+            <p>{String(record(record(d.content)?.opportunity_score)?.status)} · {String(record(record(d.content)?.opportunity_score)?.available_components)}/{String(record(record(d.content)?.opportunity_score)?.required_components)} components available</p>
             {record(record(d.content)?.opportunity_score)?.score !== null && <p>Weighted score: {String(record(record(d.content)?.opportunity_score)?.score)} / 100</p>}
             <pre className="whitespace-pre-wrap break-all">{JSON.stringify(record(record(d.content)?.opportunity_score)?.components, null, 2)}</pre>
             <p>{String(record(record(d.content)?.opportunity_score)?.formula)}</p>

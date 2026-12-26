@@ -1,13 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { upstream } from '../route';
+import { signedVisitorIpHeaders, upstream } from '../route';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request: NextRequest) {
   try {
-    const forwarded = request.headers.get('x-forwarded-for');
     const response = await fetch(upstream('/challenge'), {
-      headers: forwarded ? { 'X-Forwarded-For': forwarded } : {},
+      headers: signedVisitorIpHeaders(request),
       cache: 'no-store',
       signal: AbortSignal.timeout(12_000),
     });

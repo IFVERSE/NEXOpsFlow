@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
 import { NextRequest, NextResponse } from 'next/server';
 
 export const dynamic = 'force-dynamic';
@@ -12,13 +14,39 @@ function upstream(path = '') {
   return url;
 }
 
+export function signedVisitorIpHeaders(request: NextRequest): Record<string, string> {
+  const secret = process.env.NEXOPS_ANALYSIS_KEY;
+  if (!secret || secret.length < 32) return {};
+
+  const candidates = [request.headers.get('x-real-ip'), request.headers.get('x-forwarded-for')?.split(',')[0]];
+  const ip = candidates.map((value) => value?.trim()).find((value): value is string => Boolean(value && isIP(value)));
+  if (!ip) return {};
+
+  const timestamp = Math.floor(Date.now() / 1000).toString();
+  const signature = createHmac('sha256', secret).update(`${timestamp}\n${ip}`).digest('hex');
+  return {
+    'X-NEXOps-Client-IP': ip,
+    'X-NEXOps-Client-IP-Timestamp': timestamp,
+    'X-NEXOps-Client-IP-Signature': signature,
+  };
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
   if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: 'Request origin was rejected.' }, { status: 403 });
   try {
-    const payload = await request.json();
+    const rawBody = await request.text();
+    if (new TextEncoder().encode(rawBody).byteLength > 98_304) {
+      return NextResponse.json({ error: 'Scan request is too large.' }, { status: 413 });
+    }
+    let payload: unknown;
+    try {
+      payload = JSON.parse(rawBody);
+    } catch {
+      return NextResponse.json({ error: 'Scan request must be valid JSON.' }, { status: 400 });
+    }
     const response = await fetch(upstream(), { method: 'POST', headers: { 'Content-Type': 'application/json',
-      ...(request.headers.get('x-forwarded-for') ? { 'X-Forwarded-For': request.headers.get('x-forwarded-for')! } : {}) },
+      ...signedVisitorIpHeaders(request) },
       body: JSON.stringify(payload), cache: 'no-store', signal: AbortSignal.timeout(12_000) });
     return new NextResponse(response.body, { status: response.status, headers: {
       'Content-Type': response.headers.get('content-type') ?? 'application/json', 'Cache-Control': 'no-store' } });

@@ -3,8 +3,13 @@ import { signIn } from './session-fixture.mjs';
 
 test('public scan security has a no-key fallback when Turnstile is not configured', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByText(/Protected by a local request check/)).toBeVisible();
-  await expect(page.getByRole('button', { name: /Run scan/ })).toBeEnabled();
+  const challenge = await page.evaluate(async () => {
+    const response = await fetch('/api/public/v1/scans/challenge');
+    return { status: response.status, body: await response.json() };
+  });
+  expect(challenge.status).toBe(200);
+  expect(challenge.body.mode).toBe('proof-of-work');
+  expect(challenge.body.difficulty_bits).toEqual(expect.any(Number));
 });
 
 test('public scan retries a sleeping free worker without duplicating the request', async ({ page }) => {

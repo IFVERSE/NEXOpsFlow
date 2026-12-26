@@ -112,6 +112,7 @@ test('workspace loading and recoverable error states', async ({ page, request })
   await request.post(fixture + '/__fixture/workspace-read', { data: { mode: 'error' } });
   await page.goto(workspace + '?area=overview&fresh=' + crypto.randomUUID());
   await expect(page.getByRole('alert').filter({ hasText: 'Workspaces could not be loaded' })).toBeVisible();
+  await request.post(fixture + '/__fixture/workspace-read', { data: { mode: 'success' } });
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('heading', { name: 'Research & Intelligence', exact: true })).toBeVisible();
 });

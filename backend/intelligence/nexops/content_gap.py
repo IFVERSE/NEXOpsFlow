@@ -155,4 +155,5 @@ def robots_aware_fetcher(base_fetch=fetch):
     async def safe_fetch(url: str, **kwargs):
         return await base_fetch(url, validate_url=check, **kwargs)
 
+    safe_fetch.__nexops_robots_aware__ = True
     return safe_fetch

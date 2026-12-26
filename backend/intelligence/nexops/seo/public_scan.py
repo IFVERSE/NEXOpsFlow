@@ -103,13 +103,22 @@ def analyze_crawl(crawl: dict) -> tuple[dict, dict[str, tuple[str, str]]]:
         if page.get("bad_jsonld"):
             findings.append({"severity": "low", "title": "Structured data contains invalid JSON-LD", "evidence": str(page["bad_jsonld"]),
                              "fix": "Validate each JSON-LD script as JSON before publishing it."})
+        word_count = int(page.get("words", 0))
+        link_count = len(page.get("links", []))
+        javascript_may_be_required = word_count < 50 and link_count == 0 and bool(page.get("scripted") or page.get("has_root_app"))
         evidence_pages.append({"url": url, "status": status, "response_time_ms": page.get("ms"),
                                "title": title[:200], "description": description[:320], "headings": headings[:5],
                                "heading_structure": page.get("headings", [])[:10],
                                "canonical": canonical, "robots": page.get("robots", ""),
                                "redirect_chain": page.get("chain", []), "final_url": page.get("final", url),
                                "structured_data_types": sorted(set(page.get("schema", []))),
-                               "javascript_may_be_required": bool(page.get("scripted") and page.get("words", 0) < 50)})
+                               "word_count": word_count, "link_count": link_count,
+                               "javascript_may_be_required": javascript_may_be_required,
+                               "content_verification": "unverified without rendering" if javascript_may_be_required else "raw HTML"})
+        if javascript_may_be_required:
+            findings.append({"severity": "high", "title": "Main content may require JavaScript rendering",
+                             "evidence": url, "fix": "Server-render or pre-render the primary content so crawlers can read it without JavaScript.",
+                             "verification": "unverified without rendering"})
     by_final = {page.get("final"): int(page.get("status") or 0) for page in pages.values() if page.get("final")}
     broken = set()
     for url, page in pages.items():
@@ -187,15 +196,21 @@ def analyze_crawl(crawl: dict) -> tuple[dict, dict[str, tuple[str, str]]]:
     return summary, files
 
 
-async def run_public_crawl(url: str, intent: str = "Audit my site") -> dict:
-    """Use the existing SSRF-checked, robots-aware crawler with free-tier limits."""
+async def crawl_public_site(url: str, max_pages: int = MAX_PAGES) -> dict:
+    """Return raw crawl data only to the in-memory tool runner plus a small public summary."""
     target, _ = normalize_target(url)
-    result = await crawler.crawl(target, max_pages=MAX_PAGES, concurrency=2, delay=0.4,
+    result = await crawler.crawl(target, max_pages=max_pages, concurrency=2, delay=0.4,
                                  fetcher=net.fetch, render="never", max_rendered=0)
     summary, files = analyze_crawl(result)
-    summary["request_focus"] = intent
     headings = Counter(heading.casefold().strip() for page in summary["pages"] for heading in page.get("headings", []) if heading.strip())
     summary["on_site_content_coverage"] = {"distinct_headings": len(headings), "repeated_headings": [
         {"heading": heading, "pages": count} for heading, count in headings.most_common(5) if count > 1],
         "limitation": "This is a sample of pages on this site; competitor and Search Console comparisons were not supplied."}
-    return {"summary": summary, "files": files}
+    return {"crawl": result, "summary": summary, "files": files}
+
+
+async def run_public_crawl(url: str, intent: str = "Audit my site") -> dict:
+    """Compatibility wrapper for callers that need the original report and files."""
+    bundle = await crawl_public_site(url)
+    bundle["summary"]["request_focus"] = intent
+    return {"summary": bundle["summary"], "files": bundle["files"]}

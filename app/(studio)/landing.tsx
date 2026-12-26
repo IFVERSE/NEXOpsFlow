@@ -16,16 +16,15 @@ export function PublicLanding() {
         <img src="/assets/logo.svg" alt="" width="34" height="34" />
         <span>NEXOps<span>Flow</span></span>
       </Link>
-      <nav aria-label="Account"><ThemeSwitcher /><Link href="/sign-in">Sign in</Link><Link href="/sign-up" className="public-primary">Create account</Link></nav>
+      <nav aria-label="Appearance"><ThemeSwitcher /></nav>
     </header>
     <PublicScan defaultUrl={defaultProduct.default_scan_url} />
     <section className="public-capabilities" aria-label="How NEXOpsFlow works">
       {capabilities.map((item, i) => <details className="public-capability" key={item.title} open={i === 0}>
         <summary><span className="material-symbols-outlined">{item.icon}</span><span className="public-capability-label"><small>0{i + 1} / PROCESS</small><strong>{item.title}</strong></span><span className="public-expand" aria-hidden="true">+</span></summary>
         <p>{item.text}</p>
-        <Link href="/sign-up">Explore with a workspace <span aria-hidden="true">&rarr;</span></Link>
       </details>)}
     </section>
-    <footer className="public-footer"><span>NEXOpsFlow &middot; Operational execution for growing teams</span><Link href="/sign-up">Start with a workspace &rarr;</Link></footer>
+    <footer className="public-footer"><span>NEXOpsFlow &middot; Operational execution for growing teams</span></footer>
   </main>;
 }
