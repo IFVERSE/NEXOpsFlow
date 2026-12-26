@@ -31,9 +31,21 @@ export function signedVisitorIpHeaders(request: NextRequest): Record<string, str
   };
 }
 
+function sameOrigin(request: NextRequest, origin: string): boolean {
+  try {
+    const parsed = new URL(origin);
+    const host = request.headers.get('host');
+    const forwardedProtocol = request.headers.get('x-forwarded-proto')?.split(',')[0]?.trim();
+    const protocol = forwardedProtocol || request.nextUrl.protocol.slice(0, -1);
+    return Boolean(host && parsed.host.toLowerCase() === host.toLowerCase() && parsed.protocol === `${protocol}:`);
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
-  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: 'Request origin was rejected.' }, { status: 403 });
+  if (origin && !sameOrigin(request, origin)) return NextResponse.json({ error: 'Request origin was rejected.' }, { status: 403 });
   try {
     const rawBody = await request.text();
     if (new TextEncoder().encode(rawBody).byteLength > 98_304) {
