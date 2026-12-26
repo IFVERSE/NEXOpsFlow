@@ -8,6 +8,9 @@ def main() -> None:
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("worker", help="process queued work (run several for throughput)")
     sub.add_parser("migrate", help="create Postgres tables using DATABASE_ADMIN_URL")
+    migrate_sqlite = sub.add_parser("migrate-sqlite", help="import a legacy SQLite history database into Supabase Postgres")
+    migrate_sqlite.add_argument("--source", required=True, help="Path to the legacy nexops.db file")
+    migrate_sqlite.add_argument("--dry-run", action="store_true", help="Count source records without writing")
     mem = sub.add_parser("member", help="give a signed-in user a role in an organisation")
     mem.add_argument("org"); mem.add_argument("user_id"); mem.add_argument("role", choices=["requester", "approver", "admin"])
     seed = sub.add_parser("seed-admin", help="create or reset the super admin of the admin panel")
@@ -27,6 +30,13 @@ def main() -> None:
         from .store import Store
         Store.migrate(os.environ["DATABASE_ADMIN_URL"])
         return print("schema ready")
+    if args.cmd == "migrate-sqlite":
+        from .migrate_sqlite import migrate_sqlite_to_postgres
+        target = os.getenv("DATABASE_ADMIN_URL")
+        if not target:
+            raise SystemExit("Set DATABASE_ADMIN_URL to the Supabase Postgres admin connection string.")
+        result = migrate_sqlite_to_postgres(args.source, target, args.dry_run)
+        return print(json.dumps(result, indent=2))
     if args.cmd == "seed-admin":
         from .admin import Admins
         from .engine import Engine
