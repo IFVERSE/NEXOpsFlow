@@ -18,7 +18,7 @@ create table if not exists nexops.sqlite_imported_event_hashes (
 );
 revoke all on nexops.sqlite_imported_event_hashes from public, anon, authenticated;
 
- The bucket is private; every object path starts with
+-- The bucket is private; every object path starts with
 -- the workspace UUID and is protected by the existing workspace_members table.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
