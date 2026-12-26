@@ -1,3 +1,13 @@
+-- Idempotency ledger for importing the loopback-only local Request Centre history.
+create table if not exists nexopsflow_private.sqlite_request_import_events (
+  source_request_id uuid not null,
+  source_event_index integer not null check (source_event_index >= 0),
+  imported_event_id bigint not null references public.execution_events(id) on delete cascade,
+  imported_at timestamptz not null default now(),
+  primary key (source_request_id, source_event_index)
+);
+revoke all on nexopsflow_private.sqlite_request_import_events from public, anon, authenticated;
+
 -- Private workspace file storage.
 create table if not exists nexops.sqlite_imported_event_hashes (
   org_id text not null,
