@@ -294,6 +294,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
       {!detail.deliverables.length && <p>No recorded output yet.</p>}
       {detail.deliverables.map(d => <details key={d.id}>
         <summary>{d.title} · v{d.version}</summary>
+        {(detail.owner || role === 'admin' || role === 'reviewer') && <a className="btn btn-outline" href={`/api/v1/workspace/${encodeURIComponent(workspace)}/requests/${encodeURIComponent(detail.id)}/deliverables/${encodeURIComponent(d.id)}/download`}>Download deliverable (JSON)</a>}
         {d.kind === 'seo_optimization' && record(d.content) ? <article className="grid gap-3">
           <p><strong>Target:</strong> <a href={String(record(d.content)?.target_url ?? '')} target="_blank" rel="noreferrer">{String(record(d.content)?.target_url ?? '')}</a></p>
           <p><strong>Primary query:</strong> {String(record(d.content)?.primary_query ?? '')}</p>
