@@ -1,6 +1,6 @@
 # Deployment
 
-NEXOpsFlow deploys from one repository: the Next.js app at the repository root goes to Vercel; `backend/` runs as a Docker web service on Render; PostgreSQL and Auth are in Supabase. Git, GitHub Actions and the Supabase, Render and Vercel free tiers are sufficient for the documented workflow. GitLens Pro is not required.
+NEXOpsFlow deploys from one repository: the Next.js app at the repository root can run on Netlify (recommended free alternative when Vercel's deployment quota is exhausted) or Vercel; `backend/` runs as a Docker web service on Render; PostgreSQL and Auth are in Supabase. GitHub Actions, Netlify Free, Render Free and Supabase Free can support low-volume development and previews within their quotas. GitLens Pro is not required.
 
 ## 1. Supabase
 
@@ -38,7 +38,26 @@ NEXOpsFlow deploys from one repository: the Next.js app at the repository root g
    - Anonymous public scanner: `NEXOPS_TURNSTILE_SECRET_KEY` is required and must be the secret for the Turnstile site key configured on Vercel. Without it, the scan endpoint returns 503. The scan queue is stored in `nexops.public_scans`, outside tenant/workspace tables; results and downloads expire after 24 hours. The free worker scans up to 10 pages and never enables browser rendering.
 4. Deploy and wait for `/health` to pass. A separate lightweight heartbeat thread updates `nexops.worker_health` during long jobs. Verify the timestamp and recorded job history; HTTP health alone does not prove a worker claimed jobs.
 
-## 3. Vercel
+## 3. Netlify (free alternative to Vercel)
+
+Use this when Vercel returns `api-deployments-free-per-day`. The root `netlify.toml` keeps the existing Next.js build command and lets Netlify's framework detection install and maintain its Next.js adapter automatically. Do not add a second hand-pinned Next.js plugin unless Netlify's build logs specifically require it.
+
+1. Create a Netlify account on the Free plan and choose **Add new project → Import an existing project → GitHub**. Authorize the account to access `IFVERSE/NEXOpsFlow`.
+2. Select the repository and the `feat/netlify-free-hosting` branch for the first validation deploy. Keep the base directory at the repository root. Netlify reads `netlify.toml`; expected build command is `npm run build`, Node.js is 22, and Next.js is served through Netlify's maintained adapter. Do not use a static export: NEXOpsFlow needs server rendering, route handlers, auth callbacks and API endpoints.
+3. Add these environment variables in the Netlify site's environment-variable settings. Keep secrets as secret values and never prefix them with `NEXT_PUBLIC_`:
+   - Browser-visible Supabase config: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`.
+   - Server-only worker config: `NEXOPS_WORKER_URL`, `NEXOPS_INTELLIGENCE_URL`, `NEXOPS_ANALYSIS_KEY` (must exactly match the Render worker value).
+   - Optional: `NEXOPS_ORGANIZATION_ID`, `SEO_REVIEW_WORKSPACE_ID`, `NEXT_PUBLIC_NEXOPS_WEB_VITALS=0`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`.
+   - Only if the public Supabase variables are intentionally absent: `NEXOPS_SUPABASE_URL`, `NEXOPS_SUPABASE_PUBLISHABLE_KEY`.
+   - Keep `NEXOPS_LOCAL_EXECUTION=0`. Do not add the Supabase service-role key, database owner URL, Render database credentials, or AI provider secrets to the frontend.
+4. After the first successful deploy, copy the exact `*.netlify.app` URL. In Supabase → Authentication → URL Configuration, add `https://<site>.netlify.app/auth/callback` and `https://<site>.netlify.app/reset-password` to Redirect URLs. Set the Site URL to the chosen canonical host only when ready to switch sign-in links. Add the Netlify hostname to the Cloudflare Turnstile widget's allowed hostnames if public scanning is enabled.
+5. Run the authenticated smoke test below against the Netlify URL and existing Render worker. Confirm sign-in, refresh/session persistence, Request Centre submission, workflow completion, file upload/download, public scan challenge and direct navigation to nested routes before changing the production custom domain.
+6. Once validated, connect the intended production domain in Netlify and update Supabase Auth redirect allowlists and Turnstile hostnames. Keep the Vercel project and deployment configuration intact as a rollback path.
+
+Netlify Free currently includes 300 credits per month with a hard limit; projects pause when credits run out. It allows commercial use, but the Free plan has one concurrent build and does not include shared team environment variables or the paid-plan secret-detection feature. For a company team, restrict Netlify dashboard access and manage secret values carefully. This is a low-volume alternative, not an unlimited hosting guarantee.
+
+## 4. Vercel (existing option)
+
 
 1. Import `https://github.com/IFVERSE/NEXOpsFlow` as a project. Keep the Root Directory at `.` and Framework Preset as **Next.js**. Do not set a custom build command; the package scripts run the design-token check before `next build`.
 2. Select Node.js **22.x** in Project Settings → General → Node.js Version.
@@ -49,7 +68,7 @@ NEXOpsFlow deploys from one repository: the Next.js app at the repository root g
    - Public scan: `NEXT_PUBLIC_TURNSTILE_SITE_KEY` (site key only; it is public by design). Configure its allowed hostnames for the production and preview domains you will actually use. Do not put the Turnstile secret in Vercel's public variables.
 4. Keep Supabase service-role/database-owner keys and AI-provider keys off Vercel unless a specific Next.js server action requires one. Do not add any privileged key with a `NEXT_PUBLIC_` prefix. Redeploy after changing environment variables.
 
-## 4. Deploy with Git and CLI
+## 5. Deploy with Git and CLI
 
 Use the built-in Git CLI; GitLens Pro is unnecessary:
 
@@ -62,7 +81,7 @@ git push origin main
 
 Render auto-deploys commits on `main` when Blueprint auto-deploy is enabled. In Vercel, use `vercel link` once, then `vercel deploy --prod --yes`; alternatively enable GitHub deployments and let the push start a production build. Never add `.env` or `.env.local` to Git.
 
-## 5. Smoke test
+## 6. Smoke test
 
 After both services are deployed, provide the authenticated browser cookie for a verified user who is an organization member and run:
 
