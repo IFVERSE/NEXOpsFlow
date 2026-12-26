@@ -9,6 +9,10 @@ const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
 type Scan = { result: ScanResult; createdAt: string };
 type Report = { a: Scan; b: Scan; rows: Row[]; comparedAt: string };
+type TurnstileWindow = Window & { turnstile?: {
+  render: (element: HTMLElement, options: { sitekey: string; callback: (token: string) => void }) => string;
+  reset: (widgetId: string) => void;
+} };
 
 async function json(url: string, init?: RequestInit) {
   // The free worker sleeps, so retry transient failures with the same request.
@@ -37,8 +41,9 @@ export function CompareScans() {
   async function turnstileToken() {
     if (!siteKey) throw new Error('The security check is not configured.');
     for (let i = 0; i < 240; i++) {
-      if (window.turnstile && widget.current && !widgetId.current) {
-        widgetId.current = window.turnstile.render(widget.current, { sitekey: siteKey, callback: (v: string) => { captcha.current = v; } });
+      const turnstile = (window as TurnstileWindow).turnstile;
+      if (turnstile && widget.current && !widgetId.current) {
+        widgetId.current = turnstile.render(widget.current, { sitekey: siteKey, callback: (v: string) => { captcha.current = v; } });
       }
       if (captcha.current) {
         const token = captcha.current;
@@ -58,7 +63,7 @@ export function CompareScans() {
       : { pow_challenge: check.challenge, pow_nonce: await solveProof(check.challenge, check.difficulty_bits) };
     const { token } = await json('/api/public/v1/scans', { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ url, request_id: crypto.randomUUID().replaceAll('-', ''), intent: 'Audit my site', ...proof }) });
-    if (widgetId.current) window.turnstile?.reset(widgetId.current);
+    if (widgetId.current) (window as TurnstileWindow).turnstile?.reset(widgetId.current);
     for (let i = 0; i < 100; i++) {
       const body = await json(`/api/public/v1/scans/${encodeURIComponent(token)}`);
       if (body.status === 'succeeded') {
