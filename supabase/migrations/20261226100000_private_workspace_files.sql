@@ -81,12 +81,19 @@ drop policy if exists workspace_files_owner_or_admin_delete on public.workspace_
 create policy workspace_files_owner_or_admin_delete on public.workspace_files
 for delete to authenticated
 using (
-  owner_id = (select auth.uid())
-  or exists (
+  exists (
     select 1 from public.workspace_members m
     where m.workspace_id = workspace_files.workspace_id
       and m.user_id = (select auth.uid())
-      and m.role_key = 'admin'
+  )
+  and (
+    owner_id = (select auth.uid())
+    or exists (
+      select 1 from public.workspace_members m
+      where m.workspace_id = workspace_files.workspace_id
+        and m.user_id = (select auth.uid())
+        and m.role_key = 'admin'
+    )
   )
 );
 
@@ -122,6 +129,11 @@ create policy nexops_workspace_files_owner_or_admin_delete on storage.objects
 for delete to authenticated
 using (
   bucket_id = 'nexops-workspace-files'
+  and exists (
+    select 1 from public.workspace_members member
+    where member.workspace_id::text = (storage.foldername(name))[1]
+      and member.user_id = (select auth.uid())
+  )
   and (
     owner_id = (select auth.uid()::text)
     or exists (
