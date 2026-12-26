@@ -35,6 +35,7 @@ export async function openDatabase() {
         'select case when strpos(object_name, ''/'') = 0 then array[]::text[]
           else string_to_array(regexp_replace(object_name, ''/[^/]*$'', ''''), ''/'') end';
       grant usage on schema auth to anon, authenticated;
+      grant usage on schema storage to authenticated;
       grant select, insert, delete on storage.objects to authenticated;
       alter default privileges in schema public grant all on tables to anon, authenticated;
       alter default privileges in schema public grant execute on functions to anon, authenticated;`);
