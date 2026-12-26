@@ -144,3 +144,4 @@ md-icon {
     animation-duration: 0.01ms !important;
   }
 }
+md-menu:not(:defined),md-dialog:not(:defined){display:none}

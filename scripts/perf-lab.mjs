@@ -71,6 +71,9 @@ try {
         const context = await browser.newContext({ ...options, baseURL, storageState });
         try {
           const page = await context.newPage();
+          await page.addInitScript(() => window.localStorage.setItem('nexopsflow-progress-v1', JSON.stringify({
+            visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false,
+          })));
           const cdp = await context.newCDPSession(page);
           await cdp.send('Network.enable');
           await cdp.send('Network.setCacheDisabled', { cacheDisabled: true });
