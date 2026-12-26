@@ -52,3 +52,8 @@ Use the UI Design Conceptual Plan as the primary design reference. Make each int
 8. Implement approvals, integrations, auditability and monitoring.
 9. Test complete user-to-execution workflows.
 10. Harden the platform for production deployment.
+
+## Cost and approval constraints (set by the owner, December 2026)
+
+- Use only free tiers for now: GitHub, Vercel, Render and Supabase. Do not enable billing or paid APIs.
+- Request approval before pushing to the default branch or changing a live site.

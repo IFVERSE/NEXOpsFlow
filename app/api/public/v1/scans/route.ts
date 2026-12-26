@@ -50,8 +50,11 @@ export async function POST(request: NextRequest) {
       body: JSON.stringify(payload), cache: 'no-store', signal: AbortSignal.timeout(12_000) });
     return new NextResponse(response.body, { status: response.status, headers: {
       'Content-Type': response.headers.get('content-type') ?? 'application/json', 'Cache-Control': 'no-store' } });
-  } catch {
-    return NextResponse.json({ error: 'The scan engine is waking up. Try again in a moment.' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+  } catch (error) {
+    // Do not log request bodies, target URLs, proof challenges, or client headers.
+    console.warn('Public scan upstream is unavailable', error instanceof Error ? error.name : 'UnknownError');
+    return NextResponse.json({ code: 'engine_waking', error: 'The free scan engine is waking up. Your request will retry automatically.' },
+      { status: 503, headers: { 'Cache-Control': 'no-store', 'Retry-After': '5' } });
   }
 }
 

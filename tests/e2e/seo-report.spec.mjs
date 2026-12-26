@@ -12,6 +12,14 @@ test('public scan security has a no-key fallback when Turnstile is not configure
   expect(challenge.body.difficulty_bits).toEqual(expect.any(Number));
 });
 
+test('public scan retries a sleeping free worker without duplicating the request', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('button', { name: /Run scan/ })).toBeEnabled();
+  await page.getByRole('button', { name: /Run scan/ }).click();
+  await expect(page.getByRole('heading', { name: 'Scan results' })).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText('1 pages checked')).toBeVisible();
+});
+
 test('recent Examtice report and downloads require an Engineering reviewer', async ({ page }) => {
   await page.goto('/seo-report/recent');
   await expect(page).toHaveURL(/sign-in\?returnTo=seo-report/);

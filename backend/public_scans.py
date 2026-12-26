@@ -167,6 +167,23 @@ def _pow_secret() -> bytes:
     return secret.encode()
 
 
+def _public_scan_token(request_id: str, ip: str) -> str:
+    """Return the same opaque bearer token for safe retries of one IP-bound request."""
+    message = f"public-scan:{_hash(ip)}:{request_id}".encode()
+    return hmac.new(_pow_secret(), message, hashlib.sha256).hexdigest()
+
+
+def _existing_request(token_hash: str, url: str, ip_hash: str):
+    with _db() as db:
+        row = db.execute("select target_url,client_ip_hash,status from nexops.public_scans "
+                         "where token_hash=%s and expires_at>now()", (token_hash,)).fetchone()
+    if not row:
+        return None
+    if row[0] != url or not hmac.compare_digest(row[1], ip_hash):
+        raise HTTPException(409, "This request identifier has already been used. Start a new scan.")
+    return row[2]
+
+
 def _issue_pow_challenge(ip: str) -> str:
     issued = str(int(time.time()))
     payload = f"{issued}.{secrets.token_urlsafe(18)}.{_hash(ip)}"
