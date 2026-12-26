@@ -2,25 +2,29 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import dynamic from 'next/dynamic';
 import { navigate, useHash, useRoute } from '@/components/studio/lib/route';
 import { StoreProvider, useStore } from '@/components/studio/lib/store';
 import { brand, navigation } from '@/components/studio/lib/workspace-data';
 import type { TaskList } from './lib/task-types';
 import type { NavKey } from '@/components/studio/lib/workspace-data';
-import { CommandPalette } from './command-palette';
 import type { Command } from './command-palette';
-import { Onboarding } from './onboarding';
 import { ThemeToggle } from './theme-toggle';
-import { SettingsView } from './views/settings-view';
 import { Toaster } from './toaster';
 import { Banner } from './ui';
-import { OverviewView } from './views/overview-view';
-import { WorkspaceView } from './views/workspace-view';
-import { TasksView } from './views/tasks-view';
-import { TaskDetail } from './views/task-detail';
-import { DeliverablesView } from './views/deliverables-view';
-import { PerformanceView } from './views/performance-view';
-import { KnowledgeView } from './views/knowledge-view';
+import { loadMaterialMenu, loadMaterialWorkspace } from './material-web-loader';
+
+const ViewLoading = () => <div className="loading" role="status"><md-circular-progress indeterminate aria-label="Loading workspace area" /></div>;
+const CommandPalette = dynamic(() => import('./command-palette').then((module) => module.CommandPalette));
+const Onboarding = dynamic(() => import('./onboarding').then((module) => module.Onboarding));
+const SettingsView = dynamic(() => import('./views/settings-view').then((module) => module.SettingsView), { loading: ViewLoading });
+const OverviewView = dynamic(() => import('./views/overview-view').then((module) => module.OverviewView), { loading: ViewLoading });
+const WorkspaceView = dynamic(() => import('./views/workspace-view').then((module) => module.WorkspaceView), { loading: ViewLoading });
+const TasksView = dynamic(() => import('./views/tasks-view').then((module) => module.TasksView), { loading: ViewLoading });
+const TaskDetail = dynamic(() => import('./views/task-detail').then((module) => module.TaskDetail), { loading: ViewLoading });
+const DeliverablesView = dynamic(() => import('./views/deliverables-view').then((module) => module.DeliverablesView), { loading: ViewLoading });
+const PerformanceView = dynamic(() => import('./views/performance-view').then((module) => module.PerformanceView), { loading: ViewLoading });
+const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: ViewLoading });
 
 function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
   return (
@@ -53,6 +57,13 @@ function Shell({ access }: { access: Access }) {
   const drawerOpenRef = useRef(false);
   const drawerClosingTimer = useRef<number | null>(null);
 
+  const openSearch = useCallback(() => {
+    void loadMaterialWorkspace().then(() => setSearchOpen(true));
+  }, []);
+  const startTour = useCallback(() => {
+    void loadMaterialWorkspace().then(() => setTourOpen(true));
+  }, []);
+
   const closeDrawer = useCallback(() => {
     if (!drawerOpenRef.current) return;
     drawerOpenRef.current = false;
@@ -79,6 +90,12 @@ function Shell({ access }: { access: Access }) {
   const label = active === 'settings' ? 'Settings' : navigation.find((item) => item.key === active)?.label ?? 'Overview';
 
   useEffect(() => {
+    if (route.name === 'workspace' || route.name === 'tasks' || route.name === 'task' || route.name === 'deliverables') {
+      void loadMaterialWorkspace();
+    }
+  }, [route.name]);
+
+  useEffect(() => {
     return () => {
       if (drawerClosingTimer.current !== null) window.clearTimeout(drawerClosingTimer.current);
     };
@@ -93,8 +110,8 @@ function Shell({ access }: { access: Access }) {
   useEffect(() => {
     if (!ready || tourChecked.current) return;
     tourChecked.current = true;
-    if (!progress.tourDone) setTourOpen(true);
-  }, [ready, progress.tourDone]);
+    if (!progress.tourDone) startTour();
+  }, [ready, progress.tourDone, startTour]);
 
   useEffect(() => {
     if (drawerOpen) {
@@ -112,7 +129,7 @@ function Shell({ access }: { access: Access }) {
     function onKey(event: KeyboardEvent) {
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
-        setSearchOpen(true);
+        openSearch();
       }
       if (event.key === 'Escape') closeDrawer();
       if (event.key === 'Tab' && drawerOpen && drawerRef.current) {
@@ -136,7 +153,7 @@ function Shell({ access }: { access: Access }) {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('focusin', keepFocusInside);
     };
-  }, [closeDrawer, drawerOpen]);
+  }, [closeDrawer, drawerOpen, openSearch]);
 
   const finishTour = useCallback(() => {
     setTourOpen(false);
@@ -148,7 +165,7 @@ function Shell({ access }: { access: Access }) {
     const list: Command[] = [
       { group: 'Actions', icon: 'add_task', label: 'Start a new request', hint: 'Open', run: go('requests') },
       { group: 'Actions', icon: 'playlist_add', label: 'Create a task', hint: 'Open', run: go('tasks/new') },
-      { group: 'Actions', icon: 'tour', label: 'Take the guided tour', hint: 'Open', run: () => setTourOpen(true) },
+      { group: 'Actions', icon: 'tour', label: 'Take the guided tour', hint: 'Open', run: startTour },
       ...navigation.map((item) => ({ group: 'Pages', icon: item.icon, label: item.label, hint: 'Go to', run: go(item.key) })),
       { group: 'Pages', icon: 'settings', label: 'Settings', hint: 'Preferences', run: go('settings') },
       ...accessibleWorkspaces.map(item => ({ group: 'Workspaces', icon: item.icon, label: item.name, hint: 'Open', run: go('workspace/' + item.key) })),
@@ -159,7 +176,7 @@ function Shell({ access }: { access: Access }) {
     ];
     if (canAdminister) list.push({ group: 'Pages', icon: 'settings', label: 'Administration', hint: 'Go to', run: () => location.assign(access.admin ? '/admin' : '/settings') });
     return list;
-  }, [canAdminister, access.admin, accessibleWorkspaces, tasks]);
+  }, [canAdminister, access.admin, accessibleWorkspaces, tasks, startTour]);
 
   let view: ReactNode;
   if (!ready) {
@@ -174,10 +191,10 @@ function Shell({ access }: { access: Access }) {
   else if (route.name === 'task') view = <TaskDetail key={route.id} id={route.id} />;
   else if (route.name === 'deliverables') view = <DeliverablesView reviews={access.reviews} />;
   else if (route.name === 'performance') view = <PerformanceView />;
-  else if (route.name === 'knowledge') view = <KnowledgeView onTour={() => setTourOpen(true)} />;
+  else if (route.name === 'knowledge') view = <KnowledgeView onTour={startTour} />;
   else if (route.name === 'settings' && access.signedIn) view = <a href={access.admin ? '/admin' : '/settings'}>Open administration</a>;
-  else if (route.name === 'settings') view = <SettingsView onTour={() => setTourOpen(true)} />;
-  else view = <OverviewView onTour={() => setTourOpen(true)} />;
+  else if (route.name === 'settings') view = <SettingsView onTour={startTour} />;
+  else view = <OverviewView onTour={startTour} />;
 
   const bottomItems = navigation.filter((item) => ['overview', 'workspace', 'requests', 'deliverables'].includes(item.key));
   return (
@@ -247,7 +264,7 @@ function Shell({ access }: { access: Access }) {
           <md-icon aria-hidden="true">menu</md-icon>
         </button>
         <span className="md-typescale-title-large app-bar-title">{label}</span>
-        <button type="button" className="search-pill" onClick={() => setSearchOpen(true)} aria-label="Search or jump to… Ctrl K">
+        <button type="button" className="search-pill" onClick={openSearch} aria-label="Search or jump to… Ctrl K">
           <md-ripple />
           <md-focus-ring />
           <md-icon aria-hidden="true">search</md-icon>
@@ -255,7 +272,7 @@ function Shell({ access }: { access: Access }) {
           <kbd className="md-typescale-label-medium">Ctrl K</kbd>
         </button>
         <div className="app-bar-actions">
-          <button type="button" className="search-icon" onClick={() => setSearchOpen(true)} aria-label="Search pages and actions">
+          <button type="button" className="search-icon" onClick={openSearch} aria-label="Search pages and actions">
             <md-icon aria-hidden="true">search</md-icon>
           </button>
           <md-icon-button onclick={() => navigate('knowledge')} aria-label="Help and guides">
@@ -267,7 +284,10 @@ function Shell({ access }: { access: Access }) {
             <button className="session-link" name="action" value="sign-out">Sign out</button>
           </form> : <a className="session-link" href="/sign-in">Sign in</a>}
           <span className="account">
-            <button type="button" id="account-button" className="avatar-button" onClick={() => setMenuOpen(!menuOpen)} aria-label="Account menu" aria-haspopup="menu" aria-expanded={menuOpen}>
+            <button type="button" id="account-button" className="avatar-button" onClick={() => {
+              if (menuOpen) setMenuOpen(false);
+              else void loadMaterialMenu().then(() => setMenuOpen(true));
+            }} aria-label="Account menu" aria-haspopup="menu" aria-expanded={menuOpen}>
               <md-ripple />
               <md-focus-ring />
               <span className="account-initials" aria-hidden="true">{access.profileName ? access.profileName.trim().slice(0, 1).toUpperCase() : access.signedIn ? 'U' : 'G'}</span>
@@ -278,7 +298,7 @@ function Shell({ access }: { access: Access }) {
                 <p className="md-typescale-body-small">{access.admin ? 'Super Admin' : access.settings ? 'Organization admin' : 'NEXOpsFlow'}</p>
               </div>
               <md-divider />
-              <md-menu-item onclick={() => setTourOpen(true)}>
+              <md-menu-item onclick={startTour}>
                 <md-icon slot="start" aria-hidden="true">tour</md-icon>
                 <div slot="headline">Take the guided tour</div>
               </md-menu-item>
@@ -333,15 +353,15 @@ function Shell({ access }: { access: Access }) {
         </button>
       </nav>
 
-      <CommandPalette open={searchOpen} commands={commands} onClose={() => setSearchOpen(false)} />
-      <Onboarding
+      {searchOpen && <CommandPalette open commands={commands} onClose={() => setSearchOpen(false)} />}
+      {tourOpen && <Onboarding
         open={tourOpen}
         onClose={finishTour}
         onFinish={() => {
           finishTour();
           notify('You are all set. Start with a request or open My Workspace.');
         }}
-      />
+      />}
       <Toaster />
     </div>
   );
