@@ -15,6 +15,8 @@ import { RetryWorkspace } from '../retry-workspace';
 import AgentPanel from '../agent-panel';
 import {access as reviewAccess} from '../../seo-review/data';
 import { WorkspaceOverviewBento } from './overview-bento';
+import { WorkspaceFiles } from '../workspace-files';
+import { WorkspaceSandbox } from '../workspace-sandbox';
 
 type Search = Record<string, string | string[] | undefined>;
 
@@ -140,7 +142,9 @@ async function WorkspaceAreaContent({ access, area, page, status, href, areaData
         </li>)}
       </ul> : <p>No deliverables match this view. Use New deliverable to save a draft or submit work.</p>)}
       {data.state === 'tools' && <>
-        <p>Workspace-specific tools are pending configuration. Use Request Centre to submit and monitor a request brief.</p>
+        <WorkspaceFiles workspace={workspace.id} userId={access.userId} role={workspace.role} />
+        <WorkspaceSandbox />
+        <p className="mt-5">Use Request Centre to submit and monitor longer-running AI work requests.</p>
         <Link prefetch={false} className="btn" href="/#requests">Open Request Centre</Link>
       </>}
       {'hasMore' in data && (page > 1 || data.hasMore) && <nav className="workspace-areas" aria-label="Page navigation">
