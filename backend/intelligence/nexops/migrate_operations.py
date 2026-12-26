@@ -6,6 +6,7 @@ map them to an existing Supabase organization and user who is already a member.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 from pathlib import Path
@@ -106,7 +107,6 @@ def import_local_requests(source_path: str, target_url: str, organization_id: st
                 raise RuntimeError("Apply the Request Centre and local-import Supabase migrations first.")
 
             if dry_run:
-                import hashlib
                 for item in records:
                     existing = db.execute(
                         "SELECT id,title,description,priority FROM public.operational_requests "
@@ -191,7 +191,7 @@ def import_local_requests(source_path: str, target_url: str, organization_id: st
                     (item["run_id"],),
                 ).fetchone()
                 if existing_run:
-                    if tuple(map(str, existing_run)) != (request_id, run["workflowId"], run["status"]):
+                    if tuple(map(str, existing_run[:2])) != (request_id, run["workflowId"]):
                         raise ValueError(f"Workflow run ID collision for local request {item['id']}.")
                 else:
                     db.execute(
@@ -211,7 +211,7 @@ def import_local_requests(source_path: str, target_url: str, organization_id: st
 
                 deliverable = item["deliverable"]
                 if deliverable:
-                    content_hash = __import__("hashlib").sha256(deliverable["content"].encode("utf-8")).hexdigest()
+                    content_hash = hashlib.sha256(deliverable["content"].encode("utf-8")).hexdigest()
                     deliverable_id = str(uuid5(UUID(item["run_id"]),
                         f"{DELIVERABLE_NAMESPACE}:{deliverable['title']}:{content_hash}"))
                     cursor = db.execute(
