@@ -2,6 +2,7 @@
 import asyncio
 import json
 import os
+import re
 from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
@@ -9,7 +10,7 @@ from uuid import UUID
 import httpx
 import dns.exception
 import website_ownership as ownership
-from fastapi import FastAPI, Header, HTTPException
+from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field, ValidationError
 
 from hosted_worker import database_url, main, worker_status
@@ -417,3 +418,60 @@ async def workspace(cmd: Command, authorization: str = Header(default="")):
             return result
         except (ValueError, KeyError, PermissionError):
             raise HTTPException(409, "Refresh the workflow and check the current action.") from None
+
+@app.get("/workspace/{workspace}/requests/{request_id}/deliverables/{deliverable_id}/download")
+async def download_deliverable(
+    workspace: UUID,
+    request_id: str,
+    deliverable_id: str,
+    authorization: str = Header(default=""),
+):
+    """Download one persisted deliverable after re-checking tenant and request access."""
+    global engine
+    uid, role = await membership(authorization, workspace)
+    if engine is None:
+        try:
+            engine = Engine(database_url())
+        except RuntimeError:
+            raise HTTPException(503, "Workflow engine is not configured") from None
+
+    with as_org(str(workspace)):
+        request = engine.store.get("request", request_id)
+        if not request or not (request.get("owner") == uid or role in ("admin", "reviewer")):
+            raise HTTPException(404, "Deliverable not found")
+        deliverable = next(
+            (item for item in engine.store.list("deliverable", request_id)
+             if item.get("id") == deliverable_id),
+            None,
+        )
+        if not deliverable:
+            raise HTTPException(404, "Deliverable not found")
+
+        document = {
+            "id": deliverable.get("id"),
+            "request_id": request_id,
+            "kind": deliverable.get("kind"),
+            "title": deliverable.get("title"),
+            "version": deliverable.get("version"),
+            "status": deliverable.get("status"),
+            "created_by_agent": deliverable.get("agent"),
+            "content": deliverable.get("content"),
+        }
+        payload = json.dumps(document, ensure_ascii=False, indent=2, default=str).encode("utf-8")
+        if len(payload) > 10 * 1024 * 1024:
+            raise HTTPException(413, "Deliverable is too large to download in one response")
+
+        title = re.sub(r"[^A-Za-z0-9._-]+", "-", str(deliverable.get("title") or "deliverable"))
+        title = title.strip(".-_")[:80] or "deliverable"
+        version = deliverable.get("version", 1)
+        filename = f"{title}-v{version}.json"
+        return Response(
+            content=payload,
+            media_type="application/json; charset=utf-8",
+            headers={
+                "Content-Disposition": f'attachment; filename="{filename}"',
+                "Cache-Control": "private, no-store",
+                "X-Content-Type-Options": "nosniff",
+            },
+        )
+
