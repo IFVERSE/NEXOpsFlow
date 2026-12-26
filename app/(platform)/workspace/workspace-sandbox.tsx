@@ -33,7 +33,7 @@ window.addEventListener('message', (event) => {
         error: (...v) => output('ERROR:', ...v), table: output });
       try {
         Object.defineProperty(self, 'console', { value: safeConsole, configurable: false });
-        const result = await (new Function('console', 'print', '"use strict";\\n' + event.data.code))(safeConsole, output);
+        const result = await (new Function('console', 'print', '"use strict";' + String.fromCharCode(10) + event.data.code))(safeConsole, output);
         if (result !== undefined) output('Return value:', result);
       } catch (error) {
         failed = true;
