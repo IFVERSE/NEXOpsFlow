@@ -152,3 +152,65 @@ test('workspace migrations preserve intake, enforce grants and enforce transitio
     await db.close();
   }
 });
+test('workspace file metadata and Storage objects are member-scoped with uploader/admin deletion', async () => {
+  const db = await openDatabase();
+  const { workspace, member, reviewer, admin, outsider } = ids;
+  const fileA = '60000000-0000-4000-8000-000000000001';
+  const fileB = '60000000-0000-4000-8000-000000000002';
+  const pathA = `${workspace}/${member}/a.js`;
+  const pathB = `${workspace}/${member}/b.js`;
+  try {
+    await db.query(`insert into public.workspace_files
+      (id,workspace_id,owner_id,object_path,file_name,mime_type,size_bytes,sha256)
+      values ($1,$2,$3,$4,'a.js','text/javascript',12,$5),
+             ($6,$2,$3,$7,'b.js','text/javascript',12,$5)`,
+      [fileA, workspace, member, pathA, 'a'.repeat(64), fileB, pathB]);
+    await db.query(`insert into storage.objects(bucket_id,name,owner_id)
+      values ('nexops-workspace-files',$1,$2),('nexops-workspace-files',$3,$2)`,
+      [pathA, member, pathB]);
+
+    const listFiles = (actor) => asUser(db, actor, (tx) => tx.query(
+      'select id from public.workspace_files order by id'
+    ));
+    const listObjects = (actor) => asUser(db, actor, (tx) => tx.query(
+      "select name from storage.objects where bucket_id='nexops-workspace-files' order by name"
+    ));
+    assert.equal((await listFiles(member)).rows.length, 2);
+    assert.equal((await listFiles(reviewer)).rows.length, 2);
+    assert.equal((await listFiles(admin)).rows.length, 2);
+    assert.equal((await listFiles(outsider)).rows.length, 0);
+    assert.equal((await listObjects(reviewer)).rows.length, 2);
+    assert.equal((await listObjects(outsider)).rows.length, 0);
+
+    const reviewerDelete = await asUser(db, reviewer, (tx) => tx.query(
+      'delete from public.workspace_files where id=$1 returning id', [fileA]
+    ));
+    assert.equal(reviewerDelete.rows.length, 0);
+    const memberDelete = await asUser(db, member, (tx) => tx.query(
+      'delete from public.workspace_files where id=$1 returning id', [fileA]
+    ));
+    assert.equal(memberDelete.rows.length, 1);
+    const adminDelete = await asUser(db, admin, (tx) => tx.query(
+      'delete from public.workspace_files where id=$1 returning id', [fileB]
+    ));
+    assert.equal(adminDelete.rows.length, 1);
+
+    const deniedObjectDelete = await asUser(db, reviewer, (tx) => tx.query(
+      'delete from storage.objects where bucket_id=$1 and name=$2 returning id',
+      ['nexops-workspace-files', pathA]
+    ));
+    assert.equal(deniedObjectDelete.rows.length, 0);
+    const ownerObjectDelete = await asUser(db, member, (tx) => tx.query(
+      'delete from storage.objects where bucket_id=$1 and name=$2 returning id',
+      ['nexops-workspace-files', pathA]
+    ));
+    assert.equal(ownerObjectDelete.rows.length, 1);
+    const adminObjectDelete = await asUser(db, admin, (tx) => tx.query(
+      'delete from storage.objects where bucket_id=$1 and name=$2 returning id',
+      ['nexops-workspace-files', pathB]
+    ));
+    assert.equal(adminObjectDelete.rows.length, 1);
+  } finally {
+    await db.close();
+  }
+});
