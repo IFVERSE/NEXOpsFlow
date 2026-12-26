@@ -18,8 +18,13 @@ const TYPES: Record<string, string> = {
 
 const noStore = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 const fail = (message: string, status: number) => Response.json({ error: message }, { status, headers: noStore });
-const safeName = (name: string) => name.normalize('NFKC').replace(/[\\/\u0000-\u001f\u007f]/g, '')
-  .replace(/[^\p{L}\p{N}._ -]/gu, '_').trim().slice(0, 180) || 'upload';
+const safeName = (name: string) => Array.from(name.normalize('NFKC'))
+  .filter((character) => {
+    const code = character.charCodeAt(0);
+    return character !== '/' && character !== '\\' && code >= 32 && !(code >= 127 && code <= 159);
+  })
+  .map((character) => /[^\p{L}\p{N}._ -]/u.test(character) ? '_' : character)
+  .join('').trim().slice(0, 180) || 'upload';
 
 export async function GET(_request: Request, context: { params: Promise<{ workspace: string }> }) {
   const { workspace } = await context.params;
