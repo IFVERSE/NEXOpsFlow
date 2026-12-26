@@ -254,7 +254,9 @@ def _create_scan(url: str, host: str, ip_hash: str, token_hash: str, intent: str
             if cached:
                 row = db.execute("insert into nexops.public_scans(token_hash,target_url,domain,client_ip_hash,intent,status,result,files,tool_runs,selected_tools,request_text,steps,counts_toward_daily,request_id) "
                     "values(%s,%s,%s,%s,%s,'succeeded',%s,%s,%s,%s,%s,%s,false,%s) returning created_at",
-                    (token_hash,url,host,ip_hash,intent,cached[0],cached[1],cached[2],selected,request_text,Jsonb([{"id":"cached","label":"Reused a recent scan with the same tools","status":"succeeded"}]),request_id)).fetchone()
+                    (token_hash,url,host,ip_hash,intent,Jsonb(cached[0]) if cached[0] is not None else None,
+                     Jsonb(cached[1] or {}),Jsonb(cached[2] or []),selected,request_text,
+                     Jsonb([{"id":"cached","label":"Reused a recent scan with the same tools","status":"succeeded"}]),request_id)).fetchone()
                 return {"status":"succeeded","cached":True,"created_at":row[0],"token_hash":token_hash}
             per_ip_limit = _positive_limit("PUBLIC_SCAN_PER_IP_HOURLY_LIMIT", 3)
             recent = db.execute("select count(*) from nexops.public_scans where client_ip_hash=%s and counts_toward_daily and created_at>now()-interval '1 hour'", (ip_hash,)).fetchone()[0]
