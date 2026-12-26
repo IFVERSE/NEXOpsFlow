@@ -1,4 +1,14 @@
--- Private workspace file storage. The bucket is private; every object path starts with
+-- Private workspace file storage.
+create table if not exists nexops.sqlite_imported_event_hashes (
+  org_id text not null,
+  source_hash text not null,
+  imported_seq bigint not null references nexops.events(seq) on delete cascade,
+  imported_at timestamptz not null default now(),
+  primary key (org_id, source_hash)
+);
+revoke all on nexops.sqlite_imported_event_hashes from public, anon, authenticated;
+
+ The bucket is private; every object path starts with
 -- the workspace UUID and is protected by the existing workspace_members table.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values (
