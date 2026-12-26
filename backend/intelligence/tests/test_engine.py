@@ -137,6 +137,8 @@ def test_parallel_and_idempotent(tmp_path):
     assert time.monotonic() - start < 0.7
 
 def test_api_roles(tmp_path, monkeypatch):
+    # Keep this API-key test independent from developer-machine hosted Auth settings.
+    monkeypatch.delenv("SUPABASE_URL", raising=False)
     monkeypatch.setenv("NEXOPS_KEYS", "s1:ada:requester,s2:ben:requester")
     with TestClient(create_app(engine(tmp_path))) as c:
         assert c.get("/api/requests").status_code == 401

@@ -14,12 +14,7 @@ function upstream(path = '') {
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin');
-  const forwardedHost = request.headers.get('x-forwarded-host')?.split(',')[0].trim();
-  const forwardedProto = request.headers.get('x-forwarded-proto')?.split(',')[0].trim();
-  const host = forwardedHost || request.headers.get('host');
-  const protocol = forwardedProto || new URL(request.url).protocol.slice(0, -1);
-  const requestOrigin = host ? `${protocol}://${host}` : new URL(request.url).origin;
-  if (origin && origin !== requestOrigin) return NextResponse.json({ error: 'Request origin was rejected.' }, { status: 403 });
+  if (origin && origin !== request.nextUrl.origin) return NextResponse.json({ error: 'Request origin was rejected.' }, { status: 403 });
   try {
     const payload = await request.json();
     const response = await fetch(upstream(), { method: 'POST', headers: { 'Content-Type': 'application/json',

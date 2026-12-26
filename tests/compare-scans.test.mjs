@@ -17,5 +17,6 @@ test('missing data is unavailable, not a loss', () => {
 });
 
 test('CSV neutralises spreadsheet formulas', () => {
-  assert.match(toCsv([], '=cmd', 'b'), /"'=cmd"/);
+  assert.match(toCsv([], '=cmd', 'b', '2026-12-26T01:00:00Z', '2026-12-26T01:01:00Z'), /"'=cmd"/);
+  assert.match(toCsv([], 'a', 'b', '2026-12-26T01:00:00Z', '2026-12-26T01:01:00Z'), /Scan time \(UTC\)/);
 });

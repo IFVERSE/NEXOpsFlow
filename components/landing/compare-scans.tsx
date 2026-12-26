@@ -7,7 +7,8 @@ import { solveProof } from './solve-proof';
 
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const wait = (ms: number) => new Promise((resolve) => window.setTimeout(resolve, ms));
-type Report = { a: ScanResult; b: ScanResult; rows: Row[]; at: string };
+type Scan = { result: ScanResult; createdAt: string };
+type Report = { a: Scan; b: Scan; rows: Row[]; comparedAt: string };
 
 async function json(url: string, init?: RequestInit) {
   // The free worker sleeps, so retry transient failures with the same request.
@@ -49,7 +50,7 @@ export function CompareScans() {
     throw new Error('Complete the security check, then try again.');
   }
 
-  async function scan(url: string, name: string): Promise<ScanResult> {
+  async function scan(url: string, name: string): Promise<Scan> {
     setStatus(`Starting the scan of ${name}. A sleeping worker can take about a minute.`);
     const check = await json('/api/public/v1/scans/challenge');
     const proof = check.mode === 'turnstile'
@@ -60,7 +61,12 @@ export function CompareScans() {
     if (widgetId.current) window.turnstile?.reset(widgetId.current);
     for (let i = 0; i < 100; i++) {
       const body = await json(`/api/public/v1/scans/${encodeURIComponent(token)}`);
-      if (body.status === 'succeeded') return body.result;
+      if (body.status === 'succeeded') {
+        if (!body.result || typeof body.created_at !== 'string' || Number.isNaN(Date.parse(body.created_at))) {
+          throw new Error(`${name}: the scan did not include a valid source timestamp.`);
+        }
+        return { result: body.result, createdAt: body.created_at };
+      }
       if (body.status === 'failed') throw new Error(`${name}: ${body.error || 'the scan failed.'}`);
       setStatus(`Scanning ${name}…`);
       await wait(2600);
@@ -74,7 +80,7 @@ export function CompareScans() {
     try {
       const a = await scan(yours, 'your site');
       const b = await scan(theirs, 'the competitor');
-      setReport({ a, b, rows: compareScans(a, b), at: new Date().toISOString() });
+      setReport({ a, b, rows: compareScans(a.result, b.result), comparedAt: new Date().toISOString() });
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'The comparison failed.');
     }
@@ -106,8 +112,9 @@ export function CompareScans() {
     {error && <p role="alert">{error}</p>}
     {report && <section>
       <h2>Results</h2>
-      <p>You: {report.a.origin} ({report.a.pages_scanned} pages). Competitor: {report.b.origin} ({report.b.pages_scanned} pages).
-        Compared {new Date(report.at).toLocaleString()}; a recent scan may be up to 30 minutes old.</p>
+      <p>You: {report.a.result.origin} ({report.a.result.pages_scanned} pages), scanned {new Date(report.a.createdAt).toLocaleString()}.
+        Competitor: {report.b.result.origin} ({report.b.result.pages_scanned} pages), scanned {new Date(report.b.createdAt).toLocaleString()}.
+        Compared {new Date(report.comparedAt).toLocaleString()}.</p>
       <div className="table-wrap"><table>
         <thead><tr><th>Check</th><th>You</th><th>Competitor</th></tr></thead>
         <tbody>{report.rows.map((row) => <tr key={row.label} className={row.behind ? 'behind' : ''}>
@@ -116,7 +123,8 @@ export function CompareScans() {
       <h2>What to fix first</h2>
       {fixes.length ? <ol>{fixes.map((row) => <li key={row.label}>{row.fix}</li>)}</ol> : <p>You do not trail on any of these checks.</p>}
       <div className="actions">
-        <button type="button" onClick={() => download('comparison.csv', 'text/csv', toCsv(report.rows, report.a.origin, report.b.origin))}>Download CSV</button>
+        <button type="button" onClick={() => download('comparison.csv', 'text/csv', toCsv(report.rows,
+          report.a.result.origin, report.b.result.origin, report.a.createdAt, report.b.createdAt))}>Download CSV</button>
         <button type="button" onClick={() => download('comparison.json', 'application/json', JSON.stringify(report, null, 2))}>Download JSON</button>
       </div>
     </section>}

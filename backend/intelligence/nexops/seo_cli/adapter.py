@@ -45,12 +45,17 @@ async def execute(cfg, groups, routes, no_cache):
         except ValueError:
             raise PermissionError("Outside configured scope") from None
 
-    async def fetch(url):
+    async def fetch(url, validate_url=None):
         try:
-            check(url)
+            async def validate(candidate):
+                if validate_url is not None:
+                    await validate_url(candidate)
+                check(candidate)
+
+            await validate(url)
             if not no_cache and url in cache:
                 return cache[url]
-            r = await net.fetch(url, validate_url=check)
+            r = await net.fetch(url, validate_url=validate)
             if r.status in (401, 403):
                 raise Failure(4, "Access denied")
             if r.status in (408, 504, 310) or r.truncated:

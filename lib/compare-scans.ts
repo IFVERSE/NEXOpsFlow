@@ -34,8 +34,9 @@ export function compareScans(a: ScanResult, b: ScanResult): Row[] {
   return rows;
 }
 
-export function toCsv(rows: Row[], a: string, b: string): string {
+export function toCsv(rows: Row[], a: string, b: string, aAt: string, bAt: string): string {
   const cell = (v: string) => `"${(/^[=+\-@]/.test(v) ? `'${v}` : v).replaceAll('"', '""')}"`;
-  return [['Check', a, b, 'Suggested fix'], ...rows.map((r) => [r.label, r.yours, r.theirs, r.behind ? r.fix : ''])]
+  return [['Check', a, b, 'Suggested fix'], ['Scan time (UTC)', aAt, bAt, ''],
+    ...rows.map((r) => [r.label, r.yours, r.theirs, r.behind ? r.fix : ''])]
     .map((line) => line.map(cell).join(',')).join('\r\n');
 }

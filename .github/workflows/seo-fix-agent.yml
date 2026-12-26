@@ -38,12 +38,12 @@ jobs:
           mv "backend/intelligence/$dir" seo-proposals/
           git add seo-proposals
           if git diff --cached --quiet; then echo "No changes to approve."; exit 0; fi
-          branch="seo-fix/$(basename "$dir")"
+          branch="seo-fix/$(basename "$dir")-${GITHUB_RUN_ID}"
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git checkout -b "$branch"
           git commit -m "Propose SEO fixes for $(basename "$dir")"
-          git push --force origin "$branch"
+          git push origin "$branch"
           if [ -z "$(gh pr list --head "$branch" --state open --json number --jq '.[].number')" ]; then
             gh pr create --head "$branch" --base "${{ github.event.repository.default_branch }}" \
               --title "SEO fixes for $(basename "$dir")" \
