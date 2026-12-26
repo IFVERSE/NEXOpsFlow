@@ -1,9 +1,23 @@
 {
   "key": "examtice",
   "name": "Examtice",
+  "organization": "Iris Tech & Media Ltd",
   "canonical_url": "https://www.examtice.com/",
   "canonical_host": "www.examtice.com",
   "aliases": ["examtice.com"],
   "non_production_hosts": ["dev.examtice.com"],
-  "default_scan_url": "https://www.examtice.com"
+  "product_stage": "launched_web_application",
+  "environment": "production",
+  "seed_status": "organization_seeded",
+  "verification": {
+    "website_reachability": "pending_runtime_check",
+    "domain_ownership": "not_claimed_by_seed",
+    "brand_profile": "extract_on_first_scan"
+  },
+  "default_scan_url": "https://www.examtice.com",
+  "design_profile": {
+    "source_of_truth": "live_website",
+    "capture": ["logo", "favicon", "colors", "typography", "buttons", "navigation", "layout", "imagery", "responsive_behavior"],
+    "manual_review_required": true
+  }
 }
