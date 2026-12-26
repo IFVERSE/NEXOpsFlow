@@ -23,7 +23,8 @@ export async function GET(
     const { data, error } = await supabase.auth.getSession();
     if (error || !data.session) return response('Sign in to download this deliverable.', 401);
 
-    const path = `/workspace/${workspace}/requests/${requestId}/deliverables/${deliverableId}/download` as const;
+    const path: `/workspace/${string}/requests/${string}/deliverables/${string}/download` =
+      `/workspace/${workspace}/requests/${requestId}/deliverables/${deliverableId}/download`;
     const upstream = await fetch(workerUrl(path), {
       method: 'GET',
       redirect: 'error',
