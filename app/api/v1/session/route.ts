@@ -35,7 +35,7 @@ export async function POST(request: Request) {
     const submittedName = form.get('display_name');
     if (form.get('action') === 'resend') {
       if (typeof email !== 'string' || !email.trim() || email.length > 254) return redirect('/onboarding/activate?status=expired');
-      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow.vercel.app' : origin;
+      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow-frontend.onrender.com' : origin;
       const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim(),
         options: { emailRedirectTo: site + '/auth/callback?activation=1' } });
       return redirect('/onboarding/activate?status=' + (error ? 'expired' : 'resent'));
@@ -49,7 +49,10 @@ export async function POST(request: Request) {
       const { data, error } = await supabase.from('user_roles').select('role')
         .eq('user_id', userId).eq('role', 'super_admin').maybeSingle();
       if (error) return response('role-error');
-      if (!data && form.get('action') === 'admin') return response('denied');
+      if (!data && form.get('action') === 'admin') {
+        await supabase.auth.signOut({ scope: 'local' });
+        return response('denied');
+      }
       if (report) return redirect('/seo-review?view=report');
       if (!data) {
         const assigned = await supabase.from('workspace_members').select('workspace_id')
@@ -66,7 +69,7 @@ export async function POST(request: Request) {
     const recovery = (status: string) => redirect('/reset-password?status=' + status);
     if (form.get('action') === 'forgot') {
       if (typeof email !== 'string' || !email.trim() || email.length > 254) return recovery('invalid');
-      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow.vercel.app' : origin;
+      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow-frontend.onrender.com' : origin;
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: site + '/reset-password',
       });
@@ -94,7 +97,7 @@ export async function POST(request: Request) {
       if (email.length > 254 || password.length < 12 || password.length > 256 || password !== form.get('confirm')) {
         return redirect('/sign-up?status=mismatch');
       }
-      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow.vercel.app' : origin;
+      const site = process.env.NODE_ENV === 'production' ? 'https://nexopsflow-frontend.onrender.com' : origin;
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(), password, options: {
           emailRedirectTo: site + '/auth/callback?activation=1',
