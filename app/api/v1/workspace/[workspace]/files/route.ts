@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { workspaceFileAccess } from '@/lib/workspace-files-server';
+import { sameOrigin } from '@/app/supabase-server';
 
 export const runtime = 'nodejs';
 
@@ -32,6 +33,7 @@ export async function GET(_request: Request, context: { params: Promise<{ worksp
 }
 
 export async function POST(request: Request, context: { params: Promise<{ workspace: string }> }) {
+  if (!sameOrigin(request)) return fail('Cross-site upload is unavailable.', 403);
   const { workspace } = await context.params;
   const access = await workspaceFileAccess(workspace);
   if ('error' in access) return access.error;
