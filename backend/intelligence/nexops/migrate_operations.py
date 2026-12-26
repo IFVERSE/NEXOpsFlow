@@ -105,6 +105,52 @@ def import_local_requests(source_path: str, target_url: str, organization_id: st
             if not all(required):
                 raise RuntimeError("Apply the Request Centre and local-import Supabase migrations first.")
 
+            if dry_run:
+                import hashlib
+                for item in records:
+                    existing = db.execute(
+                        "SELECT id,title,description,priority FROM public.operational_requests "
+                        "WHERE organization_id=%s AND requested_by=%s AND submission_id=%s",
+                        (organization, actor, item["submission_id"]),
+                    ).fetchone()
+                    if existing and (str(existing[0]) != item["id"] or existing[1:] !=
+                                     (item["title"], item["description"], item["priority"])):
+                        result["duplicate_submissions_skipped"] += 1
+                        continue
+                    if not existing:
+                        by_id = db.execute("SELECT 1 FROM public.operational_requests WHERE id=%s",
+                                            (item["id"],)).fetchone()
+                        if not by_id:
+                            result["requests_imported"] += 1
+                    run = item["run"]
+                    old_run = db.execute("SELECT request_id,workflow_id,status FROM public.workflow_runs WHERE id=%s",
+                                          (item["run_id"],)).fetchone()
+                    if not old_run:
+                        result["runs_imported"] += 1
+                    for position, _step in enumerate(item["steps"]):
+                        present = db.execute("SELECT 1 FROM public.tool_runs WHERE run_id=%s AND position=%s",
+                                             (item["run_id"], position)).fetchone()
+                        if not present:
+                            result["tool_steps_imported"] += 1
+                    deliverable = item["deliverable"]
+                    if deliverable:
+                        content_hash = hashlib.sha256(deliverable["content"].encode("utf-8")).hexdigest()
+                        deliverable_id = str(uuid5(UUID(item["run_id"]),
+                            f"{DELIVERABLE_NAMESPACE}:{deliverable['title']}:{content_hash}"))
+                        present = db.execute("SELECT 1 FROM public.execution_deliverables WHERE id=%s",
+                                             (deliverable_id,)).fetchone()
+                        if not present:
+                            result["deliverables_imported"] += 1
+                    for index, _event in enumerate(item["events"]):
+                        present = db.execute(
+                            "SELECT 1 FROM nexopsflow_private.sqlite_request_import_events "
+                            "WHERE source_request_id=%s AND source_event_index=%s",
+                            (item["id"], index),
+                        ).fetchone()
+                        if not present:
+                            result["events_imported"] += 1
+                return result
+
             for item in records:
                 existing = db.execute(
                     "SELECT id,title,description,priority FROM public.operational_requests "
