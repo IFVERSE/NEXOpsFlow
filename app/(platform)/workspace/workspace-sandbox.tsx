@@ -12,7 +12,7 @@ window.addEventListener('message', (event) => {
   if (event.source !== parent || event.data?.type !== 'run') return;
   if (activeTimer) clearTimeout(activeTimer);
   if (activeWorker) activeWorker.terminate();
-  const workerSource = `
+  const workerSource = \`
     for (const key of ['fetch','XMLHttpRequest','WebSocket','EventSource','Worker','SharedWorker',
       'importScripts','indexedDB','caches','BroadcastChannel']) {
       try { Object.defineProperty(self, key, { value: undefined, configurable: false }); } catch {}
@@ -33,7 +33,7 @@ window.addEventListener('message', (event) => {
         self.postMessage({ type: 'error', text: String(error && (error.stack || error.message) || error).slice(0, 20000) });
       } finally { self.close(); }
     };
-  `;
+  \`;
   const blob = new Blob([workerSource], { type: 'text/javascript' });
   const url = URL.createObjectURL(blob);
   const worker = new Worker(url);
