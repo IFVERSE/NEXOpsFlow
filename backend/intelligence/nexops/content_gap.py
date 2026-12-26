@@ -152,7 +152,7 @@ def robots_aware_fetcher(base_fetch=fetch):
         if not policies[origin].can_fetch(UA, url):
             raise PermissionError("source disallows this page in robots.txt")
 
-    async def safe_fetch(url: str):
-        return await base_fetch(url, validate_url=check)
+    async def safe_fetch(url: str, **kwargs):
+        return await base_fetch(url, validate_url=check, **kwargs)
 
     return safe_fetch

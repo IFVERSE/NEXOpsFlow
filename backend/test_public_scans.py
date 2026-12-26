@@ -3,7 +3,7 @@ import hashlib
 import pytest
 from fastapi import HTTPException
 
-from public_scans import _issue_pow_challenge, _verify_pow
+from public_scans import _issue_pow_challenge, _public_scan_token, _verify_pow
 
 
 def _solve(challenge: str) -> int:
@@ -33,3 +33,11 @@ def test_incomplete_or_modified_proof_is_rejected(monkeypatch):
     with pytest.raises(HTTPException) as error:
         _verify_pow(challenge + "x", _solve(challenge), "203.0.113.10")
     assert error.value.status_code == 403
+
+
+def test_public_scan_retry_token_is_stable_and_bound_to_ip_and_request(monkeypatch):
+    monkeypatch.setenv("NEXOPS_ANALYSIS_KEY", "test-only-analysis-key-with-32-bytes-minimum")
+    token = _public_scan_token("random-request-id-that-is-long-enough", "203.0.113.10")
+    assert token == _public_scan_token("random-request-id-that-is-long-enough", "203.0.113.10")
+    assert token != _public_scan_token("another-request-id-that-is-long-enough", "203.0.113.10")
+    assert token != _public_scan_token("random-request-id-that-is-long-enough", "203.0.113.11")

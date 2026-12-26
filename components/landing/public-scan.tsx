@@ -2,6 +2,7 @@
 
 import Script from 'next/script';
 import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { solveProof } from './solve-proof';
 
 type Scan = { status: string; steps: { id: string; label: string; status: string }[]; result?: {
   origin: string; pages_scanned: number; robots_txt_available: boolean; sitemap_found: boolean;
@@ -21,20 +22,6 @@ declare global {
 
 const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 const examples = ['Audit my site', 'Check speed', 'Fix my SEO files', 'Find content gaps'];
-
-async function solveProof(challenge: string, bits: number): Promise<number> {
-  const encoder = new TextEncoder();
-  for (let nonce = 0; nonce < 2 ** 31; nonce++) {
-    const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(`${challenge}:${nonce}`)));
-    const wholeBytes = Math.floor(bits / 8);
-    const remainingBits = bits % 8;
-    let valid = digest.slice(0, wholeBytes).every((byte) => byte === 0);
-    if (valid && remainingBits) valid = (digest[wholeBytes] >> (8 - remainingBits)) === 0;
-    if (valid) return nonce;
-    if ((nonce & 255) === 255) await new Promise((resolve) => window.setTimeout(resolve, 0));
-  }
-  throw new Error('Could not complete the security check. Try again.');
-}
 
 export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
   const [url, setUrl] = useState(defaultUrl);
@@ -122,10 +109,34 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
     setScan({ status: 'queued', steps: [{ id: 'queued', label: 'Sending a read-only scan request', status: 'running' }] });
     try {
       const powNonce = securityMode === 'proof-of-work' ? await solveProof(powChallenge, powDifficulty) : undefined;
-      const response = await fetch('/api/public/v1/scans', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, ...(securityMode === 'turnstile' ? { turnstile_token: captcha } : { pow_challenge: powChallenge, pow_nonce: powNonce }), intent }) });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || body.detail || 'Scan request failed.');
+      const requestId = crypto.randomUUID().replaceAll('-', '');
+      const payload = JSON.stringify({ url, request_id: requestId,
+        ...(securityMode === 'turnstile' ? { turnstile_token: captcha } : { pow_challenge: powChallenge, pow_nonce: powNonce }), intent });
+      let body: { token: string; status: string; cached?: boolean } | undefined;
+      let lastError = 'The free scan engine is waking up.';
+      // Render free services can sleep. Retry only transient worker failures; the
+      // stable request ID makes each retry idempotent at FastAPI.
+      for (let attempt = 0; attempt < (securityMode === 'proof-of-work' ? 8 : 1); attempt++) {
+        let response: Response | undefined;
+        try {
+          response = await fetch('/api/public/v1/scans', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: payload });
+        } catch {
+          lastError = 'The free scan engine is waking up.';
+        }
+        if (response) {
+          const result = await response.json().catch(() => ({})) as { token?: string; status?: string; cached?: boolean; error?: string; detail?: string };
+          if (response.ok && result.token && result.status) {
+            body = { token: result.token, status: result.status, cached: result.cached };
+            break;
+          }
+          lastError = result.error || result.detail || 'Scan request failed.';
+          if (response.status !== 503 || securityMode !== 'proof-of-work') throw new Error(lastError);
+        }
+        if (attempt === 7 || securityMode !== 'proof-of-work') throw new Error(lastError);
+        setScan({ status: 'queued', steps: [{ id: 'waking', label: 'Waking the free scan worker; retrying your request automatically', status: 'running' }] });
+        await new Promise((resolve) => window.setTimeout(resolve, 5000));
+      }
+      if (!body) throw new Error(lastError);
       setToken(body.token);
       setCaptcha('');
       window.turnstile?.reset(widgetId.current ?? undefined);
@@ -200,6 +211,7 @@ export function PublicScan({ defaultUrl }: { defaultUrl: string }) {
           </li>)}</ul>
           {scan.result.on_site_content_coverage && <p>On-site heading coverage: {scan.result.on_site_content_coverage.distinct_headings} distinct headings. {scan.result.on_site_content_coverage.limitation}</p>}
         </details>
+        <p className="public-scan-signin"><a href="/compare">Compare with a competitor</a></p>
         <p className="public-scan-signin">Want to save scans and monitor a verified site? <a href="/sign-in">Sign in</a>.</p>
       </>}
     </section>}
