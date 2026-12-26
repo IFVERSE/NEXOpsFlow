@@ -59,6 +59,7 @@ def test_xai_provider_without_key_fails_closed(monkeypatch):
 def test_local_ollama_needs_no_api_key_and_uses_openai_compatible_endpoint(monkeypatch):
     monkeypatch.setenv("LLM_PROVIDER", "ollama")
     monkeypatch.setenv("LLM_MODEL", "local-test-model")
+    monkeypatch.delenv("LLM_BASE_URL", raising=False)
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.delenv("XAI_API_KEY", raising=False)
     monkeypatch.delenv("GROQ_API_KEY", raising=False)

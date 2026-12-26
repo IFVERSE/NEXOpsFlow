@@ -29,8 +29,9 @@ def invoke(tmp_path, monkeypatch):
 
 def site(monkeypatch, html="<title>A valid test heading</title>", status=200):
     calls = []
-    async def fake(url, validate_url):
-        validate_url(url)
+    async def fake(url, validate_url=None):
+        if validate_url is not None:
+            await validate_url(url)
         calls.append(url)
         if url.endswith("/robots.txt"):
             return Page(url, 200, "User-agent: *\nDisallow: /private\n")
@@ -116,7 +117,7 @@ def test_timeout(invoke, monkeypatch):
 
 def test_redirect_guard(invoke, monkeypatch):
     async def redirected(url, validate_url):
-        validate_url("https://outside.example.net/")
+        await validate_url("https://outside.example.net/")
     monkeypatch.setattr(adapter.net, "fetch", redirected)
     assert invoke("validate", "robots").exit_code == 4
 
