@@ -4,6 +4,7 @@
 !github_push.py
 !engine.py
 !hosted_worker.py
+!worker_config.py
 !workspace_api.py
 !website_ownership.py
 !public_scans.py
