@@ -35,6 +35,7 @@ class Command(BaseModel):
     consent: bool = False
     submission: UUID | None = None
     asset: UUID | None = None
+    max_pages: int = Field(default=20, ge=1, le=20)
     competitor_urls: str = Field(default="", max_length=2000)
     audience: str = Field(default="", max_length=800)
     brand_voice: str = Field(default="", max_length=2500)
