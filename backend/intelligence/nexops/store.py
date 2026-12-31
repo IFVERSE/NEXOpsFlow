@@ -173,15 +173,33 @@ class Store:
             self._q("INSERT INTO jobs(org_id,request_id,state,queued) VALUES(?,?,'queued',?) "
                     "ON CONFLICT(org_id,request_id) DO UPDATE SET dirty=1", (current_org(), request_id, time.time()))
 
-    def claim(self, worker: str, lease: float = 60) -> tuple[str, str] | None:
+    def claim(self, worker: str, lease: float = 60, *, org_id: str | None = None,
+              request_id: str | None = None) -> tuple[str, str] | None:
+        """Claim the oldest eligible job, or exactly one request when both filters are supplied."""
+        if (org_id is None) != (request_id is None):
+            raise ValueError("org_id and request_id must be supplied together")
         now = time.time()
+        where = "(state='queued' OR lease_until<?)"
+        params = [now]
+        if org_id is not None:
+            where += " AND org_id=? AND request_id=?"
+            params.extend((org_id, request_id))
         with as_org(None), self.transaction():
-            row = self._q("SELECT org_id,request_id FROM jobs WHERE state='queued' OR lease_until<? ORDER BY queued "
-                          "LIMIT 1" + (" FOR UPDATE SKIP LOCKED" if self.pg else ""), (now,)).fetchone()
+            row = self._q("SELECT org_id,request_id FROM jobs WHERE " + where + " ORDER BY queued "
+                          "LIMIT 1" + (" FOR UPDATE SKIP LOCKED" if self.pg else ""), params).fetchone()
             if row:
                 self._q("UPDATE jobs SET state='leased', worker=?, lease_until=?, dirty=0 WHERE org_id=? AND request_id=?",
                         (worker, now + lease, *row))
         return (row[0], row[1]) if row else None
+
+    def get_job(self, org_id: str, request_id: str) -> dict | None:
+        """Read lease metadata for one request inside its organisation policy scope."""
+        with as_org(org_id), self.transaction():
+            row = self._q("SELECT state,worker,lease_until,queued,dirty FROM jobs "
+                          "WHERE org_id=? AND request_id=?", (org_id, request_id)).fetchone()
+        if not row:
+            return None
+        return dict(zip(("state", "worker", "lease_until", "queued", "dirty"), row))
 
     def heartbeat(self, org: str, rid: str, worker: str, lease: float = 60) -> bool:
         with as_org(None), self.transaction():
