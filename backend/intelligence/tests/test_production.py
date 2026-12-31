@@ -70,6 +70,32 @@ def test_jobs_run_once_and_dead_workers_are_replaced(url):
         assert b.view(rid)["request"]["status"] == "awaiting_implementation"
     assert b.store.claim("w3") is None
 
+def test_targeted_worker_claims_only_the_selected_request_and_audits_lease(url):
+    e = Engine(url)
+    with as_org("acme"):
+        target = e.create("tidy the selected files", "a")["id"]
+        unrelated = e.create("tidy the unrelated files", "a")["id"]
+        e.store.enqueue(target)
+        e.store.enqueue(unrelated)
+
+    assert asyncio.run(worker.run_one(
+        e, "phase1-test-worker", org_id="acme", request_id=target
+    ))
+
+    with as_org("acme"):
+        assert e.store.get_job("acme", target) is None
+        untouched = e.store.get_job("acme", unrelated)
+        assert untouched is not None and untouched["state"] == "queued"
+        assert e.store.get("request", target)["status"] == "awaiting_implementation"
+        events = e.store.events(target)
+        claimed = next(event for event in events if event["type"] == "job.claimed")
+        finished = next(event for event in events if event["type"] == "job.finished")
+        assert claimed["data"]["worker"] == "phase1-test-worker"
+        assert claimed["data"]["lease_until"] > claimed["ts"]
+        assert finished["data"]["request_status"] == "awaiting_implementation"
+        assert e.store.verify_audit()
+
+
 @needs_pg
 def test_many_worker_processes_share_the_queue(url):
     if not url.startswith("postgres"):
