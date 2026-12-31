@@ -13,11 +13,35 @@ class NoRedirect(HTTPRedirectHandler):
 def request(url, headers=None, body=None, method=None):
     data = json.dumps(body).encode() if body is not None else None
     req = Request(url, data, headers or {}, method=method)
-    with build_opener(NoRedirect).open(req, timeout=15) as response:
-        content = response.read(1_000_001)
-        if len(content) > 1_000_000:
-            raise ValueError("Response too large")
-        return content.decode("utf-8")
+    try:
+        with build_opener(NoRedirect).open(req, timeout=15) as response:
+            content = response.read(1_000_001)
+            if len(content) > 1_000_000:
+                raise ValueError("Response too large")
+            return content.decode("utf-8")
+    except HTTPError as error:
+        # Only log a validated PostgREST/SQLSTATE code, never the raw response,
+        # URL, request body, headers, or exception (which can contain secrets).
+        import re
+        import logging
+        raw = error.read(16_385)
+        code = None
+        if len(raw) <= 16_384:
+            try:
+                payload = json.loads(raw)
+                if isinstance(payload, dict):
+                    candidate = payload.get("code")
+                    if isinstance(candidate, str) and re.fullmatch(r"(?:PGRST[0-9]{3}|[0-9A-Z]{5})", candidate):
+                        code = candidate
+            except (ValueError, UnicodeError):
+                pass
+        service = "PostgREST" if "/rest/v1/" in url else "GitHub API"
+        status = error.code
+        logging.getLogger(__name__).error(
+            "%s request failed: HTTP %s, error_code=%s",
+            service, status, code or "unavailable",
+        )
+        raise HTTPError("redacted", status, f"{service} request failed (error_code={code or 'unavailable'})", error.headers, None) from None
 
 
 def publish(job, draft):
