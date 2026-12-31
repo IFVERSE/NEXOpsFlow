@@ -1,0 +1,63 @@
+"""Fail-fast validation for the background worker's PostgreSQL connection URI.
+
+Only structural properties are checked here. The password and complete URI are never
+included in exceptions or log messages.
+"""
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from urllib.parse import parse_qs, urlsplit
+
+
+def database_url(env: Mapping[str, str] | None = None) -> str:
+    """Return a validated PostgreSQL URI from the canonical or legacy environment key.
+
+    NEXOPS_DATABASE_URL is preferred. DATABASE_URL remains supported for existing
+    Render/local deployments while they migrate to the canonical variable.
+    """
+    source = os.environ if env is None else env
+    raw = source.get("NEXOPS_DATABASE_URL") or source.get("DATABASE_URL")
+    if not raw or not raw.strip():
+        raise RuntimeError(
+            "worker database is not configured; set NEXOPS_DATABASE_URL "
+            "(preferred) or DATABASE_URL."
+        )
+
+    value = raw.strip()
+    try:
+        parsed = urlsplit(value)
+        hostname = parsed.hostname
+        # Accessing .port also validates malformed port values.
+        _ = parsed.port
+    except ValueError as exc:
+        raise RuntimeError(
+            "worker database URI is malformed; use the PostgreSQL Session Pooler URI "
+            "from Supabase and keep its value in a secret."
+        ) from exc
+
+    if parsed.scheme not in {"postgres", "postgresql"}:
+        raise RuntimeError(
+            "worker database URI must use postgres:// or postgresql://."
+        )
+
+    if not hostname or not parsed.username or not parsed.path.strip("/"):
+        raise RuntimeError(
+            "worker database URI must include a host, username and database name."
+        )
+
+    if not parsed.password:
+        raise RuntimeError(
+            "worker database URI has no password. Update the NEXOPS_DATABASE_URL "
+            "GitHub Actions secret with the TLS-enabled Supabase PostgreSQL Session "
+            "Pooler URI and the database password; do not use a Supabase API key."
+        )
+
+    sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
+    if sslmode not in {"require", "verify-ca", "verify-full"}:
+        raise RuntimeError(
+            "worker database URI must enable TLS with sslmode=require "
+            "(or verify-ca/verify-full)."
+        )
+
+    return value

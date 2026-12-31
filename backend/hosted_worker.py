@@ -17,6 +17,8 @@ load_dotenv()
 import psycopg
 from psycopg.types.json import Jsonb
 
+from worker_config import database_url
+
 import seo_worker
 from website_ownership import owned_crawl, verified_host
 from engine import BRIEF_WORKFLOW, engine
@@ -75,14 +77,6 @@ def _heartbeat_thread(name, url, stop, interval=20):
         except Exception as exc:
             logging.warning("%s heartbeat unavailable (%s)", name, type(exc).__name__)
         stop.wait(interval)
-
-
-def database_url():
-    """Accept the legacy and current Render/GitHub secret names."""
-    value = os.getenv("DATABASE_URL") or os.getenv("NEXOPS_DATABASE_URL")
-    if not value:
-        raise RuntimeError("worker database is not configured")
-    return value
 
 
 async def brief_result(title, description, model):
