@@ -175,7 +175,7 @@ def dispatch(e, cmd, uid, role, verified_host=None):
                 except ValueError:
                     raise HTTPException(422, "Audit URL must be HTTPS on the exact verified hostname.") from None
                 start_url = cmd.target_url.strip()
-            inputs = {"url": start_url, "authorised": "yes", "max_pages": "20",
+            inputs = {"url": start_url, "authorised": "yes", "max_pages": str(cmd.max_pages),
                       "asset": str(cmd.asset), "gsc_csv": "skip"}
         elif cmd.kind == "content_brief":
             if not cmd.consent:
