@@ -37,9 +37,9 @@ jobs:
             exit 1
           fi
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
           cache: pip
@@ -49,6 +49,21 @@ jobs:
         working-directory: backend
         run: |
           python -c "from worker_config import database_url; database_url(); print('Worker PostgreSQL URI is structurally valid; credentials were not displayed.')"
+
+      - name: Validate Examtice organization UUID
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          from uuid import UUID
+          value = os.environ.get("EXAMTICE_ORG_ID", "")
+          try:
+              if not value or str(UUID(value)) != value.lower():
+                  raise ValueError
+          except ValueError:
+              sys.exit("::error::EXAMTICE_ORG_ID must be the canonical UUID of the Examtice organization in the connected Supabase project. Set the repository Actions secret to that UUID (not the organization name, slug, or domain).")
+          print("Examtice organization UUID format is valid.")
+          PY
 
       - name: Install worker dependencies
         run: python -m pip install -r backend/worker-requirements.txt
