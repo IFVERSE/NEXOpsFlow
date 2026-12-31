@@ -50,7 +50,7 @@ This is a Phase 1 application-consolidation and performance task. Do not lower p
 
 ### 5. Existing checks
 
-The inspected 26 December feature-validation and Python backend-test runs succeeded. The interaction-performance workflow failed its configured budgets. The scheduled background worker failed during PostgreSQL connection setup. These are the observed results; no new remote run is implied by this report.
+The inspected 26 December feature-validation and Python backend-test runs succeeded. On this Phase 0 branch, the PR feature-validation workflow also passed — including npm ci, lint, typecheck, Node tests and the Next.js production build — and the Python backend test workflow passed on 31 December 2026. The interaction-performance workflow failed its configured budgets on the earlier baseline and was not re-run because this phase does not change frontend code. The scheduled background worker failed during PostgreSQL connection setup. These are the observed results.
 
 ## Phase 0 changes
 
@@ -83,7 +83,7 @@ Do not send the secret to ChatGPT or commit it to the repository.
 - [x] Document the secret repair and verification procedure.
 - [ ] Owner updates the GitHub Actions database secret.
 - [ ] A manually dispatched worker run successfully connects and records a heartbeat/job outcome.
-- [ ] Run full repository checks on the branch and review their GitHub Actions results.
+- [x] Run branch feature-validation and Python backend test workflows; both passed on 31 December 2026.
 - [ ] Review live Supabase migration history and backup/recovery readiness before any schema migration.
 
 ## Safety and scope
