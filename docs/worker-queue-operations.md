@@ -23,3 +23,20 @@ Configure `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `EXAMTICE_ORG_ID` (Supaba
 Leave publishing disabled until review. To enable, configure GITHUB_REPOSITORY (owner/repo), GITHUB_BRANCH and GITHUB_TOKEN (contents write for only that repository). Files go under public/. Confirm branch and path before approval. Keep destination settings fixed while approvals are outstanding.
 
 Authenticated organization members insert jobs with organization_id and task_type. Subscribe to jobs and technical_files through Realtime and refetch on reconnect. Compare live_content and draft before explicitly invoking approve_seo with job UUID as a super admin. The worker polls every ten seconds. Failed pushes require manual reconciliation.
+
+
+## GitHub Actions worker database configuration
+
+The scheduled workflow reads the repository Actions secret named `NEXOPS_DATABASE_URL`. This is the canonical variable name; the Python worker also accepts the legacy `DATABASE_URL` name for existing Render and local deployments.
+
+Use a TLS-enabled PostgreSQL **Session Pooler** connection URI from the Supabase dashboard. The URI must contain the database username, database password, host, database name and `sslmode=require`. If the password contains URI-reserved characters, percent-encode them before saving the URI. Never use the Supabase publishable key or service-role/secret API key as the PostgreSQL password.
+
+To repair the currently failing scheduled worker:
+
+1. Open GitHub → repository **Settings → Secrets and variables → Actions**.
+2. Update the existing `NEXOPS_DATABASE_URL` repository secret. Do not paste its value into an issue, commit, chat, or workflow log.
+3. Run **Actions → Background agents (scheduled fallback) → Run workflow**.
+4. Confirm the job passes **Validate worker database URI** and **Process one item per configured queue**.
+5. Confirm fresh rows in `nexops.worker_health` and inspect the run history. A successful URI preflight is structural validation only; a fresh worker heartbeat and a recorded job outcome prove the database connection and queue processing worked.
+
+The preflight never prints the connection URI or password. It rejects missing credentials and disabled TLS before attempting a database connection.
