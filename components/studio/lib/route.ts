@@ -1,6 +1,6 @@
 'use client';
 
-import { useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { workspaces } from './workspace-data';
 
 export type Route =
@@ -44,8 +44,17 @@ export function useHash() {
   return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
 }
 
-export function useRoute(): Route {
-  return parseHash(useHash());
+export function useRoute(): Route | null {
+  const [route, setRoute] = useState<Route | null>(null);
+
+  useEffect(() => {
+    const update = () => setRoute(parseHash(window.location.hash));
+    update();
+    window.addEventListener('hashchange', update);
+    return () => window.removeEventListener('hashchange', update);
+  }, []);
+
+  return route;
 }
 
 export function navigate(hash: string) {
