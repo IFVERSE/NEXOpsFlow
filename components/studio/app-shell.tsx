@@ -1,8 +1,7 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import dynamic from 'next/dynamic';
 import { navigate, useHash, useRoute } from '@/components/studio/lib/route';
 import { StoreProvider, useStore } from '@/components/studio/lib/store';
 import { brand, navigation } from '@/components/studio/lib/workspace-data';
@@ -30,16 +29,16 @@ const KnowledgeLoading = () => (
     <div className="skeleton knowledge-loading-guide" aria-hidden="true" />
   </div>
 );
-const CommandPalette = dynamic(() => import('./command-palette').then((module) => module.CommandPalette));
-const Onboarding = dynamic(() => import('./onboarding').then((module) => module.Onboarding));
-const SettingsView = dynamic(() => import('./views/settings-view').then((module) => module.SettingsView), { loading: ViewLoading });
-const OverviewView = dynamic(() => import('./views/overview-view').then((module) => module.OverviewView), { loading: ViewLoading });
-const WorkspaceView = dynamic(() => import('./views/workspace-view').then((module) => module.WorkspaceView), { loading: ViewLoading });
-const TasksView = dynamic(() => import('./views/tasks-view').then((module) => module.TasksView), { loading: ViewLoading });
-const TaskDetail = dynamic(() => import('./views/task-detail').then((module) => module.TaskDetail), { loading: ViewLoading });
-const DeliverablesView = dynamic(() => import('./views/deliverables-view').then((module) => module.DeliverablesView), { loading: ViewLoading });
-const PerformanceView = dynamic(() => import('./views/performance-view').then((module) => module.PerformanceView), { loading: ViewLoading });
-const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: KnowledgeLoading });
+const CommandPalette = lazy(() => import('./command-palette').then((module) => ({ default: module.CommandPalette })));
+const Onboarding = lazy(() => import('./onboarding').then((module) => ({ default: module.Onboarding })));
+const SettingsView = lazy(() => import('./views/settings-view').then((module) => ({ default: module.SettingsView })));
+const OverviewView = lazy(() => import('./views/overview-view').then((module) => ({ default: module.OverviewView })));
+const WorkspaceView = lazy(() => import('./views/workspace-view').then((module) => ({ default: module.WorkspaceView })));
+const TasksView = lazy(() => import('./views/tasks-view').then((module) => ({ default: module.TasksView })));
+const TaskDetail = lazy(() => import('./views/task-detail').then((module) => ({ default: module.TaskDetail })));
+const DeliverablesView = lazy(() => import('./views/deliverables-view').then((module) => ({ default: module.DeliverablesView })));
+const PerformanceView = lazy(() => import('./views/performance-view').then((module) => ({ default: module.PerformanceView })));
+const KnowledgeView = lazy(() => import('./views/knowledge-view').then((module) => ({ default: module.KnowledgeView })));
 
 function NavLink({ href, icon, label, active, onNavigate, onPrefetch, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; onPrefetch?: () => void; title?: string }) {
   return (
@@ -73,10 +72,10 @@ function Shell({ access }: { access: Access }) {
   const drawerClosingTimer = useRef<number | null>(null);
 
   const openSearch = useCallback(() => {
-    void loadMaterialWorkspace().then(() => setSearchOpen(true));
+    void loadMaterialMenu().then(() => setSearchOpen(true));
   }, []);
   const startTour = useCallback(() => {
-    void loadMaterialWorkspace().then(() => setTourOpen(true));
+    void loadMaterialMenu().then(() => setTourOpen(true));
   }, []);
 
   const closeDrawer = useCallback(() => {
@@ -213,6 +212,9 @@ function Shell({ access }: { access: Access }) {
   else if (route.name === 'settings') view = <SettingsView onTour={startTour} />;
   else view = <OverviewView onTour={startTour} />;
 
+  const renderedView = !route || !ready
+    ? view
+    : <Suspense fallback={route.name === 'knowledge' ? <KnowledgeLoading /> : <ViewLoading />}>{view}</Suspense>;
   const bottomItems = navigation.filter((item) => ['overview', 'workspace', 'requests', 'deliverables'].includes(item.key));
   return (
     <div className="app" data-compact={compact} data-drawer={drawerOpen ? 'open' : drawerClosing ? 'closing' : 'closed'}>
@@ -354,7 +356,7 @@ function Shell({ access }: { access: Access }) {
               </Banner>
             </div>
           )}
-          {view}
+          {renderedView}
         </div>
       </main>
 
@@ -370,15 +372,15 @@ function Shell({ access }: { access: Access }) {
         </button>
       </nav>
 
-      {searchOpen && <CommandPalette open commands={commands} onClose={() => setSearchOpen(false)} />}
-      {tourOpen && <Onboarding
+      {searchOpen && <Suspense fallback={null}><CommandPalette open commands={commands} onClose={() => setSearchOpen(false)} /></Suspense>}
+      {tourOpen && <Suspense fallback={null}><Onboarding
         open={tourOpen}
         onClose={finishTour}
         onFinish={() => {
           finishTour();
           notify('You are all set. Start with a request or open My Workspace.');
         }}
-      />}
+      /></Suspense>}
       <Toaster />
     </div>
   );
