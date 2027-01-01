@@ -1,6 +1,6 @@
 import pytest
 
-from worker_config import database_url
+from worker_config import DatabaseConfigurationError, database_url
 
 
 VALID_URI = (
@@ -63,3 +63,12 @@ def test_rejects_malformed_port():
     uri = "postgresql://worker_user:password@db.example.com:not-a-port/postgres?sslmode=require"
     with pytest.raises(RuntimeError, match="malformed"):
         database_url({"NEXOPS_DATABASE_URL": uri})
+
+
+def test_configuration_failures_have_safe_diagnostic_type_without_uri():
+    uri = "postgresql://private_user:secret-password@db.example.com:5432/postgres"
+    with pytest.raises(DatabaseConfigurationError) as error:
+        database_url({"NEXOPS_DATABASE_URL": uri})
+    assert "sslmode=require" in str(error.value)
+    assert "secret-password" not in str(error.value)
+    assert "db.example.com" not in str(error.value)
