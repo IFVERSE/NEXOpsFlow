@@ -40,6 +40,9 @@ jobs:
           mkdir -p test-results
           npx next analyze --output --snapshot nexopsflow-ci
           npx next analyze export --snapshot nexopsflow-ci > test-results/bundle-graph.jsonl
+          if [ -d .next/diagnostics/analyze ]; then
+            cp -R .next/diagnostics/analyze test-results/bundle-analysis
+          fi
       - run: npm run test:local
       - name: Playwright screenshots, axe and interaction trace
         env:
