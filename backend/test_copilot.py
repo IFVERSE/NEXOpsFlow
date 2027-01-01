@@ -116,3 +116,65 @@ def test_public_rate_limiter_caps_each_hashed_identity(monkeypatch):
     assert limiter.allow("visitor-b")
     now = 71.0
     assert limiter.allow("visitor-a")
+
+
+
+def test_llm_disabled_diagnostic_logs_only_presence_flags(monkeypatch, caplog):
+    import logging
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setenv("GROQ_FREE_TIER_ONLY", "1")
+    monkeypatch.setenv("LLM_ALLOW_PAID", "0")
+    caplog.set_level(logging.WARNING, logger="intelligence.nexops.llm")
+
+    model = LLM()
+    assert asyncio.run(model.complete("system", {"visitor_message": "hello"})) is None
+    assert "reason=not_enabled" in caplog.text
+    assert "key_present=False" in caplog.text
+    assert "model_present=True" in caplog.text
+    assert "fixture" not in caplog.text
+
+
+def test_llm_provider_http_error_logs_status_without_response_body(monkeypatch, caplog):
+    import logging
+    import httpx
+
+    monkeypatch.setenv("LLM_PROVIDER", "groq")
+    monkeypatch.setenv("GROQ_API_KEY", "private-fixture-secret")
+    monkeypatch.setenv("LLM_MODEL", "openai/gpt-oss-120b")
+    monkeypatch.setenv("GROQ_FREE_TIER_ONLY", "1")
+    monkeypatch.setenv("LLM_ALLOW_PAID", "0")
+    caplog.set_level(logging.WARNING, logger="intelligence.nexops.llm")
+
+    class FakeResponse:
+        status_code = 401
+
+        def raise_for_status(self):
+            request = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+            response = httpx.Response(401, request=request, text="private provider response")
+            raise httpx.HTTPStatusError("provider rejected request", request=request, response=response)
+
+        def json(self):
+            return {}
+
+    class FakeClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, *args, **kwargs):
+            return FakeResponse()
+
+    monkeypatch.setattr("intelligence.nexops.llm.httpx.AsyncClient", FakeClient)
+    model = LLM()
+    assert asyncio.run(model.complete("system", {"visitor_message": "hello"})) is None
+    assert "status_code=401" in caplog.text
+    assert "private-fixture-secret" not in caplog.text
+    assert "private provider response" not in caplog.text
