@@ -26,11 +26,31 @@ The same deterministic analyzer is available locally. From the repository root:
 
 The JSON report is printed to stdout; no source export or report is written to the repository. The service accepts `POST /v1/search-analysis` with `Content-Type: application/zip` (or the explicit alias `POST /v1/search-analysis/bundle`), authenticated by the existing server-only `NEXOPS_ANALYSIS_KEY`.
 
-The Next.js admin server action calls the FastAPI analyzer through server-only `NEXOPS_INTELLIGENCE_URL` (or the supported `NEXOPS_ANALYSIS_URL`) and sends `NEXOPS_ANALYSIS_KEY` as a bearer token. In production the analyzer is part of the Render FastAPI service and accepts `POST /v1/search-analysis` or `/v1/search-analysis/bundle`; it is not a public Vercel rewrite. Configure the same random ASCII key of at least 32 characters in Render and Vercel. The analyzer itself needs no database, crawler, Supabase key or model credentials.
+The Next.js admin server action calls the FastAPI analyzer through server-only `NEXOPS_INTELLIGENCE_URL` (or the supported `NEXOPS_ANALYSIS_URL`) and sends the shared key as a bearer token. In production the analyzer is part of the Render FastAPI service and accepts `POST /v1/search-analysis` or `/v1/search-analysis/bundle`; it is not a public Vercel rewrite. The analyzer itself needs no database, crawler, Supabase key or model credentials.
 
 ## Production
 
-Set `NEXOPS_INTELLIGENCE_URL` on Vercel to the Render service URL ending in `/v1/search-analysis`, and set its server-only `NEXOPS_ANALYSIS_KEY` to the Render value. Search analysis does not require the private intelligence storage migration. Do not point the standalone test suite at production.
+Set `NEXOPS_INTELLIGENCE_URL` on Vercel to the Render service URL ending in `/v1/search-analysis`. Keep a unique random ASCII `NEXOPS_ANALYSIS_KEY` of at least 32 characters on the Render service.
+
+To store the Vercel-side copy in Vercel Connect instead of a Vercel environment variable:
+
+1. In the Vercel project linked to this app, create a generic API-key connector named `nexops-analysis`. Enter the shared key in the CLI prompt or dashboard; do not put it in a command argument or repository file:
+
+   ```powershell
+   vercel connect create api-key --name nexops-analysis
+   ```
+
+2. Link the connector to the NEXOpsFlow Vercel project and the environments that should call the analyzer. For production only:
+
+   ```powershell
+   vercel connect attach api-key/nexops-analysis --project nex-ops-flow --environment production
+   ```
+
+3. Set the non-secret connector UID `NEXOPS_ANALYSIS_KEY_CONNECTOR_UID` to `api-key/nexops-analysis` in the same Vercel environment. The server action then requests the key with an app subject at runtime using the deployment's OIDC identity. When the UID is set, a Connect error fails closed; the action does not fall back to an older Vercel environment key.
+
+4. For local development, either leave the connector UID unset and use the existing local `NEXOPS_ANALYSIS_KEY`, or link the project and run `vercel env pull` to get a short-lived development OIDC token. Do not commit `.env.local`.
+
+Search analysis does not require the private intelligence storage migration. Do not point the standalone test suite at production.
 
 ## Verification
 

@@ -29,6 +29,7 @@
     "@supabase/server": "1.10.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
+    "@vercel/connect": "^3.0.10",
     "fflate": "^0.8.4",
     "framer-motion": "15.0.2",
     "material-symbols": "^0.51.0",
