@@ -96,7 +96,7 @@ try {
               metrics.layoutShifts.push({
                 startTime: Math.round(entry.startTime * 100) / 100,
                 value: Math.round(entry.value * 10000) / 10000,
-                sources: (entry.sources ?? []).slice(0, 5).map(({ node }) => node instanceof Element ? {
+                sources: (entry.sources ?? []).slice(0, 5).map(({ node }) => node && node.nodeType === 1 ? {
                   tag: node.tagName.toLowerCase(),
                   id: node.id || null,
                   className: typeof node.className === 'string' ? node.className : node.getAttribute('class'),
