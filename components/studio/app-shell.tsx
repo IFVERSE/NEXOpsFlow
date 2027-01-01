@@ -12,7 +12,7 @@ import { ThemeToggle } from './theme-toggle';
 import { Toaster } from './toaster';
 import { Banner, PageHeader } from './ui';
 import { MaterialWebLoader } from './material-web-loader';
-import { loadMaterialMenu, loadMaterialTasks, loadMaterialTaskDetail, loadMaterialWorkspace, loadMaterialTabs } from './material-web-loader';
+import { loadMaterialDialog, loadMaterialMenu, loadMaterialOverview, loadMaterialTasks, loadMaterialTaskDetail, loadMaterialTour, loadMaterialWorkspace, loadMaterialTabs } from './material-web-loader';
 
 const ViewLoading = () => <div className="loading" role="status"><md-circular-progress indeterminate aria-label="Loading workspace area" /></div>;
 const KnowledgeLoading = () => (
@@ -72,10 +72,10 @@ function Shell({ access }: { access: Access }) {
   const drawerClosingTimer = useRef<number | null>(null);
 
   const openSearch = useCallback(() => {
-    void loadMaterialMenu().then(() => setSearchOpen(true));
+    void loadMaterialDialog().then(() => setSearchOpen(true));
   }, []);
   const startTour = useCallback(() => {
-    void loadMaterialMenu().then(() => setTourOpen(true));
+    void loadMaterialTour().then(() => setTourOpen(true));
   }, []);
 
   const closeDrawer = useCallback(() => {
@@ -105,7 +105,8 @@ function Shell({ access }: { access: Access }) {
 
   useEffect(() => {
     if (!route) return;
-    if (route.name === 'workspace') void loadMaterialWorkspace();
+    if (route.name === 'overview') void loadMaterialOverview();
+    else if (route.name === 'workspace') void loadMaterialWorkspace();
     else if (route.name === 'tasks' && route.tab !== 'requests') void loadMaterialTasks();
     else if (route.name === 'task') void loadMaterialTaskDetail();
     else if (route.name === 'deliverables') void loadMaterialTabs();
