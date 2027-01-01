@@ -34,8 +34,11 @@ async function measurePrefetchedShell() {
     await page.getByRole('button', { name: 'Sign in' }).click();
     await page.getByRole('heading', { name: 'Tasks & Workflow', exact: true }).waitFor({ timeout: 20000 });
     await page.goto('/', { waitUntil: 'load' });
+    const knowledgeLink = page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Knowledge Centre' });
+    await knowledgeLink.hover();
+    await page.waitForLoadState('networkidle');
     const started = await page.evaluate(() => performance.now());
-    await page.getByRole('navigation', { name: 'Primary navigation' }).getByRole('link', { name: 'Knowledge Centre' }).click();
+    await knowledgeLink.click();
     await page.waitForFunction(() => window.location.hash === '#knowledge' && document.querySelector('main h1')?.textContent?.trim() === 'Knowledge Centre');
     const shellPaintMs = await page.evaluate(async (start) => {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
