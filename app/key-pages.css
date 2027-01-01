@@ -232,3 +232,10 @@
     max-height: 8rem;
   }
 }
+
+
+/* Keep the tools worker-status block stable while health requests resolve. */
+.worker-status-panel { min-height: 20rem; }
+@media (min-width: 640px) {
+  .worker-status-panel { min-height: 12rem; }
+}

@@ -37,11 +37,11 @@ jobs:
       - run: npm run build && npm run typecheck
       - name: Export Turbopack bundle import graph
         run: |
-          mkdir -p test-results
+          mkdir -p .artifacts/bundle-analysis
           npx next analyze --output --snapshot nexopsflow-ci
-          npx next analyze export --snapshot nexopsflow-ci > test-results/bundle-graph.jsonl
+          npx next analyze export --snapshot nexopsflow-ci > .artifacts/bundle-graph.jsonl
           if [ -d .next/diagnostics/analyze ]; then
-            cp -R .next/diagnostics/analyze test-results/bundle-analysis
+            cp -R .next/diagnostics/analyze/. .artifacts/bundle-analysis/
           fi
       - run: npm run test:local
       - name: Playwright screenshots, axe and interaction trace
@@ -56,4 +56,6 @@ jobs:
         if: ${{ !cancelled() }}
         with:
           name: interaction-verification
-          path: test-results/
+          path: |
+            test-results/
+            .artifacts/

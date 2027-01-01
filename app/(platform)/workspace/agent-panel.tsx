@@ -124,7 +124,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
     </form>;
 
   return <section className="card key-form p-5 min-w-0" aria-label="Agent workflows">
-    {area === 'tools' && <section className="rounded-xl border p-4" aria-labelledby="worker-status-title">
+    {area === 'tools' && <section className="rounded-xl border p-4 worker-status-panel" aria-labelledby="worker-status-title">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div><p className="text-xs uppercase tracking-widest opacity-70">Live processing</p>
           <h3 id="worker-status-title">Background workers</h3>
@@ -134,7 +134,7 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
           {workerLoading ? 'Checking workers…' : 'Refresh worker status'}
         </button>
       </div>
-      {workerError ? <p className="mt-3" role="status">{workerError}</p> : <ul className="mt-3 grid gap-3 sm:grid-cols-3" aria-live="polite">
+      <ul className="mt-3 grid gap-3 sm:grid-cols-3" aria-live="polite">
         {[
           ['intelligence', 'Intelligence workflows'],
           ['seo', 'SEO checks'],
@@ -144,15 +144,15 @@ export default function AgentPanel({ workspace, role, area, sites = [] }: { work
           const heartbeat = worker?.last_heartbeat_at;
           const age = heartbeat ? Math.max(0, Math.floor(Date.now() / 1000 - heartbeat)) : null;
           const fresh = age !== null && age <= 120;
-          const state = !worker ? 'Not reported' : worker.has_error ? 'Needs attention' : !fresh ? 'No recent heartbeat' : worker.busy || worker.state === 'busy' ? 'Processing work' : `Live · ${pretty(worker.state)}`;
+          const state = workerError ? 'Status unavailable' : !worker ? 'Not reported' : worker.has_error ? 'Needs attention' : !fresh ? 'No recent heartbeat' : worker.busy || worker.state === 'busy' ? 'Processing work' : `Live · ${pretty(worker.state)}`;
           const tone = worker?.has_error ? 'text-red-700' : fresh ? 'text-emerald-700' : 'text-amber-700';
           return <li className="rounded-lg border p-3" key={name}>
             <strong>{label}</strong>
-            <p className={tone} role="status">{workerLoading && !worker ? 'Checking…' : state}</p>
+            <p className={tone} role="status" title={workerError || undefined}>{workerLoading && !worker ? 'Checking…' : state}</p>
             <p className="text-xs opacity-70">{age === null ? 'Heartbeat not recorded' : `Last database heartbeat ${age < 60 ? `${age}s` : `${Math.floor(age / 60)}m`} ago`}</p>
           </li>;
         })}
-      </ul>}
+      </ul>
       {workerCheckedAt > 0 && <p className="mt-2 text-xs opacity-60">Status checked {new Date(workerCheckedAt).toLocaleTimeString()} · free service may wake after idle time.</p>}
     </section>}
     {area === 'tools' && <SearchIntelligencePanel workspace={workspace} role={role} />}
