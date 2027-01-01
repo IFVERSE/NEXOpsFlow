@@ -46,23 +46,23 @@ def database_url(env: Mapping[str, str] | None = None) -> str:
         # Accessing .port also validates malformed port values.
         _ = parsed.port
     except ValueError as exc:
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "worker database URI is malformed; use the PostgreSQL Session Pooler URI "
             "from Supabase and keep its value in a secret."
         ) from exc
 
     if parsed.scheme not in {"postgres", "postgresql"}:
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "worker database URI must use postgres:// or postgresql://."
         )
 
     if not hostname or not parsed.username or not parsed.path.strip("/"):
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "worker database URI must include a host, username and database name."
         )
 
     if not parsed.password:
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "worker database URI has no password. Update the NEXOPS_DATABASE_URL "
             "Render environment variable with the TLS-enabled Supabase PostgreSQL "
             "Session Pooler URI and the database password; do not use a Supabase API key."
@@ -70,7 +70,7 @@ def database_url(env: Mapping[str, str] | None = None) -> str:
 
     sslmode = parse_qs(parsed.query).get("sslmode", [""])[0].lower()
     if sslmode not in {"require", "verify-ca", "verify-full"}:
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "worker database URI must enable TLS with sslmode=require "
             "(or verify-ca/verify-full)."
         )
