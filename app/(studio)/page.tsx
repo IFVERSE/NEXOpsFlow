@@ -1,10 +1,11 @@
 import { redirect } from 'next/navigation';
+import dynamic from 'next/dynamic';
 import { cookies } from 'next/headers';
 import { AppShell } from '@/components/studio/app-shell';
 import { loadTasks } from '@/components/studio/lib/actions';
 import { access as reviewAccess } from '../(platform)/seo-review/data';
 import { canReviewSeo, canUseSettings, platformSession } from '@/lib/platform-access';
-import { PublicLanding } from './landing';
+const PublicLanding = dynamic(() => import('./landing').then((module) => module.PublicLanding));
 
 export const metadata = {
   title: 'NEXOpsFlow | From request to verified outcome',

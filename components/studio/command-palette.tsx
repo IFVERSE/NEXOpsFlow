@@ -5,7 +5,7 @@ import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 export type Command = { group: string; icon: string; label: string; hint: string; run: () => void };
 
-const MAX_VISIBLE_RESULTS = 30;
+const MAX_VISIBLE_RESULTS = 12;
 
 export function CommandPalette({ open, commands, onClose }: { open: boolean; commands: Command[]; onClose: () => void }) {
   const field = useRef<HTMLInputElement>(null);

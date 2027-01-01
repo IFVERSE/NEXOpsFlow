@@ -1405,3 +1405,25 @@ md-dialog {
   .app-bar-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
 .account-initials { display:grid; place-items:center; width:2.25rem; height:2.25rem; border-radius:50%; background:var(--md-sys-color-secondary-container); color:var(--md-sys-color-on-secondary-container); font-weight:700; }
+
+
+/* Keep custom-element upgrades from shifting the app-bar controls. */
+.app-bar-actions md-icon-button {
+  display: inline-flex;
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+}
+
+/* Match the lazy Request Centre loading shell to its final layout. */
+.request-centre-loading .request-loading-form { min-height: 34rem; }
+.request-centre-loading .request-loading-history { min-height: 11rem; }
+.request-loading-block {
+  border-radius: 10px;
+  background: var(--md-sys-color-surface-container);
+}
+.request-loading-heading { width: 42%; height: 28px; }
+.request-loading-copy { width: 78%; height: 18px; }
+.request-loading-field { width: 100%; height: 52px; }
+.request-loading-field:nth-of-type(4) { height: 124px; }
+.request-loading-button { width: 180px; height: 44px; margin-left: auto; }
