@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { workspaces } from './workspace-data';
 
 export type Route =
@@ -45,20 +45,21 @@ export function useHash() {
 }
 
 export function useRoute(): Route | null {
-  const [route, setRoute] = useState<Route | null>(null);
+  // Read the hash as an external store so the rendered route changes in the
+  // same update as the URL, rather than one effect later. This prevents the
+  // previous page remaining visible while a lazy route is suspended.
+  const hash = useSyncExternalStore(
+    subscribe,
+    () => window.location.hash || '#overview',
+    () => null,
+  );
+  const route = hash === null ? null : parseHash(hash);
 
   useEffect(() => {
-    const update = () => {
-      const next = parseHash(window.location.hash);
-      if (next.name === 'tasks' && next.tab === 'requests') {
-        void import('../views/request-centre');
-      }
-      setRoute(next);
-    };
-    update();
-    window.addEventListener('hashchange', update);
-    return () => window.removeEventListener('hashchange', update);
-  }, []);
+    if (route?.name === 'tasks' && route.tab === 'requests') {
+      void import('../views/request-centre');
+    }
+  }, [route?.name, route?.name === 'tasks' ? route.tab : undefined]);
 
   return route;
 }
