@@ -16,36 +16,29 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
-      - name: Wake Render and require healthy database-backed workers
+      - name: Wake Render and require fresh database-backed worker heartbeats
         shell: bash
         run: |
           set -u
           base="https://nexopsflow.onrender.com"
           for attempt in $(seq 1 18); do
-            health_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\n%{http_code}' "$base/health" 2>&1 || true)"
-            health_code="$(printf '%s\n' "$health_response" | tail -n 1)"
-            health_body="$(printf '%s\n' "$health_response" | sed '$d')"
+            health_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out '%{http_code}' "$base/health" 2>&1 || true)"
+            health_code="${health_response: -3}"
+            health_body="${health_response:0:${#health_response}-3}"
             echo "Attempt $attempt /health HTTP $health_code"
-            printf '%s\n' "$health_body"
-            if [ "$health_code" = "200" ]; then
-              if printf '%s' "$health_body" | jq -e '.status == "online" and .readiness.ready == true and .readiness.database == "connected" and .readiness.heartbeats == "fresh"' >/dev/null; then
-                ready_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out 
-            sleep 10
-          done
-          echo "Backend did not become database-and-worker ready within the smoke-test window."
-          exit 1
-\n%{http_code}' "$base/ready" 2>&1 || true)"
-                ready_code="$(printf '%s\n' "$ready_response" | tail -n 1)"
-                ready_body="$(printf '%s\n' "$ready_response" | sed '$d')"
-                echo "Attempt $attempt /ready HTTP $ready_code"
-                printf '%s\n' "$ready_body"
-                if [ "$ready_code" = "200" ] && printf '%s' "$ready_body" | jq -e '(.ready == true) and (.database == "connected") and (.heartbeats == "fresh") and ((.workers | length) > 0) and (([.workers[] | select(. != "idle" and . != "processing")] | length) == 0)' >/dev/null; then
-                  echo "Backend database and worker heartbeat readiness confirmed."
-                  exit 0
-                fi
-              else
-                echo "Backend is live but has not yet met the fresh-heartbeat readiness contract."
+            printf '%s' "$health_body"
+            if [ "$health_code" = "200" ] && printf '%s' "$health_body" | jq -e '.status == "online" and .readiness.ready == true and .readiness.database == "connected" and .readiness.heartbeats == "fresh"' >/dev/null; then
+              ready_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out '%{http_code}' "$base/ready" 2>&1 || true)"
+              ready_code="${ready_response: -3}"
+              ready_body="${ready_response:0:${#ready_response}-3}"
+              echo "Attempt $attempt /ready HTTP $ready_code"
+              printf '%s' "$ready_body"
+              if [ "$ready_code" = "200" ] && printf '%s' "$ready_body" | jq -e '(.ready == true) and (.database == "connected") and (.heartbeats == "fresh") and ((.workers | length) > 0) and (([.workers[] | select(. != "idle" and . != "processing")] | length) == 0)' >/dev/null; then
+                echo "Backend database and worker heartbeat readiness confirmed."
+                exit 0
               fi
+            else
+              echo "Backend is live but has not yet met the fresh-heartbeat readiness contract."
             fi
             sleep 10
           done
