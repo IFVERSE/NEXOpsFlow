@@ -2,7 +2,6 @@
 import asyncio
 import logging
 import os
-import re
 import socket
 import threading
 import time
@@ -28,32 +27,39 @@ from intelligence.nexops.llm import LLM
 
 
 _runtime = {}
+_supervisor = {"state": "not_started", "started_at": None, "finished_at": None,
+               "last_error": None}
 
 
 def _safe_error(exc):
-    """Keep connection diagnostics useful without copying connection secrets to logs."""
-    message = str(exc)
-    message = re.sub(r"(?i)(postgres(?:ql)?://)[^\s@]+@", r"\1[redacted]@", message)
-    message = re.sub(r"(?i)(password\s*[=:]\s*)[^\s,;]+", r"\1[redacted]", message)
-    message = " ".join(message.split())[:240]
+    """Return only low-risk diagnostics; database exception text can contain DSNs."""
     state = getattr(exc, "sqlstate", None)
-    return {"kind": type(exc).__name__, "sqlstate": state, "message": message}
+    category = "database_error" if state else "connection_error"
+    if isinstance(exc, (TimeoutError,)):
+        category = "timeout"
+    return {"kind": type(exc).__name__, "sqlstate": state, "category": category}
 
 
-def _set_runtime(name, state, *, error=None, heartbeat=False, busy=None):
+def _set_runtime(name, state, *, error=None, heartbeat=False, busy=None, correlation_id=None):
     now = time.time()
     row = _runtime.setdefault(name, {"state": "starting", "last_poll_at": None,
-                                     "last_heartbeat_at": None, "last_error": None})
+                                     "last_heartbeat_at": None, "database_connected_at": None,
+                                     "last_error": None})
     row["state"] = state
     if busy is not None:
         row["busy"] = busy
+    if correlation_id is not None:
+        row["correlation_id"] = correlation_id
     if heartbeat:
         row["last_heartbeat_at"] = now
+    if state == "connected":
+        row["database_connected_at"] = now
     if error is not None:
         row["last_error"] = error
-    elif state in ("active", "idle", "busy"):
+    elif state in ("connected", "idle", "processing"):
         row["last_error"] = None
-        row["last_poll_at"] = now
+        if state in ("idle", "processing"):
+            row["last_poll_at"] = now
 
 
 def worker_status():
@@ -61,12 +67,46 @@ def worker_status():
     return {name: dict(row) for name, row in sorted(_runtime.items())}
 
 
+def configured_workers():
+    names = ["intelligence"]
+    if os.getenv("EXAMTICE_ORG_ID"):
+        names.extend(["seo", "brief"])
+    return names
+
+
+def initialize_workers():
+    for name in configured_workers():
+        _set_runtime(name, "starting")
+
+
+def update_configured_workers(state, *, error=None):
+    for name in configured_workers():
+        _set_runtime(name, state, error=error)
+
+
+def supervisor_status():
+    return dict(_supervisor)
+
+
+def set_supervisor(state, *, error=None):
+    now = time.time()
+    _supervisor["state"] = state
+    if state == "running":
+        _supervisor["started_at"] = now
+        _supervisor["finished_at"] = None
+        _supervisor["last_error"] = None
+    elif state in ("stopped", "failed"):
+        _supervisor["finished_at"] = now
+        _supervisor["last_error"] = error
+
+
 def heartbeat_once(name, url=None):
     """Persist a worker heartbeat on its own short-lived database connection."""
     with psycopg.connect(url or database_url(), autocommit=True) as heartbeat_db:
         heartbeat_db.execute("insert into nexops.worker_health(name) values(%s) "
                              "on conflict(name) do update set last_seen=now()", (name,))
-    _set_runtime(name, worker_status().get(name, {}).get("state", "active"), heartbeat=True)
+    current = worker_status().get(name, {}).get("state", "starting")
+    _set_runtime(name, current, heartbeat=True)
 
 
 def _heartbeat_thread(name, url, stop, interval=20):
@@ -75,7 +115,11 @@ def _heartbeat_thread(name, url, stop, interval=20):
         try:
             heartbeat_once(name, url)
         except Exception as exc:
-            logging.warning("%s heartbeat unavailable (%s)", name, type(exc).__name__)
+            error = _safe_error(exc)
+            _set_runtime(name, "degraded", error=error)
+            correlation_id = worker_status().get(name, {}).get("correlation_id", "unknown")
+            logging.warning("worker=%s correlation_id=%s event=heartbeat_unavailable category=%s kind=%s sqlstate=%s",
+                            name, correlation_id, error["category"], error["kind"], error["sqlstate"])
         stop.wait(interval)
 
 
@@ -109,12 +153,13 @@ async def run_brief(db, tenant, model):
 
 async def supervise(name, delay):
     retry_delay = 5
-    _set_runtime(name, "starting")
+    correlation_id = str(uuid4())
+    _set_runtime(name, "starting", correlation_id=correlation_id)
     while True:
         try:
             url = database_url()
             with psycopg.connect(url, autocommit=True) as db:
-                _set_runtime(name, "active")
+                _set_runtime(name, "connected")
                 stop_heartbeat = threading.Event()
                 heartbeat = threading.Thread(target=_heartbeat_thread,
                     args=(name, url, stop_heartbeat), name=f"{name}-heartbeat", daemon=True)
@@ -131,7 +176,7 @@ async def supervise(name, delay):
                         else:
                             busy = await run_brief(db, os.environ["EXAMTICE_ORG_ID"], model)
                         retry_delay = 5
-                        _set_runtime(name, "busy" if busy else "idle", busy=busy)
+                        _set_runtime(name, "processing" if busy else "idle", busy=busy)
                         await asyncio.sleep(0 if busy else delay)
                 finally:
                     stop_heartbeat.set()
@@ -139,13 +184,13 @@ async def supervise(name, delay):
                     if advanced:
                         advanced.store.db.close()
         except asyncio.CancelledError:
-            _set_runtime(name, "stopping")
+            _set_runtime(name, "stopped")
             raise
         except Exception as exc:
             error = _safe_error(exc)
             _set_runtime(name, "degraded", error=error)
-            logging.error("%s queue unavailable (%s, sqlstate=%s): %s", name, error["kind"],
-                          error["sqlstate"], error["message"])
+            logging.error("worker=%s correlation_id=%s event=queue_unavailable category=%s kind=%s sqlstate=%s",
+                          name, correlation_id, error["category"], error["kind"], error["sqlstate"])
             await asyncio.sleep(retry_delay)
             retry_delay = min(retry_delay * 2, 60)
 
