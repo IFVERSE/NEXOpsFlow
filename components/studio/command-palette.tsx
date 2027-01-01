@@ -1,16 +1,17 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 export type Command = { group: string; icon: string; label: string; hint: string; run: () => void };
 
-const MAX_VISIBLE_RESULTS = 12;
+const MAX_VISIBLE_RESULTS = 8;
 
 export function CommandPalette({ open, commands, onClose }: { open: boolean; commands: Command[]; onClose: () => void }) {
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState(0);
+  const deferredQuery = useDeferredValue(query);
 
   // Build the searchable text once per command-list change, not on every keypress.
   const indexedCommands = useMemo(() => commands.map((command) => ({
@@ -21,14 +22,14 @@ export function CommandPalette({ open, commands, onClose }: { open: boolean; com
   // Keep the DOM small while preserving the existing ordering and substring search.
   // Users can refine the query to reach less common matches.
   const results = useMemo(() => {
-    const term = query.trim().toLowerCase();
+    const term = deferredQuery.trim().toLowerCase();
     const matches: Command[] = [];
     for (const item of indexedCommands) {
       if (!term || item.searchText.includes(term)) matches.push(item.command);
       if (matches.length === MAX_VISIBLE_RESULTS) break;
     }
     return matches;
-  }, [indexedCommands, query]);
+  }, [indexedCommands, deferredQuery]);
 
   useEffect(() => {
     if (open) {
