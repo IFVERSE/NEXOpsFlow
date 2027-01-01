@@ -8,6 +8,7 @@
 !workspace_api.py
 !website_ownership.py
 !public_scans.py
+!copilot.py
 !worker-requirements.txt
 !intelligence/
 intelligence/*
