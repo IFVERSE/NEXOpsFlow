@@ -212,3 +212,16 @@
     padding: 10px 16px calc(10px + env(safe-area-inset-bottom));
   }
 }
+
+
+/* Reserve provider-card space while the live catalog is fetched. */
+.search-intelligence-provider-list {
+  min-height: 20rem;
+  align-content: start;
+}
+.search-intelligence-provider-placeholder {
+  min-height: 5rem;
+}
+@media (min-width: 640px) {
+  .search-intelligence-provider-list { min-height: 8rem; }
+}
