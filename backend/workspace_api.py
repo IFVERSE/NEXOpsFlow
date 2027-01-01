@@ -148,7 +148,9 @@ def readiness_snapshot():
     supervisor_ready = supervisor_status().get("state") == "running"
     return {"ready": bool(configured) and supervisor_ready and ready_workers,
             "database": "connected" if ready_workers else "unverified",
-            "workers": {name: workers.get(name, {}).get("state", "starting") for name in configured}}
+            "workers": {name: workers.get(name, {}).get("state", "starting") for name in configured},
+            "errors": {name: workers.get(name, {}).get("last_error") for name in configured
+                       if workers.get(name, {}).get("last_error")}}
 
 
 @app.get("/ready")
