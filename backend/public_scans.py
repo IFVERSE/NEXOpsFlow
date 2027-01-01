@@ -24,7 +24,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from intelligence.nexops.seo.public_scan import SCAN_TIMEOUT_SECONDS, normalize_target
 from intelligence.nexops.seo.public_tools import PublicToolContext, route_tools, run_tools
-from worker_config import database_url
+from worker_config import DatabaseConfigurationError, database_url
 
 router = APIRouter(prefix="/api/public/v1/scans", tags=["public scans"])
 RESULT_TTL_HOURS = 24
@@ -469,5 +469,5 @@ async def serve_public_scans():
                 except Exception:
                     pass
             import logging
-            logging.warning("public scan worker error kind=%s sqlstate=%s", type(error).__name__, getattr(error, "sqlstate", None))
+            logging.warning("public scan worker error kind=%s sqlstate=%s reason=%s", type(error).__name__, getattr(error, "sqlstate", None), str(error) if isinstance(error, DatabaseConfigurationError) else "unavailable")
             await asyncio.sleep(2)
