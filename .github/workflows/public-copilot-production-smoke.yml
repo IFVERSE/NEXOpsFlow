@@ -63,10 +63,14 @@ jobs:
               except urllib.error.HTTPError as error:
                   return error.code, error.read().decode()
 
+          failures = []
+
           def expect(condition, message):
               if not condition:
-                  raise SystemExit("FAIL: " + message)
-              print("PASS: " + message)
+                  failures.append(message)
+                  print("FAIL: " + message)
+              else:
+                  print("PASS: " + message)
 
           status, body = request({"message": "In one short paragraph, explain what NEXOpsFlow helps a team do."})
           chat = json.loads(body)
@@ -102,5 +106,7 @@ jobs:
           status, _ = request({}, raw=b"{" + b" " * 65536)
           expect(status == 413, "oversized request body is rejected")
 
+          if failures:
+              raise SystemExit("PUBLIC COPILOT PRODUCTION SMOKE FAILED: " + "; ".join(failures))
           print("PUBLIC COPILOT PRODUCTION SMOKE: ALL CHECKS PASSED")
           PY
