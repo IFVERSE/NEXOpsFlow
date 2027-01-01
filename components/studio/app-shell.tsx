@@ -41,9 +41,9 @@ const DeliverablesView = dynamic(() => import('./views/deliverables-view').then(
 const PerformanceView = dynamic(() => import('./views/performance-view').then((module) => module.PerformanceView), { loading: ViewLoading });
 const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: KnowledgeLoading });
 
-function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
+function NavLink({ href, icon, label, active, onNavigate, onPrefetch, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; onPrefetch?: () => void; title?: string }) {
   return (
-    <a className="nav-item" aria-label={label} aria-description={title} href={href} aria-current={active ? 'page' : undefined} onClick={onNavigate} title={label}>
+    <a className="nav-item" aria-label={label} aria-description={title} href={href} aria-current={active ? 'page' : undefined} onClick={onNavigate} onMouseEnter={onPrefetch} onFocus={onPrefetch} title={label}>
       <md-ripple />
       <md-focus-ring />
       <md-icon aria-hidden="true">{icon}</md-icon>
@@ -237,7 +237,7 @@ function Shell({ access }: { access: Access }) {
           <ul className="nav-list">
             {navigation.slice(0, 5).map((item) => (
               <li key={item.key}>
-                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
+                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} onPrefetch={item.key === 'knowledge' ? () => { void import('./views/knowledge-view'); } : undefined} />
               </li>
             ))}
           </ul>
