@@ -20,6 +20,15 @@ def test_accepts_legacy_database_url_for_existing_deployments():
     assert database_url({"DATABASE_URL": VALID_URI}) == VALID_URI
 
 
+@pytest.mark.parametrize("wrapped", [
+    f"NEXOPS_DATABASE_URL={VALID_URI}",
+    f'NEXOPS_DATABASE_URL="{VALID_URI}"',
+    f"NEXOPS_DATABASE_URL='{VALID_URI}'",
+])
+def test_strips_accidentally_copied_environment_assignment(wrapped):
+    assert database_url({"NEXOPS_DATABASE_URL": wrapped}) == VALID_URI
+
+
 def test_missing_database_url_has_actionable_message():
     with pytest.raises(RuntimeError, match="NEXOPS_DATABASE_URL"):
         database_url({})
