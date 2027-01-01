@@ -11,6 +11,10 @@ from collections.abc import Mapping
 from urllib.parse import parse_qs, urlsplit
 
 
+class DatabaseConfigurationError(RuntimeError):
+    """Safe, actionable configuration failure; never includes the configured URI."""
+
+
 def database_url(env: Mapping[str, str] | None = None) -> str:
     """Return a validated PostgreSQL URI from the canonical or legacy environment key.
 
@@ -24,7 +28,7 @@ def database_url(env: Mapping[str, str] | None = None) -> str:
     source = os.environ if env is None else env
     raw = source.get("NEXOPS_DATABASE_URL") or source.get("DATABASE_URL")
     if not raw or not raw.strip():
-        raise RuntimeError(
+        raise DatabaseConfigurationError(
             "worker database is not configured; set NEXOPS_DATABASE_URL "
             "(preferred) or DATABASE_URL."
         )

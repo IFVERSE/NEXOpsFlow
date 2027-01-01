@@ -16,7 +16,7 @@ load_dotenv()
 import psycopg
 from psycopg.types.json import Jsonb
 
-from worker_config import database_url
+from worker_config import DatabaseConfigurationError, database_url
 
 import seo_worker
 from website_ownership import owned_crawl, verified_host
@@ -37,7 +37,11 @@ def _safe_error(exc):
     category = "database_error" if state else "connection_error"
     if isinstance(exc, (TimeoutError,)):
         category = "timeout"
-    return {"kind": type(exc).__name__, "sqlstate": state, "category": category}
+    result = {"kind": type(exc).__name__, "sqlstate": state, "category": category}
+    if isinstance(exc, DatabaseConfigurationError):
+        # This exception contains only static validation text, never a DSN or password.
+        result["reason"] = str(exc)
+    return result
 
 
 def _set_runtime(name, state, *, error=None, heartbeat=False, busy=None, correlation_id=None):
@@ -189,8 +193,8 @@ async def supervise(name, delay):
         except Exception as exc:
             error = _safe_error(exc)
             _set_runtime(name, "degraded", error=error)
-            logging.error("worker=%s correlation_id=%s event=queue_unavailable category=%s kind=%s sqlstate=%s",
-                          name, correlation_id, error["category"], error["kind"], error["sqlstate"])
+            logging.error("worker=%s correlation_id=%s event=queue_unavailable category=%s kind=%s sqlstate=%s reason=%s",
+                          name, correlation_id, error["category"], error["kind"], error["sqlstate"], error.get("reason", "unavailable"))
             await asyncio.sleep(retry_delay)
             retry_delay = min(retry_delay * 2, 60)
 
