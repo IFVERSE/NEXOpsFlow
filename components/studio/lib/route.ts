@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { workspaces } from './workspace-data';
 
 export type Route =
@@ -44,16 +44,13 @@ export function useHash() {
   return useSyncExternalStore(subscribe, () => window.location.hash, () => '');
 }
 
-const useIsomorphicLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect;
-
 export function useRoute(): Route | null {
   const [route, setRoute] = useState<Route | null>(null);
 
-  useIsomorphicLayoutEffect(() => {
+  useEffect(() => {
     const update = () => {
       const next = parseHash(window.location.hash);
       if (next.name === 'tasks' && next.tab === 'requests') {
-        void import('../views/tasks-view');
         void import('../views/request-centre');
       }
       setRoute(next);
