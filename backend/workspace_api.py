@@ -67,19 +67,17 @@ class Command(BaseModel):
 
 @asynccontextmanager
 async def lifespan(app):
-    try:
-        database_url()
-    except RuntimeError:
-        # Domain verification needs only Supabase Auth and its data API.
-        yield
-        return
-    loops = asyncio.create_task(main())
-    public_scans = asyncio.create_task(serve_public_scans())
+    # Always start the supervisor. It owns connection validation/retries and
+    # reports each configured worker as starting, idle, or degraded. Previously
+    # this preflight returned early on an invalid DB URL, silently suppressing
+    # every worker and leaving /health with an empty map.
+    loops = asyncio.create_task(main(), name="nexops-worker-supervisors")
+    public_scans = asyncio.create_task(serve_public_scans(), name="nexops-public-scans")
     try:
         yield
     finally:
-        loops.cancel()
-        public_scans.cancel()
+        for task in (loops, public_scans):
+            task.cancel()
         await asyncio.gather(loops, public_scans, return_exceptions=True)
 
 
