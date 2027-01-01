@@ -27,9 +27,22 @@ test('authenticated studio creates a task and preserves it after reload', async 
   await page.reload();
   await expect(title).toBeVisible();
   await page.setViewportSize({ width: 375, height: 850 });
-  for (const hash of ['overview', 'workspace', 'tasks', 'deliverables', 'performance', 'knowledge', 'requests']) {
+
+  const expectedHeadings = {
+    overview: /^Good (morning|afternoon|evening)$/,
+    workspace: 'Research & Intelligence',
+    tasks: 'Tasks & Workflow',
+    deliverables: 'Deliverables',
+    performance: 'Performance',
+    knowledge: 'Knowledge Centre',
+    requests: 'Tasks & Workflow',
+  };
+
+  for (const hash of Object.keys(expectedHeadings)) {
     await page.goto('/#' + hash);
-    await expect(page.locator('main h1')).toBeVisible();
+    const heading = page.locator('#main-content h1');
+    await expect(heading).toHaveCount(1);
+    await expect(heading).toHaveText(expectedHeadings[hash]);
     expect(await page.evaluate(() => document.body.scrollWidth)).toBeLessThanOrEqual(375);
   }
 });
