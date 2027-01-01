@@ -245,7 +245,7 @@ function Shell({ access }: { access: Access }) {
           <ul className="nav-list">
             {navigation.slice(5).map((item) => (
               <li key={item.key}>
-                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
+                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} onPrefetch={item.key === 'knowledge' ? () => { void import('./views/knowledge-view'); } : undefined} />
               </li>
             ))}
           </ul>
