@@ -1,4 +1,5 @@
 import asyncio
+import time
 from uuid import uuid4
 
 import pytest
@@ -75,11 +76,28 @@ def test_readiness_requires_registered_database_connected_workers(monkeypatch):
     assert unavailable.status_code == 503
     _set_runtime("intelligence", "connected")
     _set_runtime("intelligence", "idle")
+    stale = api.readiness_snapshot()
+    assert stale["ready"] is False
+    assert stale["database"] == "connected"
+    assert stale["heartbeats"] == "stale_or_missing"
+    assert stale["errors"]["intelligence"]["category"] == "heartbeat_stale_or_missing"
+    unavailable_without_heartbeat = Response()
+    assert api.ready(unavailable_without_heartbeat)["ready"] is False
+    assert unavailable_without_heartbeat.status_code == 503
+
+    _set_runtime("intelligence", "idle", heartbeat=True)
     assert api.readiness_snapshot() == {
-        "ready": True, "database": "connected", "workers": {"intelligence": "idle"}, "errors": {}}
+        "ready": True, "database": "connected", "heartbeats": "fresh",
+        "workers": {"intelligence": "idle"}, "errors": {}}
     available = Response()
     assert api.ready(available)["ready"] is True
     assert available.status_code == 200
+
+    _runtime["intelligence"]["last_heartbeat_at"] = time.time() - 121
+    stale_heartbeat = Response()
+    assert api.ready(stale_heartbeat)["ready"] is False
+    assert stale_heartbeat.status_code == 503
+    assert api.readiness_snapshot()["errors"]["intelligence"]["category"] == "heartbeat_stale_or_missing"
     _runtime.clear()
     set_supervisor("stopped")
 
