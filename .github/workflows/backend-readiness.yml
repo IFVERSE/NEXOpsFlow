@@ -22,17 +22,17 @@ jobs:
           set -u
           base="https://nexopsflow.onrender.com"
           for attempt in $(seq 1 18); do
-            health_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\\n%{http_code}' "$base/health" 2>&1 || true)"
-            health_code="$(printf '%s\\n' "$health_response" | tail -n 1)"
-            health_body="$(printf '%s\\n' "$health_response" | sed '$d')"
+            health_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\n%{http_code}' "$base/health" 2>&1 || true)"
+            health_code="$(printf '%s\n' "$health_response" | tail -n 1)"
+            health_body="$(printf '%s\n' "$health_response" | sed '$d')"
             echo "Attempt $attempt /health HTTP $health_code"
-            printf '%s\\n' "$health_body"
+            printf '%s\n' "$health_body"
             if [ "$health_code" = "200" ]; then
-              ready_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\\n%{http_code}' "$base/ready" 2>&1 || true)"
-              ready_code="$(printf '%s\\n' "$ready_response" | tail -n 1)"
-              ready_body="$(printf '%s\\n' "$ready_response" | sed '$d')"
+              ready_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\n%{http_code}' "$base/ready" 2>&1 || true)"
+              ready_code="$(printf '%s\n' "$ready_response" | tail -n 1)"
+              ready_body="$(printf '%s\n' "$ready_response" | sed '$d')"
               echo "Attempt $attempt /ready HTTP $ready_code"
-              printf '%s\\n' "$ready_body"
+              printf '%s\n' "$ready_body"
               if [ "$ready_code" = "200" ]; then
                 echo "Backend readiness confirmed."
                 exit 0
