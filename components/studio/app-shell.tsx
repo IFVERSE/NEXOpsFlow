@@ -101,15 +101,16 @@ function Shell({ access }: { access: Access }) {
     setDrawerOpen(true);
   }, []);
 
-  const active: NavKey = route.name === 'task' ? 'tasks' : route.name === 'tasks' && route.tab === 'requests' ? 'requests' : route.name;
+  const active: NavKey = route?.name === 'task' ? 'tasks' : route?.name === 'tasks' && route.tab === 'requests' ? 'requests' : route?.name ?? 'overview';
   const label = active === 'settings' ? 'Settings' : navigation.find((item) => item.key === active)?.label ?? 'Overview';
 
   useEffect(() => {
+    if (!route) return;
     if (route.name === 'workspace') void loadMaterialWorkspace();
     else if (route.name === 'tasks' && route.tab !== 'requests') void loadMaterialTasks();
     else if (route.name === 'task') void loadMaterialTaskDetail();
     else if (route.name === 'deliverables') void loadMaterialTabs();
-  }, [route.name, route.name === 'tasks' ? route.tab : undefined]);
+  }, [route?.name, route?.name === 'tasks' ? route.tab : undefined]);
 
   useEffect(() => {
     return () => {
@@ -195,7 +196,7 @@ function Shell({ access }: { access: Access }) {
   }, [canAdminister, access.admin, accessibleWorkspaces, tasks, startTour]);
 
   let view: ReactNode;
-  if (!ready) {
+  if (!route || !ready) {
     view = (
       <div className="loading" role="status">
         <md-circular-progress indeterminate aria-label="Loading your workspace" />
@@ -343,8 +344,8 @@ function Shell({ access }: { access: Access }) {
 
       <main id="main-content" ref={main} tabIndex={-1} className="main">
         <div className="main-inner">
-          {route.name === 'task' && <nav className="crumb" aria-label="Breadcrumb"><a href="#tasks">Tasks & Workflow</a> / Task details</nav>}
-          {ready && !(route.name === 'tasks' && route.tab === 'requests') && (
+          {route?.name === 'task' && <nav className="crumb" aria-label="Breadcrumb"><a href="#tasks">Tasks & Workflow</a> / Task details</nav>}
+          {ready && route && !(route.name === 'tasks' && route.tab === 'requests') && (
             <div className="shell-banner">
               <Banner icon="info">
                 {access.signedIn ? access.setupHref ? 'Finish setting up your account to open live workspace tools.' : (access.initial ? 'Organization tasks · latest 200.' : 'Tasks unavailable. Check organization access and refresh.') : 'Sample workspace · changes stay on this device.'}{' '}
