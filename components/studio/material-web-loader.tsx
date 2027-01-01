@@ -4,6 +4,20 @@ import { useEffect } from 'react';
 
 let tabsPromise: ReturnType<typeof Promise.all> | undefined;
 let inputsPromise: ReturnType<typeof Promise.all> | undefined;
+let dialogPromise: Promise<unknown> | undefined;
+let linearProgressPromise: Promise<unknown> | undefined;
+
+export function loadMaterialDialog() {
+  return dialogPromise ??= import('@material/web/dialog/dialog.js');
+}
+
+export function loadMaterialOverview() {
+  return linearProgressPromise ??= import('@material/web/progress/linear-progress.js');
+}
+
+export function loadMaterialTour() {
+  return Promise.all([loadMaterialDialog(), loadMaterialOverview()]);
+}
 
 export function loadMaterialTabs() {
   return tabsPromise ??= Promise.all([
@@ -24,7 +38,7 @@ export function loadMaterialRequests() {
   return Promise.all([
     loadMaterialTabs(),
     loadMaterialInputs(),
-    import('@material/web/progress/linear-progress.js'),
+    loadMaterialOverview(),
   ]);
 }
 
@@ -33,7 +47,7 @@ export function loadMaterialTasks() {
     loadMaterialRequests(),
     import('@material/web/chips/chip-set.js'),
     import('@material/web/chips/filter-chip.js'),
-    import('@material/web/dialog/dialog.js'),
+    loadMaterialDialog(),
   ]);
 }
 
