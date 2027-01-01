@@ -3,15 +3,38 @@ from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
+from starlette.responses import Response
 from fastapi.testclient import TestClient
 
 import workspace_api as api
 from intelligence.nexops import worker
 from intelligence.nexops.store import as_org
-from hosted_worker import _runtime, _safe_error, _set_runtime, heartbeat_once
+from hosted_worker import (_runtime, _safe_error, _set_runtime, heartbeat_once,
+                           initialize_workers, set_supervisor, supervisor_status)
 
 
 def test_worker_health_status_is_visible_and_redacts_connection_secrets():
+    _runtime.clear()
+    _set_runtime("intelligence", "degraded", error=_safe_error(
+        RuntimeError("could not connect to postgresql://worker:secret-value@db.example/postgres")))
+    response = api.health()
+    worker = response["workers"]["intelligence"]
+    assert response["status"] == "online"
+    assert worker["state"] == "degraded"
+    assert worker["last_error"]["kind"] == "RuntimeError"
+    assert worker["last_error"]["category"] == "connection_error"
+    assert "secret-value" not in str(response)
+    assert "db.example" not in str(response)
+    assert not response["readiness"]["ready"]
+    _runtime.clear()
+
+
+def test_configured_workers_are_visible_before_database_connects(monkeypatch):
+    _runtime.clear()
+    monkeypatch.setenv("EXAMTICE_ORG_ID", "isolated-test-tenant")
+    initialize_workers()
+    assert {name: row["state"] for name, row in api.worker_status().items()} == {
+        "brief": "starting", "intelligence": "starting", "seo": "starting"}
     _runtime.clear()
 
 
@@ -35,8 +58,50 @@ def test_worker_heartbeat_uses_independent_connection(monkeypatch):
     assert worker["state"] == "degraded"
     assert worker["last_error"]["kind"] == "RuntimeError"
     assert "secret-value" not in str(worker)
-    assert "[redacted]" in worker["last_error"]["message"]
+    assert "message" not in worker["last_error"]
     _runtime.clear()
+
+
+def test_readiness_requires_registered_database_connected_workers(monkeypatch):
+    _runtime.clear()
+    monkeypatch.delenv("EXAMTICE_ORG_ID", raising=False)
+    initialize_workers()
+    set_supervisor("running")
+    assert api.readiness_snapshot()["ready"] is False
+    unavailable = Response()
+    assert api.ready(unavailable)["ready"] is False
+    assert unavailable.status_code == 503
+    _set_runtime("intelligence", "connected")
+    _set_runtime("intelligence", "idle")
+    assert api.readiness_snapshot() == {
+        "ready": True, "database": "connected", "workers": {"intelligence": "idle"}}
+    available = Response()
+    assert api.ready(available)["ready"] is True
+    assert available.status_code == 200
+    _runtime.clear()
+    set_supervisor("stopped")
+
+
+def test_supervisor_task_failure_is_recorded_without_exception_text(monkeypatch):
+    async def fail_main():
+        raise RuntimeError("postgresql://user:secret-value@private.example/db")
+
+    async def wait_for_shutdown():
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(api, "main", fail_main)
+    monkeypatch.setattr(api, "serve_public_scans", wait_for_shutdown)
+    _runtime.clear()
+    async def exercise():
+        async with api.lifespan(api.app):
+            await asyncio.sleep(0)
+            await asyncio.sleep(0)
+            assert supervisor_status()["state"] == "failed"
+    asyncio.run(exercise())
+    assert "secret-value" not in str(api.health())
+    assert api.health()["workers"]["intelligence"]["state"] == "failed"
+    _runtime.clear()
+    set_supervisor("not_started")
 
 
 def test_workflow_boundaries(monkeypatch):

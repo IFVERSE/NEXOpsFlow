@@ -1,6 +1,7 @@
 """Authenticated workspace API. No standalone accounts or administrative endpoints."""
 import asyncio
 import json
+import logging
 import os
 import re
 from contextlib import asynccontextmanager
@@ -13,7 +14,9 @@ import website_ownership as ownership
 from fastapi import FastAPI, Header, HTTPException, Response
 from pydantic import BaseModel, Field, ValidationError
 
-from hosted_worker import database_url, main, worker_status
+from hosted_worker import (configured_workers, database_url, initialize_workers, main,
+                           set_supervisor, supervisor_status, update_configured_workers,
+                           worker_status)
 from public_scans import router as public_scans_router, serve_public_scans
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
@@ -71,7 +74,28 @@ async def lifespan(app):
     # reports each configured worker as starting, idle, or degraded. Previously
     # this preflight returned early on an invalid DB URL, silently suppressing
     # every worker and leaving /health with an empty map.
+    initialize_workers()
+    set_supervisor("running")
     loops = asyncio.create_task(main(), name="nexops-worker-supervisors")
+
+    def observe_supervisor(task):
+        if task.cancelled():
+            set_supervisor("stopped")
+            update_configured_workers("stopped")
+            return
+        error = task.exception()
+        if error is None:
+            safe_error = {"kind": "UnexpectedSupervisorExit", "category": "unexpected_exit"}
+        else:
+            safe_error = {"kind": type(error).__name__, "category": "supervisor_exception"}
+        set_supervisor("failed", error=safe_error)
+        update_configured_workers("failed", error=safe_error)
+        if error is None:
+            logging.error("Worker supervisor exited unexpectedly")
+        else:
+            logging.error("Worker supervisor failed (kind=%s)", type(error).__name__)
+
+    loops.add_done_callback(observe_supervisor)
     public_scans = asyncio.create_task(serve_public_scans(), name="nexops-public-scans")
     try:
         yield
@@ -89,13 +113,37 @@ engine = None
 
 @app.get("/health")
 def health():
-    return {"status": "online", "workers": worker_status()}
+    return {"status": "online", "workers": worker_status(),
+            "supervisor": supervisor_status(), "readiness": readiness_snapshot()}
+
+
+def readiness_snapshot():
+    workers = worker_status()
+    configured = configured_workers()
+    ready_workers = all(
+        workers.get(name, {}).get("state") in ("idle", "processing")
+        and workers.get(name, {}).get("database_connected_at") is not None
+        for name in configured
+    )
+    supervisor_ready = supervisor_status().get("state") == "running"
+    return {"ready": bool(configured) and supervisor_ready and ready_workers,
+            "database": "connected" if ready_workers else "unverified",
+            "workers": {name: workers.get(name, {}).get("state", "starting") for name in configured}}
+
+
+@app.get("/ready")
+def ready(response: Response):
+    result = readiness_snapshot()
+    if not result["ready"]:
+        response.status_code = 503
+    return result
 
 
 @app.get("/")
 def root_health():
     """Lightweight public liveness endpoint for Render and external uptime checks."""
-    return {"status": "online", "service": "nexopsflow", "workers": worker_status()}
+    return {"status": "online", "service": "nexopsflow", "workers": worker_status(),
+            "supervisor": supervisor_status(), "readiness": readiness_snapshot()}
 
 
 async def membership(token, workspace):
