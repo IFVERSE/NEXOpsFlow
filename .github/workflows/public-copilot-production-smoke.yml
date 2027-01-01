@@ -1,0 +1,112 @@
+name: Public Copilot Production Smoke
+
+on:
+  push:
+    branches:
+      - main
+      - test/public-copilot-production-smoke
+  pull_request:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/public-copilot-production-smoke.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  production-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Wait for Render readiness
+        run: |
+          python - <<'PY'
+          import json, time, urllib.request, urllib.error
+          url = "https://nexopsflow.onrender.com/ready"
+          last = "no response"
+          for attempt in range(36):
+              try:
+                  with urllib.request.urlopen(url, timeout=15) as response:
+                      body = json.loads(response.read())
+                      if response.status == 200 and body.get("ready") is True and body.get("database") == "connected" and body.get("heartbeats") == "fresh":
+                          print("Render readiness confirmed: database connected and worker heartbeats fresh.")
+                          break
+                      last = f"HTTP {response.status}: {body}"
+              except Exception as exc:
+                  last = f"{type(exc).__name__}: {exc}"
+              time.sleep(5)
+          else:
+              raise SystemExit(f"Render did not become ready: {last}")
+          PY
+
+      - name: Test public Copilot chat, quick checks and error handling
+        run: |
+          python - <<'PY'
+          import json
+          import urllib.error
+          import urllib.request
+
+          base = "https://nex-ops-flow.vercel.app"
+          endpoint = base + "/api/public/copilot"
+
+          def request(body, *, origin=base, raw=None):
+              data = raw if raw is not None else json.dumps(body).encode()
+              headers = {"Content-Type": "application/json"}
+              if origin is not None:
+                  headers["Origin"] = origin
+              req = urllib.request.Request(endpoint, data=data, headers=headers, method="POST")
+              try:
+                  with urllib.request.urlopen(req, timeout=45) as response:
+                      return response.status, response.read().decode()
+              except urllib.error.HTTPError as error:
+                  return error.code, error.read().decode()
+
+          failures = []
+
+          def expect(condition, message):
+              if not condition:
+                  failures.append(message)
+                  print("FAIL: " + message)
+              else:
+                  print("PASS: " + message)
+
+          status, body = request({"message": "In one short paragraph, explain what NEXOpsFlow helps a team do."})
+          chat = json.loads(body)
+          expect(status == 200, f"public chat HTTP {status}")
+          expect(chat.get("provider") == "groq", f"live Groq provider responded (provider={chat.get('provider')})")
+          expect(isinstance(chat.get("reply"), str) and len(chat["reply"].strip()) >= 20, "live Copilot returned a substantive reply")
+
+          status, body = request({"message": "Validate JSON", "quick_check": "json", "check_input": '{"ok":true,"count":3}'})
+          result = json.loads(body)
+          expect(status == 200 and result.get("provider") == "deterministic" and result.get("quick_check", {}).get("valid") is True, "valid JSON is accepted and formatted")
+
+          status, body = request({"message": "Validate malformed JSON", "quick_check": "json", "check_input": '{"ok":'})
+          result = json.loads(body)
+          expect(status == 200 and result.get("quick_check", {}).get("valid") is False, "malformed JSON returns a safe validation error")
+
+          status, body = request({"message": "Check URL", "quick_check": "url", "check_input": "https://example.com/path"})
+          result = json.loads(body)
+          expect(status == 200 and result.get("quick_check", {}).get("valid") is True, "valid HTTPS URL passes syntax validation")
+
+          status, body = request({"message": "Check invalid URL", "quick_check": "url", "check_input": "javascript:alert(1)"})
+          result = json.loads(body)
+          expect(status == 200 and result.get("quick_check", {}).get("valid") is False, "unsafe URL scheme is rejected")
+
+          status, _ = request({"message": "cross-origin test"}, origin="https://evil.example")
+          expect(status == 403, "cross-origin browser request is rejected")
+
+          status, _ = request({}, raw=b"{")
+          expect(status == 400, "malformed request JSON is rejected")
+
+          status, _ = request({"message": "invalid mode", "quick_check": "xml", "check_input": "<x/>"})
+          expect(status == 422, "invalid request schema is rejected")
+
+          status, _ = request({}, raw=b"{" + b" " * 65536)
+          expect(status == 413, "oversized request body is rejected")
+
+          if failures:
+              raise SystemExit("PUBLIC COPILOT PRODUCTION SMOKE FAILED: " + "; ".join(failures))
+          print("PUBLIC COPILOT PRODUCTION SMOKE: ALL CHECKS PASSED")
+          PY
