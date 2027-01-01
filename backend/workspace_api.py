@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 from contextlib import asynccontextmanager
 from typing import Literal
 from uuid import UUID
@@ -140,17 +141,40 @@ def health():
 def readiness_snapshot():
     workers = worker_status()
     configured = configured_workers()
-    ready_workers = all(
-        workers.get(name, {}).get("state") in ("idle", "processing")
-        and workers.get(name, {}).get("database_connected_at") is not None
-        for name in configured
+    now = time.time()
+
+    def database_connected(name):
+        return workers.get(name, {}).get("database_connected_at") is not None
+
+    def heartbeat_fresh(name):
+        heartbeat = workers.get(name, {}).get("last_heartbeat_at")
+        if not isinstance(heartbeat, (int, float)):
+            return False
+        age = now - heartbeat
+        return 0 <= age <= 120
+
+    database_ready = bool(configured) and all(database_connected(name) for name in configured)
+    worker_states_ready = bool(configured) and all(
+        workers.get(name, {}).get("state") in ("idle", "processing") for name in configured
     )
+    heartbeats_ready = bool(configured) and all(heartbeat_fresh(name) for name in configured)
     supervisor_ready = supervisor_status().get("state") == "running"
-    return {"ready": bool(configured) and supervisor_ready and ready_workers,
-            "database": "connected" if ready_workers else "unverified",
-            "workers": {name: workers.get(name, {}).get("state", "starting") for name in configured},
-            "errors": {name: workers.get(name, {}).get("last_error") for name in configured
-                       if workers.get(name, {}).get("last_error")}}
+    errors = {
+        name: workers.get(name, {}).get("last_error")
+        for name in configured if workers.get(name, {}).get("last_error")
+    }
+    for name in configured:
+        if not heartbeat_fresh(name) and name not in errors:
+            errors[name] = {"category": "heartbeat_stale_or_missing"}
+
+    return {
+        "ready": bool(configured) and supervisor_ready and database_ready
+                 and worker_states_ready and heartbeats_ready,
+        "database": "connected" if database_ready else "unverified",
+        "heartbeats": "fresh" if heartbeats_ready else "stale_or_missing",
+        "workers": {name: workers.get(name, {}).get("state", "starting") for name in configured},
+        "errors": errors,
+    }
 
 
 @app.get("/ready")
