@@ -216,12 +216,19 @@
 
 /* Reserve provider-card space while the live catalog is fetched. */
 .search-intelligence-provider-list {
+  height: 20rem;
   min-height: 20rem;
+  max-height: 20rem;
+  overflow-y: auto;
   align-content: start;
 }
 .search-intelligence-provider-placeholder {
   min-height: 5rem;
 }
 @media (min-width: 640px) {
-  .search-intelligence-provider-list { min-height: 8rem; }
+  .search-intelligence-provider-list {
+    height: 8rem;
+    min-height: 8rem;
+    max-height: 8rem;
+  }
 }
