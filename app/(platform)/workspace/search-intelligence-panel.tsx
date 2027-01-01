@@ -108,12 +108,15 @@ export default function SearchIntelligencePanel({ workspace, role }: { workspace
       <button className="btn btn-outline" onClick={() => void refresh()}>Refresh status</button>
     </div>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}
-    <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {providers.map(provider => <li className="rounded-xl border p-4 min-w-0" key={provider.id}>
+    <ul className="search-intelligence-provider-list grid gap-3 sm:grid-cols-2 lg:grid-cols-3" aria-live="polite">
+      {providers.length ? providers.map(provider => <li className="rounded-xl border p-4 min-w-0" key={provider.id}>
         <div className="flex items-start justify-between gap-2"><strong>{provider.name}</strong><span className="shrink-0 text-xs">{provider.status}</span></div>
         <p className="text-sm opacity-75">{provider.details}</p><span className="text-xs opacity-60">{provider.category.replaceAll('_', ' ')}</span>
-      </li>)}
-      {!providers.length && <li className="rounded-xl border p-4">Loading provider status…</li>}
+      </li>) : <>
+        <li className="search-intelligence-provider-placeholder rounded-xl border p-4" role="status">Checking provider readiness…</li>
+        <li className="search-intelligence-provider-placeholder rounded-xl border p-4" aria-hidden="true" />
+        <li className="search-intelligence-provider-placeholder rounded-xl border p-4" aria-hidden="true" />
+      </>}
     </ul>
     <details className="rounded-xl border p-4"><summary>Search Intelligence domains and maturity</summary>
       <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{categories.map(category => <li className="rounded-lg border p-3" key={category.id}>

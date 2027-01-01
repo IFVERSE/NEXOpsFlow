@@ -121,12 +121,13 @@ export function RequestCentre() {
         <SectionTitle><span id="new-request">New request</span></SectionTitle>
         <p className="md-typescale-body-medium muted">
           Describe the outcome you need. Review the recorded steps and results below.
-          {data && (hosted ? ' Requests are stored for your organization.' : ' Running in local development mode.')}
         </p>
-        {hosted && <p className="md-typescale-body-medium muted">
-          <a href="/workspace">Open agent workflows and approvals</a>. Start the title with <strong>AI:</strong> to send your description to Groq for a suggested plan.
-          Leave out secrets and sensitive data. Other briefs use local formatting only.
-        </p>}
+        <p className="md-typescale-body-medium muted request-hosted-note" aria-hidden={!hosted}>
+          {hosted ? <>
+            <a href="/workspace">Open agent workflows and approvals</a>. Start the title with <strong>AI:</strong> to send your description to Groq for a suggested plan.
+            Leave out secrets and sensitive data. Other briefs use local formatting only.
+          </> : '\u00a0'}
+        </p>
         <label className="request-field">Request title
           <input
           required

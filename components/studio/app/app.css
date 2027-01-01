@@ -333,6 +333,10 @@
   flex-direction: column;
   gap: 16px;
 }
+.request-hosted-note {
+  min-height: 5rem;
+  line-height: 1.5;
+}
 .muted {
   color: var(--md-sys-color-on-surface-variant);
 }
