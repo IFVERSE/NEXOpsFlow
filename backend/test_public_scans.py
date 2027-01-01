@@ -7,7 +7,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.requests import Request
 
-from public_scans import _approved_fix_package, _client_ip, _issue_pow_challenge, _positive_limit, _scan_token, _verify_pow, scan_challenge
+from public_scans import _approved_fix_package, _client_ip, _db, _issue_pow_challenge, _positive_limit, _scan_token, _verify_pow, scan_challenge
 
 
 def _solve(challenge: str) -> int:
@@ -119,3 +119,22 @@ def test_approval_package_rejects_unproposed_and_duplicate_fix_ids():
         with pytest.raises(HTTPException) as error:
             _approved_fix_package([], list(ids))
         assert error.value.status_code == 422
+
+
+def test_public_scan_database_uses_validated_normalized_worker_url(monkeypatch):
+    uri = (
+        "postgresql://worker_user:encoded%40password@"
+        "aws-1-example.pooler.supabase.com:5432/postgres?sslmode=require"
+    )
+    monkeypatch.setenv("NEXOPS_DATABASE_URL", f"NEXOPS_DATABASE_URL={uri}")
+    calls = {}
+    connection = object()
+
+    def fake_connect(value, *, autocommit):
+        calls["url"] = value
+        calls["autocommit"] = autocommit
+        return connection
+
+    monkeypatch.setattr("public_scans.psycopg.connect", fake_connect)
+    assert _db() is connection
+    assert calls == {"url": uri, "autocommit": True}

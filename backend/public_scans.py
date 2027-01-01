@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, field_validator
 
 from intelligence.nexops.seo.public_scan import SCAN_TIMEOUT_SECONDS, normalize_target
 from intelligence.nexops.seo.public_tools import PublicToolContext, route_tools, run_tools
+from worker_config import database_url
 
 router = APIRouter(prefix="/api/public/v1/scans", tags=["public scans"])
 RESULT_TTL_HOURS = 24
@@ -103,10 +104,8 @@ def _approve_scan(token_hash: str, fix_ids: list[str]) -> dict:
 
 
 def _db():
-    url = os.getenv("NEXOPS_DATABASE_URL") or os.getenv("DATABASE_URL")
-    if not url:
-        raise RuntimeError("public scan database is not configured")
-    return psycopg.connect(url, autocommit=True)
+    """Use the same validated, normalized PostgreSQL URI as the queue workers."""
+    return psycopg.connect(database_url(), autocommit=True)
 
 
 def _hash(text: str) -> str:
