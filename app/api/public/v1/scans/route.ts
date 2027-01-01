@@ -1,6 +1,5 @@
-import { createHmac } from 'node:crypto';
-import { isIP } from 'node:net';
 import { NextRequest, NextResponse } from 'next/server';
+import { signedVisitorIpHeaders } from '@/lib/public-client-ip';
 
 export const dynamic = 'force-dynamic';
 
@@ -14,22 +13,7 @@ function upstream(path = '') {
   return url;
 }
 
-export function signedVisitorIpHeaders(request: NextRequest): Record<string, string> {
-  const secret = process.env.NEXOPS_ANALYSIS_KEY;
-  if (!secret || secret.length < 32) return {};
-
-  const candidates = [request.headers.get('x-real-ip'), request.headers.get('x-forwarded-for')?.split(',')[0]];
-  const ip = candidates.map((value) => value?.trim()).find((value): value is string => Boolean(value && isIP(value)));
-  if (!ip) return {};
-
-  const timestamp = Math.floor(Date.now() / 1000).toString();
-  const signature = createHmac('sha256', secret).update(`${timestamp}\n${ip}`).digest('hex');
-  return {
-    'X-NEXOps-Client-IP': ip,
-    'X-NEXOps-Client-IP-Timestamp': timestamp,
-    'X-NEXOps-Client-IP-Signature': signature,
-  };
-}
+export { signedVisitorIpHeaders };
 
 function sameOrigin(request: NextRequest, origin: string): boolean {
   try {

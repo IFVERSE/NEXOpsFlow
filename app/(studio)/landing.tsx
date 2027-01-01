@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
 import { PublicScan } from '@/components/landing/public-scan';
+import { PublicCopilot } from '@/components/landing/public-copilot';
 import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 
 const capabilities = [
@@ -18,6 +19,7 @@ export function PublicLanding() {
       </Link>
       <nav aria-label="Appearance"><ThemeSwitcher /></nav>
     </header>
+    <PublicCopilot />
     <PublicScan defaultUrl={defaultProduct.default_scan_url} />
     <section className="public-capabilities" aria-label="How NEXOpsFlow works">
       {capabilities.map((item, i) => <details className="public-capability" key={item.title} open={i === 0}>

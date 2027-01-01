@@ -5,6 +5,7 @@ import pytest
 from fastapi import HTTPException
 from starlette.responses import Response
 from fastapi.testclient import TestClient
+from starlette.requests import Request
 
 import workspace_api as api
 from intelligence.nexops import worker
@@ -102,6 +103,42 @@ def test_supervisor_task_failure_is_recorded_without_exception_text(monkeypatch)
     assert api.health()["workers"]["intelligence"]["state"] == "failed"
     _runtime.clear()
     set_supervisor("not_started")
+
+
+def test_public_copilot_quick_check_is_bounded_and_does_not_call_provider(monkeypatch):
+    request = Request({"type": "http", "method": "POST", "path": "/copilot/public/chat",
+                       "headers": [], "client": ("127.0.0.1", 1234), "server": ("test", 80),
+                       "scheme": "http", "query_string": b"", "root_path": ""})
+    monkeypatch.setattr(api.public_copilot_limiter, "allow", lambda _client: True)
+    result = asyncio.run(api.public_copilot_chat(
+        api.PublicCopilotMessage(message="Validate this JSON", quick_check="json", check_input='{"ok":true}'),
+        request))
+    assert result["provider"] == "deterministic"
+    assert result["quick_check"]["valid"] is True
+
+
+def test_public_copilot_rate_limit_returns_429(monkeypatch):
+    request = Request({"type": "http", "method": "POST", "path": "/copilot/public/chat",
+                       "headers": [], "client": ("127.0.0.1", 1234), "server": ("test", 80),
+                       "scheme": "http", "query_string": b"", "root_path": ""})
+    monkeypatch.setattr(api.public_copilot_limiter, "allow", lambda _client: False)
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(api.public_copilot_chat(api.PublicCopilotMessage(message="Hi"), request))
+    assert error.value.status_code == 429
+
+
+def test_public_copilot_endpoint_is_anonymous_and_reaches_safe_check(monkeypatch):
+    async def wait_for_shutdown():
+        await asyncio.Event().wait()
+
+    monkeypatch.setattr(api, "main", wait_for_shutdown)
+    monkeypatch.setattr(api, "serve_public_scans", wait_for_shutdown)
+    monkeypatch.setattr(api.public_copilot_limiter, "allow", lambda _client: True)
+    with TestClient(api.app) as client:
+        response = client.post("/copilot/public/chat", json={
+            "message": "Validate JSON", "quick_check": "json", "check_input": "{\"ok\":true}"})
+    assert response.status_code == 200
+    assert response.json()["quick_check"]["valid"] is True
 
 
 def test_workflow_boundaries(monkeypatch):

@@ -11,19 +11,20 @@ from uuid import UUID
 import httpx
 import dns.exception
 import website_ownership as ownership
-from fastapi import FastAPI, Header, HTTPException, Response
-from pydantic import BaseModel, Field, ValidationError
+from fastapi import FastAPI, Header, HTTPException, Request, Response
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from hosted_worker import (configured_workers, database_url, initialize_workers, main,
                            set_supervisor, supervisor_status, update_configured_workers,
                            worker_status)
-from public_scans import router as public_scans_router, serve_public_scans
+from public_scans import client_ip, router as public_scans_router, serve_public_scans
 from intelligence.nexops.engine import Engine
 from intelligence.nexops.content_gap import competitor_urls as validate_competitor_urls, first_party_search_signals
 from intelligence.nexops.orchestrator import digest
 from intelligence.nexops.seo.optimizer import validate_candidate
 from intelligence.nexops.store import as_org
 from intelligence.search_service import app as search_analysis_app
+from copilot import PublicCopilot, PublicRateLimiter, validate_json, validate_url_syntax
 
 
 class Command(BaseModel):
@@ -66,6 +67,23 @@ class Command(BaseModel):
     workflow_run_id: str = Field(default="", max_length=80)
     approved_step: str = Field(default="", max_length=80)
     approval_id: str = Field(default="", max_length=80)
+
+
+class PublicCopilotMessage(BaseModel):
+    message: str = Field(min_length=1, max_length=1200)
+    quick_check: Literal["json", "url"] | None = None
+    check_input: str = Field(default="", max_length=12000)
+
+    @field_validator("message")
+    @classmethod
+    def strip_message(cls, value):
+        clean = value.strip()
+        if not clean:
+            raise ValueError("message cannot be blank")
+        return clean
+
+
+public_copilot_limiter = PublicRateLimiter()
 
 
 @asynccontextmanager
@@ -144,6 +162,30 @@ def root_health():
     """Lightweight public liveness endpoint for Render and external uptime checks."""
     return {"status": "online", "service": "nexopsflow", "workers": worker_status(),
             "supervisor": supervisor_status(), "readiness": readiness_snapshot()}
+
+
+@app.post("/copilot/public/chat")
+async def public_copilot_chat(body: PublicCopilotMessage, request: Request):
+    """Anonymous product Q&A and bounded validation; no tools or tenant data."""
+    client_id = client_ip(request)
+    if not public_copilot_limiter.allow(client_id):
+        raise HTTPException(429, "Copilot request limit reached. Try again shortly.")
+    if body.quick_check:
+        try:
+            if body.quick_check == "json":
+                result = validate_json(body.check_input)
+            else:
+                result = validate_url_syntax(body.check_input)
+        except (ValueError, TypeError, RecursionError):
+            result = {"valid": False, "error": "Input is not valid for this check."}
+        return {"reply": "Quick check complete. This check did not execute code or contact a website.",
+                "provider": "deterministic", "requires_auth": False, "quick_check": result}
+    try:
+        result = await asyncio.wait_for(PublicCopilot().answer(body.message), timeout=32)
+    except TimeoutError:
+        result = {"reply": "The Copilot timed out. Please retry in a moment.",
+                  "provider": "unavailable", "requires_auth": False}
+    return result
 
 
 async def membership(token, workspace):
