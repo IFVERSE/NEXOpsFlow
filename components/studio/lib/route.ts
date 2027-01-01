@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { workspaces } from './workspace-data';
 
 export type Route =
@@ -47,8 +47,15 @@ export function useHash() {
 export function useRoute(): Route | null {
   const [route, setRoute] = useState<Route | null>(null);
 
-  useEffect(() => {
-    const update = () => setRoute(parseHash(window.location.hash));
+  useLayoutEffect(() => {
+    const update = () => {
+      const next = parseHash(window.location.hash);
+      if (next.name === 'tasks' && next.tab === 'requests') {
+        void import('../views/tasks-view');
+        void import('../views/request-centre');
+      }
+      setRoute(next);
+    };
     update();
     window.addEventListener('hashchange', update);
     return () => window.removeEventListener('hashchange', update);
