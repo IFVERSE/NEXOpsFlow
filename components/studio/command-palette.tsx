@@ -4,15 +4,30 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 export type Command = { group: string; icon: string; label: string; hint: string; run: () => void };
 
+const MAX_VISIBLE_RESULTS = 30;
+
 export function CommandPalette({ open, commands, onClose }: { open: boolean; commands: Command[]; onClose: () => void }) {
   const field = useRef<HTMLElement>(null);
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState(0);
 
+  // Build the searchable text once per command-list change, not on every keypress.
+  const indexedCommands = useMemo(() => commands.map((command) => ({
+    command,
+    searchText: `${command.group} ${command.label} ${command.hint}`.toLowerCase(),
+  })), [commands]);
+
+  // Keep the DOM small while preserving the existing ordering and substring search.
+  // Users can refine the query to reach less common matches.
   const results = useMemo(() => {
     const term = query.trim().toLowerCase();
-    return commands.filter(command => [command.group, command.label, command.hint].join(' ').toLowerCase().includes(term));
-  }, [commands, query]);
+    const matches: Command[] = [];
+    for (const item of indexedCommands) {
+      if (!term || item.searchText.includes(term)) matches.push(item.command);
+      if (matches.length === MAX_VISIBLE_RESULTS) break;
+    }
+    return matches;
+  }, [indexedCommands, query]);
 
   useEffect(() => {
     if (open) {
@@ -83,6 +98,9 @@ export function CommandPalette({ open, commands, onClose }: { open: boolean; com
             <p className="palette-empty md-typescale-body-medium">Nothing matches &ldquo;{query}&rdquo;. Try a page name such as Tasks or Deliverables.</p>
           )}
         </div>
+        {indexedCommands.length > MAX_VISIBLE_RESULTS && results.length === MAX_VISIBLE_RESULTS && (
+          <p className="palette-footer md-typescale-label-medium">Showing the first {MAX_VISIBLE_RESULTS} matches. Type more to narrow results.</p>
+        )}
         <p className="palette-footer md-typescale-label-medium">Up and down to move · Enter to open · Esc to close</p>
         </>)}
       </div>
