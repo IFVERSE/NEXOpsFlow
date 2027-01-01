@@ -1,34 +1,32 @@
 'use client';
 
-import { useState } from 'react';
-import dynamic from 'next/dynamic';
+import { lazy, Suspense, useState } from 'react';
 import { navigate } from '@/components/studio/lib/route';
 import { useStore } from '@/components/studio/lib/store';
 import { statusLabels, statuses, workspaces } from '@/components/studio/lib/workspace-data';
 import type { Status } from '@/components/studio/lib/workspace-data';
 import { EmptyState, PageHeader } from '../ui';
 
-const NewTaskDialog = dynamic(() => import('../new-task-dialog').then((module) => module.NewTaskDialog));
-const TaskList = dynamic(() => import('../task-list').then((module) => module.TaskList));
-const RequestCentre = dynamic(() => import('./request-centre').then((module) => module.RequestCentre), {
-  loading: () => (
-    <div className="request-centre request-centre-loading" role="status" aria-label="Loading Request Centre">
-      <p className="sr-only">Loading Request Centre…</p>
-      <section className="card form-stack request-loading-form" aria-hidden="true">
-        <div className="request-loading-block request-loading-heading" />
-        <div className="request-loading-block request-loading-copy" />
-        <div className="request-loading-block request-loading-field" />
-        <div className="request-loading-block request-loading-field" />
-        <div className="request-loading-block request-loading-field" />
-        <div className="request-loading-block request-loading-button" />
-      </section>
-      <section className="card request-loading-history" aria-hidden="true">
-        <div className="request-loading-block request-loading-heading" />
-        <div className="request-loading-block request-loading-copy" />
-      </section>
-    </div>
-  ),
-});
+const NewTaskDialog = lazy(() => import('../new-task-dialog').then((module) => ({ default: module.NewTaskDialog })));
+const TaskList = lazy(() => import('../task-list').then((module) => ({ default: module.TaskList })));
+const RequestCentre = lazy(() => import('./request-centre').then((module) => ({ default: module.RequestCentre })));
+const RequestCentreLoading = () => (
+  <div className="request-centre request-centre-loading" role="status" aria-label="Loading Request Centre">
+    <p className="sr-only">Loading Request Centre…</p>
+    <section className="card form-stack request-loading-form" aria-hidden="true">
+      <div className="request-loading-block request-loading-heading" />
+      <div className="request-loading-block request-loading-copy" />
+      <div className="request-loading-block request-loading-field" />
+      <div className="request-loading-block request-loading-field" />
+      <div className="request-loading-block request-loading-field" />
+      <div className="request-loading-block request-loading-button" />
+    </section>
+    <section className="card request-loading-history" aria-hidden="true">
+      <div className="request-loading-block request-loading-heading" />
+      <div className="request-loading-block request-loading-copy" />
+    </section>
+  </div>
+);
 
 export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?: boolean }) {
   const { tasks, assignedWorkspace } = useStore();
@@ -65,7 +63,7 @@ export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?:
       </div>
 
       {tab === 'requests' ? (
-        <RequestCentre />
+        <Suspense fallback={<RequestCentreLoading />}><RequestCentre /></Suspense>
       ) : (
         <div className="stack" role="tabpanel" aria-label="Tasks">
           <md-chip-set aria-label="Filter tasks by status">
@@ -100,7 +98,9 @@ export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?:
                     <h2 id={'group-' + status.replace(' ', '-')} className="md-typescale-title-medium group-title">
                       {statusLabels[status]} <span className="muted">· {group.length}</span>
                     </h2>
-                    <TaskList tasks={group} label={statusLabels[status] + ' tasks'} />
+                    <Suspense fallback={<div className="loading" role="status">Loading tasks…</div>}>
+                      <TaskList tasks={group} label={statusLabels[status] + ' tasks'} />
+                    </Suspense>
                   </section>
                 );
               })
@@ -108,7 +108,7 @@ export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?:
         </div>
       )}
 
-      {tab === 'tasks' && creating && <NewTaskDialog open onClose={() => setCreating(false)} defaultWorkspace={defaultWorkspace} />}
+      {tab === 'tasks' && creating && <Suspense fallback={null}><NewTaskDialog open onClose={() => setCreating(false)} defaultWorkspace={defaultWorkspace} /></Suspense>}
     </div>
   );
 }
