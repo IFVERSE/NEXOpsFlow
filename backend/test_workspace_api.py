@@ -76,7 +76,7 @@ def test_readiness_requires_registered_database_connected_workers(monkeypatch):
     _set_runtime("intelligence", "connected")
     _set_runtime("intelligence", "idle")
     assert api.readiness_snapshot() == {
-        "ready": True, "database": "connected", "workers": {"intelligence": "idle"}}
+        "ready": True, "database": "connected", "workers": {"intelligence": "idle"}, "errors": {}}
     available = Response()
     assert api.ready(available)["ready"] is True
     assert available.status_code == 200
