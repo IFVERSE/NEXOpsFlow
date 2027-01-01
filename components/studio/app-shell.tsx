@@ -13,7 +13,6 @@ import { ThemeToggle } from './theme-toggle';
 import { Toaster } from './toaster';
 import { Banner } from './ui';
 import { loadMaterialMenu, loadMaterialTasks, loadMaterialTaskDetail, loadMaterialWorkspace, loadMaterialTabs } from './material-web-loader';
-import { KnowledgeView } from './views/knowledge-view';
 
 const ViewLoading = () => <div className="loading" role="status"><md-circular-progress indeterminate aria-label="Loading workspace area" /></div>;
 const CommandPalette = dynamic(() => import('./command-palette').then((module) => module.CommandPalette));
@@ -25,6 +24,7 @@ const TasksView = dynamic(() => import('./views/tasks-view').then((module) => mo
 const TaskDetail = dynamic(() => import('./views/task-detail').then((module) => module.TaskDetail), { loading: ViewLoading });
 const DeliverablesView = dynamic(() => import('./views/deliverables-view').then((module) => module.DeliverablesView), { loading: ViewLoading });
 const PerformanceView = dynamic(() => import('./views/performance-view').then((module) => module.PerformanceView), { loading: ViewLoading });
+const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: ViewLoading });
 
 function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
   return (
