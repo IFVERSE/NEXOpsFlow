@@ -470,5 +470,5 @@ async def serve_public_scans():
                 except Exception:
                     pass
             import logging
-            logging.warning("public scan worker error (%s)",type(error).__name__)
+            logging.warning("public scan worker error kind=%s sqlstate=%s", type(error).__name__, getattr(error, "sqlstate", None))
             await asyncio.sleep(2)
