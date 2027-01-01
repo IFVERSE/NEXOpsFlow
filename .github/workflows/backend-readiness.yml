@@ -2,7 +2,7 @@ name: Backend readiness smoke test
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'fix/**']
     paths:
       - 'backend/**'
       - '.github/workflows/backend-readiness.yml'
