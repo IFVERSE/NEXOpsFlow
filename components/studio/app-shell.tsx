@@ -29,6 +29,7 @@ const KnowledgeLoading = () => (
     <div className="skeleton knowledge-loading-guide" aria-hidden="true" />
   </div>
 );
+// Keep route bundles dormant until their route is selected.
 const CommandPalette = lazy(() => import('./command-palette').then((module) => ({ default: module.CommandPalette })));
 const Onboarding = lazy(() => import('./onboarding').then((module) => ({ default: module.Onboarding })));
 const SettingsView = lazy(() => import('./views/settings-view').then((module) => ({ default: module.SettingsView })));
