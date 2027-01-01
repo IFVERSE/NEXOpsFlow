@@ -11,8 +11,14 @@ export const platformSession = cache(async () => {
     if (error && (!error.status || error.status >= 500 || error.status === 429)) {
       return { state: 'unavailable' } as const;
     }
-    const userId = data?.claims.sub;
-    return userId ? { state: 'ready', supabase, userId } as const : { state: 'signed-out' } as const;
+    const claims = data?.claims;
+    const userId = claims?.sub;
+    const metadata = claims?.user_metadata && typeof claims.user_metadata === 'object'
+      ? claims.user_metadata as Record<string, unknown>
+      : undefined;
+    const displayName = typeof metadata?.display_name === 'string' ? metadata.display_name.trim().slice(0, 80) : '';
+    return userId ? { state: 'ready', supabase, userId, displayName: displayName || undefined } as const
+      : { state: 'signed-out' } as const;
   } catch {
     return { state: 'unavailable' } as const;
   }

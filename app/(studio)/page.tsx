@@ -20,12 +20,7 @@ export default async function HomePage({ searchParams }: {searchParams:Promise<{
   if (!signedIn && process.env.NODE_ENV === 'production') return <PublicLanding />;
   const [initial,review] = await Promise.all([signedIn ? loadTasks().catch(() => null) : undefined,
     signedIn ? reviewAccess().catch(() => null) : null]);
-  let profileName: string | undefined;
-  if (signedIn) {
-    const { data } = await session.supabase.auth.getUser();
-    const name = data.user?.user_metadata.display_name;
-    profileName = typeof name === 'string' ? name.trim() || undefined : undefined;
-  }
+  const profileName = signedIn ? session.displayName : undefined;
   const organizationId = (await cookies()).get('nexops-org')?.value || process.env.NEXOPS_ORGANIZATION_ID;
   const setupHref = signedIn && !admin && !organizationId && !initial ? '/workspace' : undefined;
   return <AppShell key={signedIn ? session.userId : 'demo'} reviews={review?.state==='ready'} admin={admin} settings={settings || admin} signedIn={signedIn} initial={initial} profileName={profileName} setupHref={setupHref} />;

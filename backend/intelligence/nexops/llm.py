@@ -47,8 +47,12 @@ class LLM:
     def enabled(self) -> bool:
         if self.provider == "ollama":
             return bool(self.model and self.url)
+        if self.provider == "groq" and os.getenv("GROQ_FREE_TIER_ONLY") == "1":
+            return bool(self.model and self.key and self.url and os.getenv("LLM_ALLOW_PAID", "0") != "1")
         # Hosted inference may incur usage charges. Require a separate explicit
-        # opt-in even when credentials and a provider are present in .env.
+        # opt-in even when credentials and a provider are present in .env. The
+        # free Groq mode is only enabled by an explicit free-tier-only setting;
+        # it never activates for a paid-enabled configuration.
         return bool(self.model and self.key and self.url and os.getenv("LLM_ALLOW_PAID") == "1")
 
     @property

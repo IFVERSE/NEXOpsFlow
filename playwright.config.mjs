@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:13780';
+const baseURL = process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:13780';
 const target = new URL(baseURL);
 const bypassSecret = process.env.VERCEL_AUTOMATION_BYPASS_SECRET?.trim();
 const isVercelDeployment = target.hostname.endsWith('.vercel.app');

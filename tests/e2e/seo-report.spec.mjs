@@ -14,6 +14,7 @@ test('public scan security has a no-key fallback when Turnstile is not configure
 
 test('public scan retries a sleeping free worker without duplicating the request', async ({ page }) => {
   await page.goto('/');
+  await page.getByRole('button', { name: 'Run a public site scan' }).click();
   await expect(page.getByRole('button', { name: /Run scan/ })).toBeEnabled();
   await page.getByRole('button', { name: /Run scan/ }).click();
   await expect(page.getByRole('heading', { name: 'Scan results' })).toBeVisible({ timeout: 20000 });

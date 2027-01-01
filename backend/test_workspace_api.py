@@ -2,6 +2,7 @@ import asyncio
 from uuid import uuid4
 
 import pytest
+from pydantic import ValidationError
 from fastapi import HTTPException
 from starlette.responses import Response
 from fastapi.testclient import TestClient
@@ -125,6 +126,48 @@ def test_public_copilot_rate_limit_returns_429(monkeypatch):
     with pytest.raises(HTTPException) as error:
         asyncio.run(api.public_copilot_chat(api.PublicCopilotMessage(message="Hi"), request))
     assert error.value.status_code == 429
+
+
+def test_public_copilot_rejects_workspace_and_tool_fields():
+    with pytest.raises(ValidationError):
+        api.PublicCopilotMessage.model_validate({
+            "message": "run my workflow", "workspace": str(uuid4()), "tool": "shell"})
+
+
+def test_public_copilot_rejects_oversized_and_invalid_json_inputs():
+    with pytest.raises(ValidationError):
+        api.PublicCopilotMessage.model_validate({"message": "x", "quick_check": "json", "check_input": "x" * 12001})
+    with pytest.raises(ValidationError):
+        api.PublicCopilotMessage.model_validate({"message": "x", "quick_check": "shell"})
+
+
+def test_public_copilot_invalid_json_and_url_return_safe_quick_check_results(monkeypatch):
+    request = Request({"type": "http", "method": "POST", "path": "/copilot/public/chat",
+                       "headers": [], "client": ("127.0.0.1", 1234), "server": ("test", 80),
+                       "scheme": "http", "query_string": b"", "root_path": ""})
+    monkeypatch.setattr(api.public_copilot_limiter, "allow", lambda _client: True)
+    malformed = asyncio.run(api.public_copilot_chat(
+        api.PublicCopilotMessage(message="Validate", quick_check="json", check_input="{"), request))
+    invalid_url = asyncio.run(api.public_copilot_chat(
+        api.PublicCopilotMessage(message="Check", quick_check="url", check_input="file:///etc/passwd"), request))
+    assert malformed["quick_check"] == {"valid": False, "error": "Input is not valid for this check."}
+    assert invalid_url["quick_check"]["valid"] is False
+
+
+def test_public_copilot_timeout_returns_retryable_unavailable(monkeypatch):
+    request = Request({"type": "http", "method": "POST", "path": "/copilot/public/chat",
+                       "headers": [], "client": ("127.0.0.1", 1234), "server": ("test", 80),
+                       "scheme": "http", "query_string": b"", "root_path": ""})
+    async def timeout(_message):
+        raise TimeoutError
+    class TimedOut:
+        async def answer(self, message):
+            return await timeout(message)
+    monkeypatch.setattr(api.public_copilot_limiter, "allow", lambda _client: True)
+    monkeypatch.setattr(api, "PublicCopilot", TimedOut)
+    result = asyncio.run(api.public_copilot_chat(api.PublicCopilotMessage(message="Explain"), request))
+    assert result["provider"] == "unavailable"
+    assert "timed out" in result["reply"]
 
 
 def test_public_copilot_endpoint_is_anonymous_and_reaches_safe_check(monkeypatch):

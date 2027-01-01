@@ -6,7 +6,6 @@ import { currentUser, stages, workspaces } from './workspace-data';
 import type { Role, WorkspaceDefinition } from './workspace-data';
 import type { HistoryEntry, NewTask, Task, TaskList } from './task-types';
 import { saveTask } from './actions';
-import { createClient } from '@/utils/supabase/client';
 
 export type { HistoryEntry, NewTask, Task } from './task-types';
 export type Organization = { id: string; name: string; template: string };
@@ -105,22 +104,6 @@ export function StoreProvider({ children, admin, initial }: { children: ReactNod
   const [progress, setProgress] = useState<Progress>(initialProgress);
   const [ready, setReady] = useState(false);
   const [toast, setToast] = useState<StoreValue['toast']>(null);
-  const [profileName, setProfileName] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!admin && !connected) return;
-    let active = true;
-    void createClient().auth.getUser().then(async ({ data }) => {
-      if (!active || !data.user) return;
-      const name = typeof data.user.user_metadata.display_name === 'string'
-        ? data.user.user_metadata.display_name.trim()
-        : '';
-      const fallback = data.user.email?.split('@')[0] ?? 'My account';
-      setProfileName(name || fallback);
-    }).catch(() => undefined);
-    return () => { active = false; };
-  }, [admin, connected]);
-
   useEffect(() => {
     try {
       const stored = localStorage.getItem(dataKey);
@@ -232,7 +215,6 @@ export function StoreProvider({ children, admin, initial }: { children: ReactNod
       ready,
       connected,
       role,
-      profileName,
       tasks: connected ? remote?.tasks ?? [] : data.tasks[data.active] ?? [],
       organizations: data.organizations,
       organization,
@@ -252,7 +234,7 @@ export function StoreProvider({ children, admin, initial }: { children: ReactNod
       createOrganization,
       updateProgress,
     };
-  }, [data, admin, connected, remote, progress, ready, toast, notify, dismissToast, createTask, saveDraft, submitTask, reviewTask, setActiveOrganization, createOrganization, updateProgress, profileName]);
+  }, [data, admin, connected, remote, progress, ready, toast, notify, dismissToast, createTask, saveDraft, submitTask, reviewTask, setActiveOrganization, createOrganization, updateProgress]);
 
   return <Store.Provider value={value}>{children}</Store.Provider>;
 }

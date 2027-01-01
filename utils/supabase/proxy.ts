@@ -38,7 +38,7 @@ export async function updateSession(request: NextRequest) {
     if (error || !user) {
       const url = request.nextUrl.clone();
       url.pathname = '/sign-in';
-      url.search = '';
+      url.search = admin ? '?mode=admin' : '';
       const redirect = NextResponse.redirect(url);
       for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
       redirect.headers.set('Cache-Control', 'private, no-store');
@@ -49,7 +49,7 @@ export async function updateSession(request: NextRequest) {
         .select('role').eq('user_id', user.id).eq('role', 'super_admin').maybeSingle();
       if (roleError) return unavailable();
       if (!role) {
-        const redirect = NextResponse.redirect(new URL('/workspace', request.url));
+        const redirect = NextResponse.redirect(new URL('/sign-in?mode=admin&status=denied', request.url));
         for (const cookie of response.cookies.getAll()) redirect.cookies.set(cookie);
         redirect.headers.set('Cache-Control', 'private, no-store');
         return redirect;
