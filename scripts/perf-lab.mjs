@@ -1,7 +1,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { chromium } from '@playwright/test';
 
-const baseURL = 'http://127.0.0.1:13780';
+const baseURL = 'http://localhost:13780';
 const browser = await chromium.launch({ executablePath: process.env.NEXOPS_TEST_CHROMIUM });
 const workspace = '/workspace/workspace-1';
 const routes = new Map([
@@ -112,6 +112,9 @@ try {
               longestInitialTaskMs: Math.max(0, ...window.labMetrics.longTasks),
               clientJsBytes: scripts.reduce((total, script) => total + script.decodedBodySize, 0),
               transferredJsBytes: scripts.reduce((total, script) => total + script.encodedBodySize, 0),
+              largestJsChunks: scripts.map((script) => ({
+                name: new URL(script.name).pathname.split('/').at(-1), decodedBytes: script.decodedBodySize,
+              })).sort((a, b) => b.decodedBytes - a.decodedBytes).slice(0, 20),
             };
           });
           report[profile][route].cls = round(report[profile][route].cls);

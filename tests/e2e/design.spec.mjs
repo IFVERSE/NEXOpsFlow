@@ -39,7 +39,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
   await mkdir(screenshots, { recursive: true });
   for (const theme of ['light', 'dark']) {
     const context = await browser.newContext({ colorScheme: theme, reducedMotion: 'reduce', storageState: {
-      cookies: [], origins: [{ origin: 'http://127.0.0.1:13780', localStorage: [
+      cookies: [], origins: [{ origin: 'http://localhost:13780', localStorage: [
         { name: 'nexopsflow-theme', value: theme },
         { name: 'nexopsflow-progress-v1', value: JSON.stringify({ visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false }) },
       ] }],
@@ -90,7 +90,7 @@ test('responsive dashboard and workspace, light and dark, with reflow and access
         }
       }
 
-      const reflow = await browser.newContext({ baseURL: 'http://127.0.0.1:13780', colorScheme: theme, reducedMotion: 'reduce', deviceScaleFactor: 2,
+      const reflow = await browser.newContext({ baseURL: 'http://localhost:13780', colorScheme: theme, reducedMotion: 'reduce', deviceScaleFactor: 2,
         viewport: { width: 720, height: 550 }, storageState: await context.storageState() });
       const zoom = await reflow.newPage();
       try {

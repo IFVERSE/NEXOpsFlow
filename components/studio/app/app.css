@@ -358,6 +358,68 @@ md-outlined-text-field,
 md-outlined-select {
   width: 100%;
 }
+.request-field {
+  display: grid;
+  gap: 8px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 14px;
+  font-weight: 600;
+}
+.request-field input,
+.request-field textarea,
+.request-field select {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--md-sys-color-outline);
+  border-radius: 10px;
+  background: var(--md-sys-color-surface);
+  color: var(--md-sys-color-on-surface);
+  font: inherit;
+  font-weight: 400;
+}
+.request-field textarea { min-height: 120px; resize: vertical; }
+.request-field input:focus-visible,
+.request-field textarea:focus-visible,
+.request-field select:focus-visible,
+.request-tabs button:focus-visible,
+.request-submit:focus-visible,
+.request-refresh:focus-visible { outline: 2px solid var(--md-sys-color-primary); outline-offset: 2px; }
+.request-field [aria-invalid="true"] { border-color: var(--md-sys-color-error); }
+.request-field [role="alert"] { color: var(--md-sys-color-error); font-size: 12px; font-weight: 400; }
+.request-tabs { display: flex; gap: 8px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.request-tabs button,
+.request-refresh {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  cursor: pointer;
+}
+.request-tabs button[aria-selected="true"] { border-bottom-color: var(--md-sys-color-primary); color: var(--md-sys-color-primary); font-weight: 700; }
+.request-submit {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.request-submit:disabled,
+.request-refresh:disabled { opacity: .55; cursor: not-allowed; }
+.request-progress { width: 100%; accent-color: var(--md-sys-color-primary); }
+.request-row .material-symbols-outlined { flex-shrink: 0; }
 md-icon {
   flex-shrink: 0;
 }
@@ -491,6 +553,7 @@ md-icon {
   padding: 96px 0;
   color: var(--md-sys-color-on-surface-variant);
 }
+.main-inner > .loading { min-height: 420px; justify-content: center; }
 
 .breadcrumb {
   display: flex;

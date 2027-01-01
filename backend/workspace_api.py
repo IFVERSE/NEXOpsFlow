@@ -12,7 +12,7 @@ import httpx
 import dns.exception
 import website_ownership as ownership
 from fastapi import FastAPI, Header, HTTPException, Request, Response
-from pydantic import BaseModel, Field, ValidationError, field_validator
+from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
 from hosted_worker import (configured_workers, database_url, initialize_workers, main,
                            set_supervisor, supervisor_status, update_configured_workers,
@@ -70,6 +70,8 @@ class Command(BaseModel):
 
 
 class PublicCopilotMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     message: str = Field(min_length=1, max_length=1200)
     quick_check: Literal["json", "url"] | None = None
     check_input: str = Field(default="", max_length=12000)

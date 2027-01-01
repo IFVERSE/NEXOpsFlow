@@ -12,7 +12,8 @@ import type { Command } from './command-palette';
 import { ThemeToggle } from './theme-toggle';
 import { Toaster } from './toaster';
 import { Banner } from './ui';
-import { loadMaterialMenu, loadMaterialWorkspace } from './material-web-loader';
+import { loadMaterialMenu, loadMaterialTasks, loadMaterialTaskDetail, loadMaterialWorkspace, loadMaterialTabs } from './material-web-loader';
+import { KnowledgeView } from './views/knowledge-view';
 
 const ViewLoading = () => <div className="loading" role="status"><md-circular-progress indeterminate aria-label="Loading workspace area" /></div>;
 const CommandPalette = dynamic(() => import('./command-palette').then((module) => module.CommandPalette));
@@ -24,7 +25,6 @@ const TasksView = dynamic(() => import('./views/tasks-view').then((module) => mo
 const TaskDetail = dynamic(() => import('./views/task-detail').then((module) => module.TaskDetail), { loading: ViewLoading });
 const DeliverablesView = dynamic(() => import('./views/deliverables-view').then((module) => module.DeliverablesView), { loading: ViewLoading });
 const PerformanceView = dynamic(() => import('./views/performance-view').then((module) => module.PerformanceView), { loading: ViewLoading });
-const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: ViewLoading });
 
 function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
   return (
@@ -90,10 +90,11 @@ function Shell({ access }: { access: Access }) {
   const label = active === 'settings' ? 'Settings' : navigation.find((item) => item.key === active)?.label ?? 'Overview';
 
   useEffect(() => {
-    if (route.name === 'workspace' || route.name === 'tasks' || route.name === 'task' || route.name === 'deliverables') {
-      void loadMaterialWorkspace();
-    }
-  }, [route.name]);
+    if (route.name === 'workspace') void loadMaterialWorkspace();
+    else if (route.name === 'tasks' && route.tab !== 'requests') void loadMaterialTasks();
+    else if (route.name === 'task') void loadMaterialTaskDetail();
+    else if (route.name === 'deliverables') void loadMaterialTabs();
+  }, [route.name, route.name === 'tasks' ? route.tab : undefined]);
 
   useEffect(() => {
     return () => {

@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { priorities } from '@/app/operations-contract';
 import type { Operation, Operations, Priority, Submission } from '@/app/operations-contract';
 import { useStore } from '@/components/studio/lib/store';
 import { Banner, EmptyState, SectionTitle } from '../ui';
@@ -128,56 +127,60 @@ export function RequestCentre() {
           <a href="/workspace">Open agent workflows and approvals</a>. Start the title with <strong>AI:</strong> to send your description to Groq for a suggested plan.
           Leave out secrets and sensitive data. Other briefs use local formatting only.
         </p>}
-        <md-outlined-text-field
-          label="Request title"
+        <label className="request-field">Request title
+          <input
           required
-          maxlength={120}
+          maxLength={120}
           value={title}
           disabled={submitting}
-          error={!!titleError}
-          error-text={titleError}
-          oninput={(event: Event) => {
-            setTitle((event.target as HTMLInputElement).value);
+          aria-invalid={!!titleError}
+          aria-describedby={titleError ? 'request-title-error' : undefined}
+          onChange={(event) => {
+            setTitle(event.target.value);
             if (titleError) setTitleError('');
           }}
-        />
-        <md-outlined-text-field
-          label="What do you need?"
-          type="textarea"
+          />
+          {titleError && <span id="request-title-error" role="alert">{titleError}</span>}
+        </label>
+        <label className="request-field">What do you need?
+          <textarea
           rows={4}
           required
-          maxlength={4000}
+          maxLength={4000}
           value={description}
           disabled={submitting}
-          error={!!descriptionError}
-          error-text={descriptionError}
-          oninput={(event: Event) => {
-            setDescription((event.target as HTMLInputElement).value);
+          aria-invalid={!!descriptionError}
+          aria-describedby={descriptionError ? 'request-description-error' : undefined}
+          onChange={(event) => {
+            setDescription(event.target.value);
             if (descriptionError) setDescriptionError('');
           }}
-        />
-        <md-outlined-select label="Priority" value={priority} disabled={submitting} onchange={(event: Event) => setPriority((event.target as HTMLSelectElement).value as Priority)}>
-          {priorities.map((item) => (
-            <md-select-option key={item} value={item} selected={item === priority}>
-              <div slot="headline">{item[0].toUpperCase() + item.slice(1)}</div>
-            </md-select-option>
-          ))}
-        </md-outlined-select>
+          />
+          {descriptionError && <span id="request-description-error" role="alert">{descriptionError}</span>}
+        </label>
+        <label className="request-field">Priority
+          <select aria-label="Priority" value={priority} disabled={submitting} onChange={(event) => setPriority(event.target.value as Priority)}>
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+        </label>
         {error && (
           <Banner tone="error">
             {error} Check that the execution service is running, or <a href="/sign-in">sign in</a> to a connected workspace.
           </Banner>
         )}
         <div className="button-row end">
-          <md-filled-button onclick={submit} disabled={loading || !data || submitting}>
-            <md-icon slot="icon">{submitting ? 'hourglass_top' : 'play_arrow'}</md-icon>
+          <button className="request-submit" type="button" onClick={submit} disabled={loading || !data || submitting}>
+            <span className="material-symbols-outlined" aria-hidden="true">{submitting ? 'hourglass_top' : 'play_arrow'}</span>
             {submitting ? 'Submitting…' : hosted ? 'Queue request' : 'Submit and generate brief'}
-          </md-filled-button>
+          </button>
         </div>
       </section>
 
       <section className="card" aria-labelledby="recent-requests" aria-busy={loading}>
-        <SectionTitle action={<md-text-button onclick={refresh} disabled={loading || submitting}>Refresh</md-text-button>}>
+        <SectionTitle action={<button className="request-refresh" type="button" onClick={refresh} disabled={loading || submitting}>Refresh</button>}>
           <span id="recent-requests">Recent requests</span>
         </SectionTitle>
         {loading && !data ? (
@@ -212,14 +215,14 @@ export function RequestCentre() {
         <section className="card stack-sm" aria-labelledby="request-run">
           <SectionTitle><span id="request-run">{selected.title}</span></SectionTitle>
           <p className="md-typescale-body-medium muted" role="status">Workflow {runLabels[selected.run.status].toLowerCase()}</p>
-          {selected.run.status === 'running' || selected.run.status === 'queued' ? <md-linear-progress indeterminate aria-label="Workflow running" /> : null}
+          {selected.run.status === 'running' || selected.run.status === 'queued' ? <progress className="request-progress" aria-label="Workflow running" /> : null}
 
           <h3 className="md-typescale-title-medium">What ran</h3>
           {selected.run.steps.length ? (
             <ol className="step-list">
               {selected.run.steps.map((step, index) => (
                 <li key={index}>
-                  <md-icon aria-hidden="true">{stepIcons[step.status]}</md-icon>
+                  <span className="material-symbols-outlined" aria-hidden="true">{stepIcons[step.status]}</span>
                   <span className="md-typescale-body-large">{data?.tools.find((tool) => tool.id === step.toolId)?.title ?? step.toolId}</span>
                   <span className="md-typescale-label-medium muted">{step.status}</span>
                 </li>
@@ -240,7 +243,7 @@ export function RequestCentre() {
           <ul className="history">
             {selected.events.map((event) => (
               <li key={event.type}>
-                <md-icon aria-hidden="true">history</md-icon>
+                <span className="material-symbols-outlined" aria-hidden="true">history</span>
                 <div>
                   <p className="md-typescale-title-small">{eventLabels[event.type]}</p>
                   <p className="md-typescale-body-small muted"><time dateTime={event.at}>{new Date(event.at).toLocaleString()}</time></p>

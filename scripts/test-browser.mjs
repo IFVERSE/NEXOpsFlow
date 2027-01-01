@@ -38,18 +38,19 @@ const env = {
   NEXOPS_LOCAL_EXECUTION: '0',
   NEXOPS_TEST_REVIEW: '1',
 };
+const appURL = 'http://localhost:13780';
 if (production) {
   const tokens = await start(['scripts/generate-design-tokens.mjs', '--check']).done;
   if (tokens) process.exit(tokens);
   const build = await start(['node_modules/next/dist/bin/next', 'build'], env).done;
   if (build) process.exit(build);
 }
-const next = start(['node_modules/next/dist/bin/next', production ? 'start' : 'dev', '--hostname', '127.0.0.1', '--port', '13780'], env, ['ignore','ignore','inherit']);
+const next = start(['node_modules/next/dist/bin/next', production ? 'start' : 'dev', '--hostname', 'localhost', '--port', '13780'], env, ['ignore','ignore','inherit']);
 const fixture = start(['tests/fixture-supabase.mjs'], env);
 try {
   await Promise.all([
     ready('http://127.0.0.1:18781/__fixture/health', fixture),
-    ready('http://127.0.0.1:13780', next),
+    ready(appURL, next),
   ]);
   const args = process.argv.slice(2).filter((arg) => !['--lab', '--production', '--remote'].includes(arg));
   process.exitCode = await start(lab ? ['scripts/perf-lab.mjs', ...args] : ['node_modules/@playwright/test/cli.js', 'test', ...args]).done;

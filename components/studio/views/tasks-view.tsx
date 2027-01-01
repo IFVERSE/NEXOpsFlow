@@ -1,14 +1,16 @@
 'use client';
 
 import { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { navigate } from '@/components/studio/lib/route';
 import { useStore } from '@/components/studio/lib/store';
 import { statusLabels, statuses, workspaces } from '@/components/studio/lib/workspace-data';
 import type { Status } from '@/components/studio/lib/workspace-data';
-import { NewTaskDialog } from '../new-task-dialog';
-import { TaskList } from '../task-list';
 import { EmptyState, PageHeader } from '../ui';
-import { RequestCentre } from './request-centre';
+
+const NewTaskDialog = dynamic(() => import('../new-task-dialog').then((module) => module.NewTaskDialog));
+const TaskList = dynamic(() => import('../task-list').then((module) => module.TaskList));
+const RequestCentre = dynamic(() => import('./request-centre').then((module) => module.RequestCentre));
 
 export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?: boolean }) {
   const { tasks, assignedWorkspace } = useStore();
@@ -39,10 +41,10 @@ export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?:
         }
       />
 
-      <md-tabs active-tab-index={tab === 'tasks' ? 0 : 1} onchange={(event: Event) => navigate((event.target as HTMLElement & { activeTabIndex: number }).activeTabIndex === 0 ? 'tasks' : 'requests')} aria-label="Tasks and requests">
-        <md-primary-tab>Tasks</md-primary-tab>
-        <md-primary-tab>Requests</md-primary-tab>
-      </md-tabs>
+      <div className="request-tabs" role="tablist" aria-label="Tasks and requests">
+        <button type="button" role="tab" aria-selected={tab === 'tasks'} onClick={() => navigate('tasks')}>Tasks</button>
+        <button type="button" role="tab" aria-selected={tab === 'requests'} onClick={() => navigate('requests')}>Requests</button>
+      </div>
 
       {tab === 'requests' ? (
         <RequestCentre />
@@ -88,7 +90,7 @@ export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?:
         </div>
       )}
 
-      <NewTaskDialog open={creating} onClose={() => setCreating(false)} defaultWorkspace={defaultWorkspace} />
+      {tab === 'tasks' && creating && <NewTaskDialog open onClose={() => setCreating(false)} defaultWorkspace={defaultWorkspace} />}
     </div>
   );
 }

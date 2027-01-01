@@ -5,7 +5,7 @@ import { signIn } from './session-fixture.mjs';
 test('keyboard shortcuts and native overlays support both mobile and desktop', async ({ browser }) => {
   for (const width of [390, 1440]) {
     const context = await browser.newContext({
-      baseURL: 'http://127.0.0.1:13780', viewport: { width, height: 820 },
+      baseURL: 'http://localhost:13780', viewport: { width, height: 820 },
       isMobile: width < 640, hasTouch: width < 640, colorScheme: width < 640 ? 'dark' : 'light', reducedMotion: 'reduce',
     });
     try {
@@ -79,8 +79,8 @@ test('primary routes have no serious or critical axe violations', async ({ page 
 test('core interaction trace under 4× CPU slowdown', async ({ browser }, info) => {
   test.skip(process.env.NEXOPS_TRACE_INTERACTIONS !== '1', 'Run the production interaction profile explicitly.');
   const context = await browser.newContext({
-    baseURL: 'http://127.0.0.1:13780', viewport: { width: 390, height: 820 }, isMobile: true, hasTouch: true,
-    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:13780', localStorage: [
+    baseURL: 'http://localhost:13780', viewport: { width: 390, height: 820 }, isMobile: true, hasTouch: true,
+    storageState: { cookies: [], origins: [{ origin: 'http://localhost:13780', localStorage: [
       { name: 'nexopsflow-progress-v1', value: JSON.stringify({ visits: 1, tourDone: true, openedWorkspace: false, checklistDismissed: false }) },
     ] }] },
   });
