@@ -12,6 +12,7 @@ import type { Command } from './command-palette';
 import { ThemeToggle } from './theme-toggle';
 import { Toaster } from './toaster';
 import { Banner } from './ui';
+import { MaterialWebLoader } from './material-web-loader';
 import { loadMaterialMenu, loadMaterialTasks, loadMaterialTaskDetail, loadMaterialWorkspace, loadMaterialTabs } from './material-web-loader';
 import { KnowledgeView } from './views/knowledge-view';
 
@@ -371,6 +372,7 @@ function Shell({ access }: { access: Access }) {
 export function AppShell(access: Access) {
   return (
     <StoreProvider admin={access.settings} initial={access.initial}>
+      <MaterialWebLoader />
       <Shell access={access} />
     </StoreProvider>
   );
