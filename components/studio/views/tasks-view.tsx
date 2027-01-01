@@ -10,7 +10,25 @@ import { EmptyState, PageHeader } from '../ui';
 
 const NewTaskDialog = dynamic(() => import('../new-task-dialog').then((module) => module.NewTaskDialog));
 const TaskList = dynamic(() => import('../task-list').then((module) => module.TaskList));
-const RequestCentre = dynamic(() => import('./request-centre').then((module) => module.RequestCentre));
+const RequestCentre = dynamic(() => import('./request-centre').then((module) => module.RequestCentre), {
+  loading: () => (
+    <div className="request-centre request-centre-loading" role="status" aria-label="Loading Request Centre">
+      <p className="sr-only">Loading Request Centre…</p>
+      <section className="card form-stack request-loading-form" aria-hidden="true">
+        <div className="request-loading-block request-loading-heading" />
+        <div className="request-loading-block request-loading-copy" />
+        <div className="request-loading-block request-loading-field" />
+        <div className="request-loading-block request-loading-field" />
+        <div className="request-loading-block request-loading-field" />
+        <div className="request-loading-block request-loading-button" />
+      </section>
+      <section className="card request-loading-history" aria-hidden="true">
+        <div className="request-loading-block request-loading-heading" />
+        <div className="request-loading-block request-loading-copy" />
+      </section>
+    </div>
+  ),
+});
 
 export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?: boolean }) {
   const { tasks, assignedWorkspace } = useStore();
