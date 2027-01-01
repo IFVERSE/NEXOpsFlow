@@ -48,7 +48,7 @@ jobs:
           import urllib.error
           import urllib.request
 
-          base = "https://nex-ops-flow-gjdjhiyvu-inspirefreaks-4301.vercel.app"
+          base = "https://nex-ops-flow.vercel.app"
           endpoint = base + "/api/public/copilot"
 
           def request(body, *, origin=base, raw=None):
