@@ -1,0 +1,44 @@
+name: Backend readiness smoke test
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - '.github/workflows/backend-readiness.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  readiness:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Wake Render and require healthy database-backed workers
+        shell: bash
+        run: |
+          set -u
+          base="https://nexopsflow.onrender.com"
+          for attempt in $(seq 1 18); do
+            health_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\\n%{http_code}' "$base/health" 2>&1 || true)"
+            health_code="$(printf '%s\\n' "$health_response" | tail -n 1)"
+            health_body="$(printf '%s\\n' "$health_response" | sed '$d')"
+            echo "Attempt $attempt /health HTTP $health_code"
+            printf '%s\\n' "$health_body"
+            if [ "$health_code" = "200" ]; then
+              ready_response="$(curl --silent --show-error --connect-timeout 8 --max-time 20 --write-out $'\\n%{http_code}' "$base/ready" 2>&1 || true)"
+              ready_code="$(printf '%s\\n' "$ready_response" | tail -n 1)"
+              ready_body="$(printf '%s\\n' "$ready_response" | sed '$d')"
+              echo "Attempt $attempt /ready HTTP $ready_code"
+              printf '%s\\n' "$ready_body"
+              if [ "$ready_code" = "200" ]; then
+                echo "Backend readiness confirmed."
+                exit 0
+              fi
+            fi
+            sleep 10
+          done
+          echo "Backend did not become database-and-worker ready within the smoke-test window."
+          exit 1
