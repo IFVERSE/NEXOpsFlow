@@ -143,6 +143,11 @@ def _client_ip(request: Request) -> str:
         return "unknown"
 
 
+def client_ip(request: Request) -> str:
+    """Return a verified client address when the trusted frontend signs it."""
+    return _client_ip(request)
+
+
 async def _verify_turnstile(token: str, ip: str):
     secret = os.getenv("NEXOPS_TURNSTILE_SECRET_KEY")
     if not secret:
