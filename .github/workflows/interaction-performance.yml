@@ -35,6 +35,11 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run lint && npm run perf:css && npm test
       - run: npm run build && npm run typecheck
+      - name: Export Turbopack bundle import graph
+        run: |
+          mkdir -p test-results
+          npx next analyze --output --snapshot nexopsflow-ci
+          npx next analyze export --snapshot nexopsflow-ci > test-results/bundle-graph.jsonl
       - run: npm run test:local
       - name: Playwright screenshots, axe and interaction trace
         env:

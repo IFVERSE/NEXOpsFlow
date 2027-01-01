@@ -1,13 +1,14 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import type { KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 export type Command = { group: string; icon: string; label: string; hint: string; run: () => void };
 
 const MAX_VISIBLE_RESULTS = 30;
 
 export function CommandPalette({ open, commands, onClose }: { open: boolean; commands: Command[]; onClose: () => void }) {
-  const field = useRef<HTMLElement>(null);
+  const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
   const [selection, setSelection] = useState(0);
 
@@ -46,7 +47,7 @@ export function CommandPalette({ open, commands, onClose }: { open: boolean; com
     command.run();
   }
 
-  function handleKey(event: KeyboardEvent) {
+  function handleKey(event: ReactKeyboardEvent<HTMLInputElement>) {
     if (!results.length) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
       event.preventDefault();
@@ -62,18 +63,21 @@ export function CommandPalette({ open, commands, onClose }: { open: boolean; com
     <md-dialog open={open} onclosed={onClose} onopened={() => field.current?.focus()} aria-label="Search" className="palette">
       <div slot="content" className="palette-content">
         {open && (<>
-        <md-outlined-text-field
-          ref={field}
-          label="Search tasks, workspaces, tools and actions"
-          value={query}
-          oninput={(event: Event) => {
-            setQuery((event.target as HTMLInputElement).value);
-            setSelection(0);
-          }}
-          onkeydown={handleKey}
-        >
-          <md-icon slot="leading-icon">search</md-icon>
-        </md-outlined-text-field>
+        <label className="palette-search">
+          <md-icon aria-hidden="true">search</md-icon>
+          <input
+            ref={field}
+            type="search"
+            aria-label="Search tasks, workspaces, tools and actions"
+            placeholder="Search tasks, workspaces, tools and actions"
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setSelection(0);
+            }}
+            onKeyDown={handleKey}
+          />
+        </label>
         <div className="palette-results" role="listbox" aria-label="Search results">
           {results.length ? (
             results.map((command, index) => (

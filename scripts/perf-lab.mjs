@@ -84,7 +84,7 @@ try {
             await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
           }
           await page.addInitScript(() => {
-            const metrics = { lcp: null, cls: 0, longTasks: [] };
+            const metrics = { lcp: null, cls: 0, longTasks: [], layoutShifts: [] };
             window.labMetrics = metrics;
             let shifts = [];
             const observe = (type, callback) => {
@@ -93,6 +93,16 @@ try {
             observe('largest-contentful-paint', (entry) => { metrics.lcp = entry.startTime; });
             observe('layout-shift', (entry) => {
               if (entry.hadRecentInput) return;
+              metrics.layoutShifts.push({
+                startTime: Math.round(entry.startTime * 100) / 100,
+                value: Math.round(entry.value * 10000) / 10000,
+                sources: (entry.sources ?? []).slice(0, 5).map(({ node }) => node && node.nodeType === 1 ? {
+                  tag: node.tagName.toLowerCase(),
+                  id: node.id || null,
+                  className: typeof node.className === 'string' ? node.className : node.getAttribute('class'),
+                  text: node.textContent?.trim().slice(0, 80) || null,
+                } : null),
+              });
               if (shifts.length && (entry.startTime - shifts.at(-1).startTime >= 1000 || entry.startTime - shifts[0].startTime >= 5000)) shifts = [];
               shifts.push(entry);
               metrics.cls = Math.max(metrics.cls, shifts.reduce((sum, shift) => sum + shift.value, 0));
@@ -109,6 +119,7 @@ try {
             return {
               lcpMs: window.labMetrics.lcp,
               cls: window.labMetrics.cls,
+              layoutShifts: window.labMetrics.layoutShifts,
               longestInitialTaskMs: Math.max(0, ...window.labMetrics.longTasks),
               clientJsBytes: scripts.reduce((total, script) => total + script.decodedBodySize, 0),
               transferredJsBytes: scripts.reduce((total, script) => total + script.encodedBodySize, 0),

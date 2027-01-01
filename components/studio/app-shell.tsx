@@ -11,11 +11,25 @@ import type { NavKey } from '@/components/studio/lib/workspace-data';
 import type { Command } from './command-palette';
 import { ThemeToggle } from './theme-toggle';
 import { Toaster } from './toaster';
-import { Banner } from './ui';
+import { Banner, PageHeader } from './ui';
 import { MaterialWebLoader } from './material-web-loader';
 import { loadMaterialMenu, loadMaterialTasks, loadMaterialTaskDetail, loadMaterialWorkspace, loadMaterialTabs } from './material-web-loader';
 
 const ViewLoading = () => <div className="loading" role="status"><md-circular-progress indeterminate aria-label="Loading workspace area" /></div>;
+const KnowledgeLoading = () => (
+  <div className="stack knowledge-loading" role="status" aria-busy="true" aria-label="Loading Knowledge Centre">
+    <PageHeader title="Knowledge Centre" subtitle="Short guides for getting work done. No technical knowledge needed." />
+    <section className="card knowledge-loading-card" aria-hidden="true">
+      <div className="skeleton knowledge-loading-heading" />
+      <div className="skeleton knowledge-loading-copy" />
+      <div className="knowledge-loading-flow">
+        {Array.from({ length: 6 }, (_, index) => <div className="skeleton" key={index} />)}
+      </div>
+    </section>
+    <div className="skeleton knowledge-loading-guide" aria-hidden="true" />
+    <div className="skeleton knowledge-loading-guide" aria-hidden="true" />
+  </div>
+);
 const CommandPalette = dynamic(() => import('./command-palette').then((module) => module.CommandPalette));
 const Onboarding = dynamic(() => import('./onboarding').then((module) => module.Onboarding));
 const SettingsView = dynamic(() => import('./views/settings-view').then((module) => module.SettingsView), { loading: ViewLoading });
@@ -25,7 +39,7 @@ const TasksView = dynamic(() => import('./views/tasks-view').then((module) => mo
 const TaskDetail = dynamic(() => import('./views/task-detail').then((module) => module.TaskDetail), { loading: ViewLoading });
 const DeliverablesView = dynamic(() => import('./views/deliverables-view').then((module) => module.DeliverablesView), { loading: ViewLoading });
 const PerformanceView = dynamic(() => import('./views/performance-view').then((module) => module.PerformanceView), { loading: ViewLoading });
-const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: ViewLoading });
+const KnowledgeView = dynamic(() => import('./views/knowledge-view').then((module) => module.KnowledgeView), { loading: KnowledgeLoading });
 
 function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
   return (
