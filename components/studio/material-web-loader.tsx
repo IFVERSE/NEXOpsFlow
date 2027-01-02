@@ -2,17 +2,29 @@
 
 import { useEffect } from 'react';
 
-let tabsPromise: ReturnType<typeof Promise.all> | undefined;
-let inputsPromise: ReturnType<typeof Promise.all> | undefined;
+// All Material components load through the core barrel. Importing each component
+// separately made Turbopack emit an async chunk group per component and duplicate
+// the Lit runtime and shared Material styles into each of them.
+type MaterialCore = typeof import('./material/core');
+
+let corePromise: Promise<MaterialCore> | undefined;
 let dialogPromise: Promise<unknown> | undefined;
 let linearProgressPromise: Promise<unknown> | undefined;
+let tabsPromise: Promise<unknown> | undefined;
+let inputsPromise: Promise<unknown> | undefined;
+let chipsPromise: Promise<unknown> | undefined;
+let menuPromise: Promise<unknown> | undefined;
+
+export function loadMaterialCore() {
+  return corePromise ??= import('./material/core');
+}
 
 export function loadMaterialDialog() {
-  return dialogPromise ??= import('@material/web/dialog/dialog.js');
+  return dialogPromise ??= loadMaterialCore().then((core) => core.loadDialog());
 }
 
 export function loadMaterialOverview() {
-  return linearProgressPromise ??= import('@material/web/progress/linear-progress.js');
+  return linearProgressPromise ??= loadMaterialCore().then((core) => core.loadLinearProgress());
 }
 
 export function loadMaterialTour() {
@@ -20,18 +32,11 @@ export function loadMaterialTour() {
 }
 
 export function loadMaterialTabs() {
-  return tabsPromise ??= Promise.all([
-    import('@material/web/tabs/primary-tab.js'),
-    import('@material/web/tabs/tabs.js'),
-  ]);
+  return tabsPromise ??= loadMaterialCore().then((core) => core.loadTabs());
 }
 
 export function loadMaterialInputs() {
-  return inputsPromise ??= Promise.all([
-    import('@material/web/select/outlined-select.js'),
-    import('@material/web/select/select-option.js'),
-    import('@material/web/textfield/outlined-text-field.js'),
-  ]);
+  return inputsPromise ??= loadMaterialCore().then((core) => core.loadInputs());
 }
 
 export function loadMaterialRequests() {
@@ -45,8 +50,7 @@ export function loadMaterialRequests() {
 export function loadMaterialTasks() {
   return Promise.all([
     loadMaterialRequests(),
-    import('@material/web/chips/chip-set.js'),
-    import('@material/web/chips/filter-chip.js'),
+    chipsPromise ??= loadMaterialCore().then((core) => core.loadChips()),
     loadMaterialDialog(),
   ]);
 }
@@ -55,36 +59,17 @@ export function loadMaterialTaskDetail() {
   return loadMaterialInputs();
 }
 
-export function loadMaterialWorkspace() {
-  return Promise.all([
-    loadMaterialTasks(),
-    import('@material/web/menu/menu.js'),
-    import('@material/web/menu/menu-item.js'),
-  ]);
-}
-
 export function loadMaterialMenu() {
-  return Promise.all([
-    import('@material/web/menu/menu.js'),
-    import('@material/web/menu/menu-item.js'),
-  ]);
+  return menuPromise ??= loadMaterialCore().then((core) => core.loadMenu());
 }
 
+export function loadMaterialWorkspace() {
+  return Promise.all([loadMaterialTasks(), loadMaterialMenu()]);
+}
 
 export function MaterialWebLoader() {
   useEffect(() => {
-    void Promise.all([
-      import('@material/web/button/filled-button.js'),
-      import('@material/web/button/filled-tonal-button.js'),
-      import('@material/web/button/outlined-button.js'),
-      import('@material/web/button/text-button.js'),
-      import('@material/web/divider/divider.js'),
-      import('@material/web/focus/md-focus-ring.js'),
-      import('@material/web/icon/icon.js'),
-      import('@material/web/iconbutton/icon-button.js'),
-      import('@material/web/progress/circular-progress.js'),
-      import('@material/web/ripple/ripple.js'),
-    ]);
+    void loadMaterialCore();
   }, []);
 
   return null;

@@ -68,7 +68,8 @@ export function PublicCopilot() {
             try { await navigator.clipboard.writeText(turn.request_draft!); setCopied(true); }
             catch { setError('Could not copy the draft. Select and copy your message from the conversation.'); }
           }}>{copied ? 'Request draft copied' : 'Copy request draft'}</button>}
-          {turn.provider === 'unavailable' && <small className="public-copilot-provider">AI provider unavailable</small>}
+          {turn.provider === 'deterministic' && <small className="public-copilot-provider">Instant logic mode · available without AI credits</small>}
+          {turn.provider === 'groq' && <small className="public-copilot-provider">Groq free-tier AI</small>}
         </article>)}
         {busy && <p className="public-copilot-wait" role="status">Copilot is preparing a response…</p>}
       </div>

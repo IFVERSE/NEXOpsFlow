@@ -1,11 +1,12 @@
 import { redirect } from 'next/navigation';
-import dynamic from 'next/dynamic';
 import { cookies } from 'next/headers';
 import { AppShell } from '@/components/studio/app-shell';
 import { loadTasks } from '@/components/studio/lib/actions';
 import { access as reviewAccess } from '../(platform)/seo-review/data';
 import { canReviewSeo, canUseSettings, platformSession } from '@/lib/platform-access';
-const PublicLanding = dynamic(() => import('./landing').then((module) => module.PublicLanding));
+// A Server Component: next/dynamic would not split it and would add its client
+// runtime to the studio entry, so it is imported directly.
+import { PublicLanding } from './landing';
 
 export const metadata = {
   title: 'NEXOpsFlow | From request to verified outcome',

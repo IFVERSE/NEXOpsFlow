@@ -9,6 +9,7 @@ import type { TaskList } from './lib/task-types';
 import type { NavKey } from '@/components/studio/lib/workspace-data';
 import type { Command } from './command-palette';
 import { ThemeToggle } from './theme-toggle';
+import { KnowledgeView } from './views/knowledge-view';
 import { Toaster } from './toaster';
 import { Banner, PageHeader } from './ui';
 import { MaterialWebLoader } from './material-web-loader';
@@ -39,11 +40,10 @@ const TasksView = lazy(() => import('./views/tasks-view').then((module) => ({ de
 const TaskDetail = lazy(() => import('./views/task-detail').then((module) => ({ default: module.TaskDetail })));
 const DeliverablesView = lazy(() => import('./views/deliverables-view').then((module) => ({ default: module.DeliverablesView })));
 const PerformanceView = lazy(() => import('./views/performance-view').then((module) => ({ default: module.PerformanceView })));
-const KnowledgeView = lazy(() => import('./views/knowledge-view').then((module) => ({ default: module.KnowledgeView })));
 
-function NavLink({ href, icon, label, active, onNavigate, onPrefetch, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; onPrefetch?: () => void; title?: string }) {
+function NavLink({ href, icon, label, active, onNavigate, title }: { href: string; icon: string; label: string; active: boolean; onNavigate?: () => void; title?: string }) {
   return (
-    <a className="nav-item" aria-label={label} aria-description={title} href={href} aria-current={active ? 'page' : undefined} onClick={onNavigate} onMouseEnter={onPrefetch} onFocus={onPrefetch} title={label}>
+    <a className="nav-item" aria-label={label} aria-description={title} href={href} aria-current={active ? 'page' : undefined} onClick={onNavigate} title={label}>
       <md-ripple />
       <md-focus-ring />
       <md-icon aria-hidden="true">{icon}</md-icon>
@@ -223,7 +223,10 @@ function Shell({ access }: { access: Access }) {
       <a
         className="skip-link md-typescale-label-large"
         href="#main-content"
-        onClick={() => main.current?.focus()}
+        onClick={(event) => {
+          event.preventDefault();
+          main.current?.focus();
+        }}
       >
         Skip to content
       </a>
@@ -242,7 +245,7 @@ function Shell({ access }: { access: Access }) {
           <ul className="nav-list">
             {navigation.slice(0, 5).map((item) => (
               <li key={item.key}>
-                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} onPrefetch={item.key === 'knowledge' ? () => { void import('./views/knowledge-view'); } : undefined} />
+                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
               </li>
             ))}
           </ul>
@@ -250,7 +253,7 @@ function Shell({ access }: { access: Access }) {
           <ul className="nav-list">
             {navigation.slice(5).map((item) => (
               <li key={item.key}>
-                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} onPrefetch={item.key === 'knowledge' ? () => { void import('./views/knowledge-view'); } : undefined} />
+                <NavLink href={item.href} icon={item.icon} label={item.label} title={item.purpose} active={active === item.key} onNavigate={closeDrawer} />
               </li>
             ))}
           </ul>

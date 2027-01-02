@@ -6,28 +6,10 @@ import { useStore } from '@/components/studio/lib/store';
 import { statusLabels, statuses, workspaces } from '@/components/studio/lib/workspace-data';
 import type { Status } from '@/components/studio/lib/workspace-data';
 import { EmptyState, PageHeader } from '../ui';
+import { RequestCentre } from './request-centre';
 
 const NewTaskDialog = lazy(() => import('../new-task-dialog').then((module) => ({ default: module.NewTaskDialog })));
 const TaskList = lazy(() => import('../task-list').then((module) => ({ default: module.TaskList })));
-const RequestCentre = lazy(() => import('./request-centre').then((module) => ({ default: module.RequestCentre })));
-const RequestCentreLoading = () => (
-  <div className="request-centre request-centre-loading" role="status" aria-label="Loading Request Centre">
-    <p className="sr-only">Loading Request Centre…</p>
-    <section className="card form-stack request-loading-form" aria-hidden="true">
-      <div className="request-loading-block request-loading-heading" />
-      <div className="request-loading-block request-loading-copy" />
-      <div className="request-loading-block request-loading-field" />
-      <div className="request-loading-block request-loading-field" />
-      <div className="request-loading-block request-loading-field" />
-      <div className="request-loading-block request-loading-button" />
-    </section>
-    <section className="card request-loading-history" aria-hidden="true">
-      <div className="request-loading-block request-loading-heading" />
-      <div className="request-loading-block request-loading-copy" />
-    </section>
-  </div>
-);
-
 export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?: boolean }) {
   const { tasks, assignedWorkspace } = useStore();
   const [filter, setFilter] = useState<Status | 'All'>('All');
@@ -63,7 +45,7 @@ export function TasksView({ tab, create }: { tab: 'tasks' | 'requests'; create?:
       </div>
 
       {tab === 'requests' ? (
-        <Suspense fallback={<RequestCentreLoading />}><RequestCentre /></Suspense>
+        <RequestCentre />
       ) : (
         <div className="stack" role="tabpanel" aria-label="Tasks">
           <md-chip-set aria-label="Filter tasks by status">

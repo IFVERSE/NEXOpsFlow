@@ -128,7 +128,22 @@
 .pipeline-action { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding-top: 12px; border-top: 1px solid var(--md-sys-color-outline-variant); }
 .pipeline-action p { margin-top: 3px; }
 .pipeline-error { color: var(--md-sys-color-error); overflow-wrap: anywhere; }
+
 .pipeline-updated { text-align: right; }
+.pipeline-loading { display: grid; gap: 10px; }
+.pipeline-status-placeholder { grid-template-columns: 1fr; align-content: center; gap: 8px; min-height: 68px; }
+.pipeline-placeholder-number, .pipeline-placeholder-label, .pipeline-loading-row, .pipeline-placeholder-updated span {
+  display: block;
+  border-radius: 7px;
+  background: var(--md-sys-color-surface-container-high);
+}
+.pipeline-placeholder-number { width: 34px; height: 18px; }
+.pipeline-placeholder-label { width: 62px; height: 10px; }
+.pipeline-loading-runs { display: grid; gap: 3px; }
+.pipeline-loading-row { height: 44px; border-bottom: 1px solid var(--md-sys-color-outline-variant); }
+.pipeline-placeholder-updated { display: flex; justify-content: flex-end; margin: 0; }
+.pipeline-placeholder-updated span { width: 92px; height: 10px; }
+
 @keyframes command-pulse { 50% { opacity: .4; } }
 .sound-settings .section-title { margin-bottom: 0; }
 .sound-switch, .sound-categories label, .sound-volume {
@@ -253,6 +268,10 @@
   .stat-card span:last-child { font-size: .72rem; line-height: 1.2; }
   .card { padding: 17px; }
   .pipeline-statuses { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pipeline-data-region { min-height: 330px; }
+  /* Keep the hero CTA stack stable while Material custom elements upgrade. */
+  .hero .button-row { display: grid; grid-template-columns: minmax(0, 1fr); }
+  .hero .button-row > :is(md-filled-button, md-outlined-button) { width: 100%; height: 40px; min-height: 40px; }
   .pipeline-action { align-items: flex-start; flex-direction: column; }
 }
 @media (prefers-reduced-motion: no-preference) {

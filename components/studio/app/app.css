@@ -1,5 +1,29 @@
 
 
+/* Keep icon hosts dimensionally stable before and after Material Web upgrades. */
+md-icon {
+  display: inline-flex;
+  flex: 0 0 24px;
+  inline-size: 24px;
+  block-size: 24px;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Reserve Material button host geometry before custom-element registration. */
+md-filled-button,
+md-filled-tonal-button,
+md-outlined-button,
+md-text-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+}
+
 .app {
   min-height: 100dvh;
   display: grid;

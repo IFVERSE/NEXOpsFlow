@@ -1,6 +1,5 @@
-import Link from 'next/link';
 import { ThemeSwitcher } from '@/components/ui/theme-switcher';
-import { PublicLandingFeatures } from '@/components/landing/public-landing-features';
+import { LazyPublicBrandLink, LazyPublicLandingFeatures } from './landing-client';
 import defaultProduct from '@/backend/intelligence/nexops/default_product.json';
 
 const capabilities = [
@@ -12,13 +11,13 @@ const capabilities = [
 export function PublicLanding() {
   return <main className="public-landing">
     <header className="public-nav">
-      <Link href="/" className="public-brand" aria-label="NEXOpsFlow home">
+      <LazyPublicBrandLink>
         <img src="/assets/logo.svg" alt="" width="34" height="34" />
         <span>NEXOps<span>Flow</span></span>
-      </Link>
+      </LazyPublicBrandLink>
       <nav aria-label="Appearance"><ThemeSwitcher /></nav>
     </header>
-    <PublicLandingFeatures defaultUrl={defaultProduct.default_scan_url} />
+    <LazyPublicLandingFeatures defaultUrl={defaultProduct.default_scan_url} />
     <section className="public-capabilities" aria-label="How NEXOpsFlow works">
       {capabilities.map((item, i) => <details className="public-capability" key={item.title} open={i === 0}>
         <summary><span className="material-symbols-outlined">{item.icon}</span><span className="public-capability-label"><small>0{i + 1} / PROCESS</small><strong>{item.title}</strong></span><span className="public-expand" aria-hidden="true">+</span></summary>
