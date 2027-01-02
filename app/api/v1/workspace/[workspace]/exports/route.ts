@@ -94,7 +94,9 @@ export async function POST(request: Request, context: { params: Promise<{ worksp
     fields = dataset === 'workspace' ? [...fields, ...FILE_FIELDS] : [...FILE_FIELDS];
   }
 
-  fields = [...new Set(fields)];\n\n  const generatedAt = new Date().toISOString();
+  fields = [...new Set(fields)];
+
+  const generatedAt = new Date().toISOString();
   const exported = createWorkspaceExport({
     dataset, records, fields, generatedAt, totalRecords, truncated, format,
   });

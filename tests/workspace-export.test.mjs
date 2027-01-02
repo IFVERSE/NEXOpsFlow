@@ -17,7 +17,7 @@ const sample = {
   truncated: false,
 };
 
-const text = (format) => new TextDecoder().decode(createWorkspaceExport({ ...sample, format }).bytes);
+const text = (format) => strFromU8(createWorkspaceExport({ ...sample, format }).bytes);
 
 test('workspace export exposes only the formats supported by private storage', () => {
   assert.deepEqual(WORKSPACE_EXPORT_FORMATS, [
@@ -34,7 +34,7 @@ test('CSV export quotes delimiters, quotes and embedded newlines', () => {
 
 test('CSV export neutralizes spreadsheet formula cells', () => {
   const unsafe = { ...sample, records: [{ value: '=HYPERLINK("https://example.test","open")' }], fields: ['value'] };
-  const output = new TextDecoder().decode(createWorkspaceExport({ ...unsafe, format: 'csv' }).bytes);
+  const output = strFromU8(createWorkspaceExport({ ...unsafe, format: 'csv' }).bytes);
   assert.ok(output.includes("'=HYPERLINK"));
 });
 
@@ -44,7 +44,7 @@ test('CSV export protects leading whitespace formulas without rewriting negative
     records: [{ formula: '\t=1+1', negative: -42 }],
     fields: ['formula', 'negative'],
   };
-  const output = new TextDecoder().decode(createWorkspaceExport({ ...unsafe, format: 'csv' }).bytes);
+  const output = strFromU8(createWorkspaceExport({ ...unsafe, format: 'csv' }).bytes);
   assert.ok(output.includes("\"'\t=1+1\""));
   assert.ok(output.includes('"-42"'));
 });
@@ -70,7 +70,7 @@ test('HTML and XML outputs escape untrusted record content', () => {
 });
 
 test('Markdown, text and YAML exports contain the selected data', () => {
-  assert.ok(text('md').includes('R&D, "next"'));
+  assert.ok(text('md').includes('R&amp;D, "next"'));
   assert.ok(text('txt').includes('status: approved'));
   assert.ok(text('yaml').includes('record_count: 1'));
   assert.ok(text('yaml').includes('"R&D, \\"next\\""'));
@@ -89,9 +89,9 @@ test('ZIP export is a valid archive containing CSV, JSON and a manifest', () => 
 
 test('empty exports preserve metadata and CSV headers', () => {
   const empty = { ...sample, records: [], totalRecords: 0 };
-  const csv = new TextDecoder().decode(createWorkspaceExport({ ...empty, format: 'csv' }).bytes);
+  const csv = strFromU8(createWorkspaceExport({ ...empty, format: 'csv' }).bytes);
   assert.equal(csv, '"id","title","body","status"\r\n');
-  const json = JSON.parse(new TextDecoder().decode(createWorkspaceExport({ ...empty, format: 'json' }).bytes));
+  const json = JSON.parse(strFromU8(createWorkspaceExport({ ...empty, format: 'json' }).bytes));
   assert.equal(json.meta.record_count, 0);
   assert.deepEqual(json.records, []);
 });
