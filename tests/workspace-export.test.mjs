@@ -38,6 +38,17 @@ test('CSV export neutralizes spreadsheet formula cells', () => {
   assert.ok(output.includes("'=HYPERLINK"));
 });
 
+test('CSV export protects leading whitespace formulas without rewriting negative numbers', () => {
+  const unsafe = {
+    ...sample,
+    records: [{ formula: '\t=1+1', negative: -42 }],
+    fields: ['formula', 'negative'],
+  };
+  const output = new TextDecoder().decode(createWorkspaceExport({ ...unsafe, format: 'csv' }).bytes);
+  assert.ok(output.includes("\"'\t=1+1\""));
+  assert.ok(output.includes('"-42"'));
+});
+
 test('JSON export retains metadata and records', () => {
   const output = JSON.parse(text('json'));
   assert.equal(output.meta.dataset, 'deliverables');
