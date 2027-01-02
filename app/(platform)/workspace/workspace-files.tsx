@@ -23,8 +23,11 @@ export function WorkspaceFiles({ workspace, userId, role }: { workspace: string;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
+  const [exportDataset, setExportDataset] = useState('workspace');
+  const [exportFormat, setExportFormat] = useState('csv');
 
   const endpoint = `/api/v1/workspace/${encodeURIComponent(workspace)}/files`;
+  const exportEndpoint = `/api/v1/workspace/${encodeURIComponent(workspace)}/exports`;
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -63,6 +66,25 @@ export function WorkspaceFiles({ workspace, userId, role }: { workspace: string;
     } finally { setBusy(false); }
   }
 
+  async function createExport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (busy) return;
+    setBusy(true); setError(''); setNotice('');
+    try {
+      const response = await fetch(exportEndpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ dataset: exportDataset, format: exportFormat }),
+      });
+      const body = await response.json();
+      if (!response.ok) throw new Error(body.error || 'Export could not be created.');
+      setNotice(`Created ${body.file?.file_name || 'export file'}. It is saved below in private workspace storage.`);
+      await refresh();
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Export could not be created.');
+    } finally { setBusy(false); }
+  }
+
   async function remove(file: WorkspaceFile) {
     if (busy || !window.confirm(`Delete "${file.file_name}" from this workspace?`)) return;
     setBusy(true); setError(''); setNotice('');
@@ -93,6 +115,35 @@ export function WorkspaceFiles({ workspace, userId, role }: { workspace: string;
       </label>
       <button className="btn" disabled={busy}>{busy ? 'Working…' : 'Upload privately'}</button>
     </form>
+    <div className="mt-5">
+      <h4 className="font-semibold">Generate a downloadable export</h4>
+      <p className="text-sm opacity-70">Choose workspace data and a format. Generated exports are saved here and use the same private download controls as uploaded files.</p>
+      <form className="mt-3 flex flex-wrap items-end gap-3" onSubmit={createExport}>
+        <label className="min-w-0 flex-1">Data to export
+          <select className="mt-1 block w-full" value={exportDataset} onChange={(event) => setExportDataset(event.target.value)}>
+            <option value="workspace">Workspace overview — tasks, deliverables and file index</option>
+            <option value="tasks">My assigned tasks</option>
+            <option value="deliverables">Workspace deliverables</option>
+            <option value="files">Workspace file index</option>
+          </select>
+        </label>
+        <label>File format
+          <select className="mt-1 block w-full" value={exportFormat} onChange={(event) => setExportFormat(event.target.value)}>
+            <option value="csv">CSV — Excel and spreadsheets</option>
+            <option value="json">JSON — structured data</option>
+            <option value="jsonl">JSONL — line-delimited data</option>
+            <option value="md">Markdown</option>
+            <option value="html">HTML — browser view</option>
+            <option value="txt">Plain text</option>
+            <option value="xml">XML</option>
+            <option value="yaml">YAML</option>
+            <option value="zip">ZIP — CSV + JSON + manifest</option>
+          </select>
+        </label>
+        <button className="btn" disabled={busy}>{busy ? 'Working…' : 'Generate export'}</button>
+      </form>
+      <p className="mt-2 text-xs opacity-70">Exports include records visible to your workspace account. Task exports include tasks assigned to you. Each file is limited to 20 MiB; large exports report when the record cap is reached.</p>
+    </div>
     {error && <p className="mt-3" role="alert">{error}</p>}
     {notice && <p className="mt-3" role="status">{notice}</p>}
     {loading ? <p className="mt-4">Loading files…</p> : files.length ? <ul className="workspace-records mt-4">
@@ -106,6 +157,6 @@ export function WorkspaceFiles({ workspace, userId, role }: { workspace: string;
           {(file.owner_id === userId || role === 'admin') && <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void remove(file)}>Delete</button>}
         </div>
       </li>)}
-    </ul> : <p className="mt-4">No files have been uploaded to this workspace yet.</p>}
+    </ul> : <p className="mt-4">No files have been uploaded or generated in this workspace yet.</p>}
   </section>;
 }
