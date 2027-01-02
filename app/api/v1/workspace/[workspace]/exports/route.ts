@@ -27,7 +27,11 @@ export async function POST(request: Request, context: { params: Promise<{ worksp
   const access = await workspaceFileAccess(workspace);
   if ('error' in access) return access.error;
 
-  const payload: unknown = await request.json().catch(() => null);
+  let rawBody: string;
+  try { rawBody = await request.text(); } catch { return fail('Choose a dataset and file format.', 400); }
+  if (rawBody.length > 4096) return fail('Export request is too large.', 413);
+  let payload: unknown;
+  try { payload = JSON.parse(rawBody); } catch { payload = null; }
   if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
     return fail('Choose a dataset and file format.', 400);
   }
@@ -52,7 +56,7 @@ export async function POST(request: Request, context: { params: Promise<{ worksp
       .select('id,title,description,status,status_revision,status_before_completion,due_at', { count: 'exact' })
       .eq('workspace_id', workspace)
       .eq('assigned_to', access.userId)
-      .order('due_at', { ascending: true })
+      .order('due_at', { ascending: true }).order('id', { ascending: true })
       .limit(MAX_RECORDS);
     if (result.error) return fail('Workspace tasks could not be exported.', 503);
     const rows = result.data ?? [];
@@ -66,7 +70,7 @@ export async function POST(request: Request, context: { params: Promise<{ worksp
     const result = await access.supabase.from('deliverables')
       .select('id,title,body,status,created_at', { count: 'exact' })
       .eq('workspace_id', workspace)
-      .order('created_at', { ascending: false })
+      .order('created_at', { ascending: false }).order('id', { ascending: true })
       .limit(MAX_RECORDS);
     if (result.error) return fail('Workspace deliverables could not be exported.', 503);
     const rows = result.data ?? [];
