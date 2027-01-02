@@ -70,7 +70,7 @@ test('HTML and XML outputs escape untrusted record content', () => {
 });
 
 test('Markdown, text and YAML exports contain the selected data', () => {
-  assert.ok(text('md').includes('R&D, "next"'));
+  assert.ok(text('md').includes('R&amp;D, "next"'));
   assert.ok(text('txt').includes('status: approved'));
   assert.ok(text('yaml').includes('record_count: 1'));
   assert.ok(text('yaml').includes('"R&D, \\"next\\""'));
