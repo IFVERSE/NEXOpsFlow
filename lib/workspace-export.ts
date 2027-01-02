@@ -37,7 +37,8 @@ const valueText = (value: unknown): string => {
 
 const csvCell = (value: unknown): string => {
   const text = valueText(value);
-  const safe = /^[\t\r\n ]*[=+\-@]/.test(text) ? "'" + text : text;
+  const formulaLike = typeof value === 'string' && /^[\uFEFF\t\r\n ]*[=+\-@]/.test(value);
+  const safe = formulaLike ? "'" + text : text;
   return '"' + safe.replace(/"/g, '""') + '"';
 };
 const htmlEscape = (value: unknown): string => valueText(value)
