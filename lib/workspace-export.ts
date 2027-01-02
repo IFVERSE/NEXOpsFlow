@@ -66,7 +66,7 @@ function toMarkdown(input: WorkspaceExportInput): string {
   lines.push('| ' + fields.map((field) => field.replace(/\|/g, '\\|')).join(' | ') + ' |');
   lines.push('| ' + fields.map(() => '---').join(' | ') + ' |');
   for (const record of records) {
-    lines.push('| ' + fields.map((field) => valueText(record[field]).replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')).join(' | ') + ' |');
+    lines.push('| ' + fields.map((field) => valueText(record[field]).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\|/g, '\\|').replace(/\r?\n/g, '<br>')).join(' | ') + ' |');
   }
   return lines.join('\n') + '\n';
 }
@@ -196,6 +196,7 @@ export function createWorkspaceExport(input: WorkspaceExportInput): {
         }, null, 2) + '\n'),
       });
       break;
+    default: throw new Error('Unsupported export format.');
   }
   const bytes = content instanceof Uint8Array ? content : strToU8(content);
   return { bytes, mimeType: WORKSPACE_EXPORT_MIME_TYPES[input.format], extension: input.format };
