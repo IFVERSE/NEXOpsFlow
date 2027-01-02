@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 class LLM:
     def __init__(self):
         requested = os.getenv("LLM_PROVIDER", "").strip().lower()
-        groq = os.getenv("GROQ_API_KEY")
+        groq = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY")
         xai = os.getenv("XAI_API_KEY")
         if not requested:
             # Credentials alone never enable metered external requests. Hosted
