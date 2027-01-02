@@ -174,7 +174,7 @@ export function createWorkspaceExport(input: WorkspaceExportInput): {
   const json = toJson(input);
   const csv = toCsv(input.records, input.fields);
   const markdown = toMarkdown(input);
-  let content: string | Uint8Array = '';
+  let content: string | Uint8Array;
   switch (input.format) {
     case 'csv': content = csv; break;
     case 'json': content = json; break;
