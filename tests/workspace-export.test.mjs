@@ -32,6 +32,12 @@ test('CSV export quotes delimiters, quotes and embedded newlines', () => {
   assert.ok(output.includes('<script>alert(1)</script>\nApproved result'));
 });
 
+test('CSV export neutralizes spreadsheet formula cells', () => {
+  const unsafe = { ...sample, records: [{ value: '=HYPERLINK("https://example.test","open")' }], fields: ['value'] };
+  const output = new TextDecoder().decode(createWorkspaceExport({ ...unsafe, format: 'csv' }).bytes);
+  assert.ok(output.includes("'=HYPERLINK"));
+});
+
 test('JSON export retains metadata and records', () => {
   const output = JSON.parse(text('json'));
   assert.equal(output.meta.dataset, 'deliverables');
