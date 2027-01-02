@@ -11,6 +11,21 @@ const roboto = localFont({
   display: 'optional',
   variable: '--font-roboto',
 });
+
+// Keep Inter scoped to the public Copilot so chat content is consistent and readable
+// without changing the typography used by the signed-in Studio workspace.
+const copilotInter = localFont({
+  src: [
+    { path: '../../public/assets/fonts/inter-latin-400-normal.woff2', weight: '400', style: 'normal' },
+    { path: '../../public/assets/fonts/inter-latin-500-normal.woff2', weight: '500', style: 'normal' },
+    { path: '../../public/assets/fonts/inter-latin-600-normal.woff2', weight: '600', style: 'normal' },
+    { path: '../../public/assets/fonts/inter-latin-700-normal.woff2', weight: '700', style: 'normal' },
+    { path: '../../public/assets/fonts/inter-latin-800-normal.woff2', weight: '800', style: 'normal' },
+  ],
+  display: 'swap',
+  preload: false,
+  variable: '--font-copilot-inter',
+});
 import 'material-symbols/outlined.css';
 import '@/components/studio/app/globals.css';
 import '@/components/studio/app/app.css';
@@ -26,7 +41,7 @@ export const metadata = {
 export const viewport = { viewportFit: 'cover' };
 
 export default function StudioLayout({ children }: { children: ReactNode }) {
-  return <html lang="en" className={roboto.variable} suppressHydrationWarning>
+  return <html lang="en" className={`${roboto.variable} ${copilotInter.variable}`} suppressHydrationWarning>
     <body><AppProviders>{children}</AppProviders></body>
   </html>;
 }
