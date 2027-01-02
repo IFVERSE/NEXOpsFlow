@@ -172,7 +172,7 @@ def test_public_copilot_invalid_json_and_url_return_safe_quick_check_results(mon
     assert invalid_url["quick_check"]["valid"] is False
 
 
-def test_public_copilot_timeout_returns_retryable_unavailable(monkeypatch):
+def test_public_copilot_timeout_returns_deterministic_fallback(monkeypatch):
     request = Request({"type": "http", "method": "POST", "path": "/copilot/public/chat",
                        "headers": [], "client": ("127.0.0.1", 1234), "server": ("test", 80),
                        "scheme": "http", "query_string": b"", "root_path": ""})
@@ -184,8 +184,8 @@ def test_public_copilot_timeout_returns_retryable_unavailable(monkeypatch):
     monkeypatch.setattr(api.public_copilot_limiter, "allow", lambda _client: True)
     monkeypatch.setattr(api, "PublicCopilot", TimedOut)
     result = asyncio.run(api.public_copilot_chat(api.PublicCopilotMessage(message="Explain"), request))
-    assert result["provider"] == "unavailable"
-    assert "timed out" in result["reply"]
+    assert result["provider"] == "deterministic"
+    assert "NEXOpsFlow" in result["reply"]
 
 
 def test_public_copilot_endpoint_is_anonymous_and_reaches_safe_check(monkeypatch):

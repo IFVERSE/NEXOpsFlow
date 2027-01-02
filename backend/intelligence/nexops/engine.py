@@ -1,5 +1,6 @@
 """Facade used by the API, CLI and tests: classify -> plan -> orchestrate -> converse."""
 from __future__ import annotations
+import asyncio
 import re
 import datetime as dt, os
 from urllib.parse import urlsplit
@@ -267,16 +268,18 @@ class Engine:
                 elif t["status"] == "failed":
                     waiting.append(f"Blocked at {t['title']}: {t['error']}")
         facts = {"requests": [{"text": r["text"], "status": r["status"]} for r in requests[-10:]], "needs_you": waiting}
-        reply = await self.llm.complete("You are the NEXOpsFlow assistant. Answer briefly from the given facts.",
-                                        {"question": message, "facts": facts})
-        if not reply:
+        used_provider = "deterministic"
+        try:
+            reply = await asyncio.wait_for(
+                self.llm.complete("You are the NEXOpsFlow assistant. Answer briefly from the given facts.",
+                                  {"question": message, "facts": facts}), timeout=9
+            )
+            if isinstance(reply, str) and reply.strip():
+                used_provider = self.llm.provider
+        except Exception:
+            reply = None
+        if not isinstance(reply, str) or not reply.strip():
             found = [d for r in requests for d in self.store.list("deliverable", r["id"]) if d["kind"] == "findings"]
-            if found and re.search(r"find|issue|problem|fix|seo", m):
-                top = found[-1]["content"]["findings"][:3]
-                reply = "Top issues:\n" + "\n".join(f"• {f['code']} ({f['severity']}, {len(f['urls'])} URL): {f['recommendation']}" for f in top)
-            elif waiting:
-                reply = "Waiting on you:\n" + "\n".join(f"• {w}" for w in waiting[:8])
-            else:
-                reply = ("Nothing needs you right now. " if requests else "No requests yet. ") + \
-                        "Try: 'audit https://yoursite.com' or 'write a content brief'."
-        return {"reply": reply, "request_id": request_id}
+            from copilot import deterministic_workspace_answer
+            reply = deterministic_workspace_answer(message, requests, waiting, found)
+        return {"reply": reply[:4000], "request_id": request_id, "provider": used_provider}

@@ -133,32 +133,45 @@ export function OverviewView({ onTour }: { onTour: () => void }) {
           {operations?.source === 'local_execution' ? 'Local development runs · refreshes every 15 seconds' : 'Organization request records · refreshes every 15 seconds'}
           {operations && ` · latest ${operations.requests.length} records`}
         </p>
-        {operationsError && <div role="alert" className="pipeline-error"><span>{operationsError}</span>
-          <md-text-button onclick={() => setRefreshKey(value => value + 1)}>Retry</md-text-button></div>}
-        {!operations && !operationsError && <p role="status" className="md-typescale-body-medium muted">{connected ? 'Loading recorded runs…' : 'Connect a workspace to load live operations.'}</p>}
-        {operations && <>
-          <div className="pipeline-statuses" aria-label="Request run status counts">
-            {([
-              ['queued', 'Queued', 'hourglass_empty'], ['running', 'Running', 'autorenew'],
-              ['succeeded', 'Completed', 'task_alt'], ['failed', 'Failed', 'error'],
-            ] as const).map(([status, label, icon]) => {
-              const count = operations.requests.filter(item => item.run.status === status).length;
-              return <div className={'pipeline-status status-' + status} key={status}>
-                <md-icon aria-hidden="true">{icon}</md-icon><strong>{count}</strong><span>{label}</span>
-              </div>;
-            })}
-          </div>
-          {operations.requests.length ? <ul className="pipeline-runs" aria-label="Latest workflow runs">
-            {operations.requests.slice(0, 3).map(item => <li key={item.id}>
-              <span className={'run-indicator run-' + item.run.status} aria-hidden="true" />
-              <span><strong>{item.title}</strong><small>{item.run.steps.length} recorded steps · {new Date(item.createdAt).toLocaleString()}</small></span>
-              <span className="md-typescale-label-medium">{item.run.status}</span>
-            </li>)}
-          </ul> : <EmptyState icon="account_tree" title="No recorded runs yet">Submit a request to see its real queue and execution state here.</EmptyState>}
-          <p className="pipeline-updated md-typescale-body-small muted" aria-live="polite">
-            {refreshing ? 'Refreshing…' : updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for data'}
-          </p>
-        </>}
+        <div className="pipeline-data-region" aria-busy={!operations && !operationsError}>
+          {operationsError && <div role="alert" className="pipeline-error"><span>{operationsError}</span>
+            <md-text-button onclick={() => setRefreshKey(value => value + 1)}>Retry</md-text-button></div>}
+          {!operations && !operationsError && <div className="pipeline-loading" role="status" aria-label="Loading recorded runs">
+            <span className="sr-only">Loading recorded runs…</span>
+            <div className="pipeline-statuses" aria-hidden="true">
+              {['queued', 'running', 'completed', 'failed'].map(status => <div className="pipeline-status pipeline-status-placeholder" key={status}>
+                <span className="pipeline-placeholder-number" /><span className="pipeline-placeholder-label" />
+              </div>)}
+            </div>
+            <div className="pipeline-loading-runs" aria-hidden="true">
+              {Array.from({ length: 3 }, (_, index) => <div className="pipeline-loading-row" key={index} />)}
+            </div>
+            <p className="pipeline-updated pipeline-placeholder-updated" aria-hidden="true"><span /></p>
+          </div>}
+          {operations && <>
+            <div className="pipeline-statuses" aria-label="Request run status counts">
+              {([
+                ['queued', 'Queued', 'hourglass_empty'], ['running', 'Running', 'autorenew'],
+                ['succeeded', 'Completed', 'task_alt'], ['failed', 'Failed', 'error'],
+              ] as const).map(([status, label, icon]) => {
+                const count = operations.requests.filter(item => item.run.status === status).length;
+                return <div className={'pipeline-status status-' + status} key={status}>
+                  <md-icon aria-hidden="true">{icon}</md-icon><strong>{count}</strong><span>{label}</span>
+                </div>;
+              })}
+            </div>
+            {operations.requests.length ? <ul className="pipeline-runs" aria-label="Latest workflow runs">
+              {operations.requests.slice(0, 3).map(item => <li key={item.id}>
+                <span className={'run-indicator run-' + item.run.status} aria-hidden="true" />
+                <span><strong>{item.title}</strong><small>{item.run.steps.length} recorded steps · {new Date(item.createdAt).toLocaleString()}</small></span>
+                <span className="md-typescale-label-medium">{item.run.status}</span>
+              </li>)}
+            </ul> : <EmptyState icon="account_tree" title="No recorded runs yet">Submit a request to see its real queue and execution state here.</EmptyState>}
+            <p className="pipeline-updated md-typescale-body-small muted" aria-live="polite">
+              {refreshing ? 'Refreshing…' : updatedAt ? 'Updated ' + new Date(updatedAt).toLocaleTimeString() : 'Waiting for data'}
+            </p>
+          </>}
+        </div>
         <div className="pipeline-action">
           <div><strong>What should NEXOpsFlow handle?</strong><p className="md-typescale-body-small muted">Continue in the existing authenticated request flow.</p></div>
           <md-filled-tonal-button onclick={() => navigate('requests')}><md-icon slot="icon">add_task</md-icon>Start a request</md-filled-tonal-button>

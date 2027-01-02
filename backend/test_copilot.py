@@ -2,7 +2,8 @@ import asyncio
 
 import pytest
 
-from copilot import PublicCopilot, PublicRateLimiter, validate_json, validate_url_syntax
+from copilot import (PublicCopilot, PublicRateLimiter, deterministic_public_answer,
+                     deterministic_workspace_answer, validate_json, validate_url_syntax)
 from intelligence.nexops.llm import LLM
 
 
@@ -45,17 +46,49 @@ def test_public_chat_rejects_credential_like_input_before_provider():
     assert provider.calls == []
 
 
-def test_public_chat_fails_closed_when_provider_is_disabled_or_empty():
+def test_public_chat_falls_back_when_provider_is_disabled_or_empty():
     class Disabled:
-        provider = "groq"
+        provider = "disabled"
         enabled = False
 
     disabled = asyncio.run(PublicCopilot(Disabled()).answer("Explain approvals."))
     empty = asyncio.run(PublicCopilot(FakeGroq("")).answer("Explain approvals."))
-    assert disabled["provider"] == "unavailable"
-    assert "temporarily unavailable" in disabled["reply"]
-    assert empty["provider"] == "unavailable"
-    assert "could not reach" in empty["reply"]
+    assert disabled["provider"] == "deterministic"
+    assert empty["provider"] == "deterministic"
+    assert "required workspace permission" in disabled["reply"]
+    assert "required workspace permission" in empty["reply"]
+
+
+def test_public_chat_falls_back_after_provider_exception():
+    class BrokenProvider:
+        provider = "groq"
+        enabled = True
+
+        async def complete(self, *_args):
+            raise RuntimeError("provider unavailable")
+
+    result = asyncio.run(PublicCopilot(BrokenProvider()).answer("How do approvals work?"))
+    assert result["provider"] == "deterministic"
+    assert "required workspace permission" in result["reply"]
+
+
+def test_public_chat_fallback_handles_greetings_workflows_and_workspace_actions():
+    hello = deterministic_public_answer("Hello")
+    workflow = deterministic_public_answer("Explain the workflow lifecycle")
+    create = deterministic_public_answer("Please create a website audit")
+    assert hello["provider"] == workflow["provider"] == create["provider"] == "deterministic"
+    assert "NEXOpsFlow Copilot" in hello["reply"]
+    assert "human approvals" in workflow["reply"]
+    assert create["requires_auth"] is True
+
+
+def test_workspace_chat_fallback_uses_only_supplied_workspace_facts():
+    requests = [{"id": "req-1", "text": "Audit example.com", "status": "needs_input"}]
+    waiting = ["Answer: Which pages are in scope?", "Approve or reject: Publish metadata"]
+    reply = deterministic_workspace_answer("What needs my attention?", requests, waiting, [])
+    assert "Which pages are in scope?" in reply
+    assert "Publish metadata" in reply
+    assert "req-1" not in reply
 
 
 def test_groq_can_run_only_in_explicit_free_tier_mode_without_paid_opt_in(monkeypatch):

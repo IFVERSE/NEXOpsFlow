@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { Operation, Operations, Priority, Submission } from '@/app/operations-contract';
 import { useStore } from '@/components/studio/lib/store';
 import { Banner, EmptyState, SectionTitle } from '../ui';
-import { playUiSound } from '@/components/studio/lib/sound';
 
 const endpoint = '/api/v1/operations';
 const runLabels = { queued: 'Queued', running: 'Running', succeeded: 'Completed', failed: 'Failed' } as const;
@@ -68,9 +67,10 @@ export function RequestCentre() {
       const previous = previousStatuses.current.get(item.id);
       const current = item.run.status;
       if (previous && previous !== current) {
-        if (current === 'running') playUiSound('execution-started');
-        else if (current === 'succeeded') playUiSound('execution-completed');
-        else if (current === 'failed') playUiSound('execution-failed');
+        const category = current === 'running' ? 'execution-started'
+          : current === 'succeeded' ? 'execution-completed'
+          : current === 'failed' ? 'execution-failed' : null;
+        if (category) void import('@/components/studio/lib/sound').then(({ playUiSound }) => playUiSound(category));
       }
       previousStatuses.current.set(item.id, current);
     }

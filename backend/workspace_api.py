@@ -25,7 +25,8 @@ from intelligence.nexops.orchestrator import digest
 from intelligence.nexops.seo.optimizer import validate_candidate
 from intelligence.nexops.store import as_org
 from intelligence.search_service import app as search_analysis_app
-from copilot import PublicCopilot, PublicRateLimiter, validate_json, validate_url_syntax
+from copilot import (PublicCopilot, PublicRateLimiter, deterministic_public_answer,
+                     validate_json, validate_url_syntax)
 
 
 class Command(BaseModel):
@@ -211,8 +212,7 @@ async def public_copilot_chat(body: PublicCopilotMessage, request: Request):
     try:
         result = await asyncio.wait_for(PublicCopilot().answer(body.message), timeout=32)
     except TimeoutError:
-        result = {"reply": "The Copilot timed out. Please retry in a moment.",
-                  "provider": "unavailable", "requires_auth": False}
+        result = deterministic_public_answer(body.message)
     return result
 
 

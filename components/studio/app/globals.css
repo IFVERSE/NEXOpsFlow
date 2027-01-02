@@ -42,8 +42,8 @@
   --md-sys-color-surface-container-high: #e9e7ee;
   --md-sys-color-surface-container-highest: #e3e2e9;
 
-  --md-ref-typeface-brand: Roboto, system-ui, sans-serif;
-  --md-ref-typeface-plain: Roboto, system-ui, sans-serif;
+  --md-ref-typeface-brand: var(--font-roboto), system-ui, sans-serif;
+  --md-ref-typeface-plain: var(--font-roboto), system-ui, sans-serif;
 }
 
 .dark {
