@@ -157,6 +157,6 @@ export function WorkspaceFiles({ workspace, userId, role }: { workspace: string;
           {(file.owner_id === userId || role === 'admin') && <button className="btn btn-outline" type="button" disabled={busy} onClick={() => void remove(file)}>Delete</button>}
         </div>
       </li>)}
-    </ul> : <p className="mt-4">No files have been uploaded to this workspace yet.</p>}
+    </ul> : <p className="mt-4">No files have been uploaded or generated in this workspace yet.</p>}
   </section>;
 }
