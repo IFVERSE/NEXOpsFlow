@@ -35,7 +35,11 @@ const valueText = (value: unknown): string => {
   return String(value);
 };
 
-const csvCell = (value: unknown): string => '"' + valueText(value).replace(/"/g, '""') + '"';
+const csvCell = (value: unknown): string => {
+  const text = valueText(value);
+  const safe = /^[=+@\\t\\r-]/.test(text) ? "'" + text : text;
+  return '"' + safe.replace(/"/g, '""') + '"';
+};
 const htmlEscape = (value: unknown): string => valueText(value)
   .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
   .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
@@ -169,7 +173,7 @@ export function createWorkspaceExport(input: WorkspaceExportInput): {
   const json = toJson(input);
   const csv = toCsv(input.records, input.fields);
   const markdown = toMarkdown(input);
-  let content: string | Uint8Array;
+  let content: string | Uint8Array = '';
   switch (input.format) {
     case 'csv': content = csv; break;
     case 'json': content = json; break;
