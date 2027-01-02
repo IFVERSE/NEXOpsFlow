@@ -72,7 +72,8 @@ test('ZIP export is a valid archive containing CSV, JSON and a manifest', () => 
 
 test('empty exports preserve metadata and CSV headers', () => {
   const empty = { ...sample, records: [], totalRecords: 0 };
-  assert.equal(text('csv'), '"id","title","body","status"\r\n');
+  const csv = new TextDecoder().decode(createWorkspaceExport({ ...empty, format: 'csv' }).bytes);
+  assert.equal(csv, '"id","title","body","status"\r\n');
   const json = JSON.parse(new TextDecoder().decode(createWorkspaceExport({ ...empty, format: 'json' }).bytes));
   assert.equal(json.meta.record_count, 0);
   assert.deepEqual(json.records, []);
